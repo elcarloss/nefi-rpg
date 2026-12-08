@@ -472,5 +472,75 @@ if (pasoMercader) {
   }
 }
 
+seccion("8. La decoracion de los escenarios");
+
+// Cuenta las mallas de un grupo de objetos.
+const contarMallas = (raiz) => {
+  let n = 0;
+  raiz.traverse((o) => { if (o.isMesh) n++; });
+  return n;
+};
+
+// Agrupa los hijos de un grupo por la geometria que usa.
+const gruposDe = (raiz) => {
+  const salida = [];
+  raiz.children.forEach((g) => {
+    if (g.type !== "Group") return;
+    const hijos = g.children.filter((c) => c.isMesh);
+    if (!hijos.length) return;
+    salida.push({
+      hijos: hijos.map((c) => ({ geometria: c.geometry && c.geometry.type })),
+    });
+  });
+  return salida;
+};
+
+// La ciudad de dia: un mercado con puestos, cestos, jarras, bancos,
+// alfombras, camellos y vegetacion.
+const ciudad = construirEscena("ciudad1", {});
+const mallasCiudad = contarMallas(ciudad.grupo);
+comprobar(mallasCiudad > 700, "La ciudad deberia tener bastante decoracion, tiene " + mallasCiudad);
+const gruposCiudad = gruposDe(ciudad.grupo);
+const conCilindros = gruposCiudad.filter((g) => g.hijos.filter((c) => c.geometria === "CylinderGeometry").length >= 3);
+const conCajas = gruposCiudad.filter((g) => g.hijos.filter((c) => c.geometria === "BoxGeometry").length >= 3);
+const conEsferas = gruposCiudad.filter((g) => g.hijos.filter((c) => c.geometria === "SphereGeometry").length >= 3);
+comprobar(conCilindros.length >= 4, "La ciudad deberia tener los puestos del mercado, hay " + conCilindros.length);
+comprobar(conCajas.length >= 6, "La ciudad deberia tener bancos y alfombras, hay " + conCajas.length);
+comprobar(conEsferas.length >= 4, "La ciudad deberia tener camellos y jarras, hay " + conEsferas.length);
+
+// De noche, la ciudad se queda sin mercado: en el capitulo 4 Nefi entra
+// a hurtadillas en casa de Laban.
+const ciudadNoche = construirEscena("ciudad4", { noche: true });
+const mallasNoche = contarMallas(ciudadNoche.grupo);
+comprobar(mallasNoche < mallasCiudad, "La ciudad de noche deberia tener menos decoracion que de dia");
+comprobar(mallasNoche > 380, "La ciudad de noche deberia conservar la iluminacion, tiene " + mallasNoche);
+
+// Los cuatro escenarios antiguos reciben enseres.
+for (const clave of ["desierto", "valle", "liahona", "arbol"]) {
+  const esc = construirEscena(clave, {});
+  const m = contarMallas(esc.grupo);
+  comprobar(m > 250, "El escenario " + clave + " deberia tener decoracion, tiene " + m + " mallas");
+}
+
+// Los tres mundos nuevos, mas densos.
+for (const clave of ["campamento", "desiertoSur", "vision"]) {
+  const esc = construirEscena(clave, {});
+  const m = contarMallas(esc.grupo);
+  comprobar(m > 380, "El escenario " + clave + " deberia tener decoracion, tiene " + m + " mallas");
+}
+
+// La decoracion no debe invadir a los personajes.
+for (const [clave, datos] of Object.entries(ESCENAS)) {
+  const esc = construirEscena(clave, {});
+  for (const [id, p] of Object.entries(datos.npcs || {})) {
+    for (const o of esc.obstaculos) {
+      if (o.tipo !== "circulo") continue;
+      if (Math.hypot(p.x - o.x, p.z - o.z) < o.r + 0.4) {
+        comprobar(false, "En " + clave + ", " + id + " esta dentro de un obstaculo");
+      }
+    }
+  }
+}
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

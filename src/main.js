@@ -28,7 +28,9 @@ render.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 render.shadowMap.enabled = true;
 render.shadowMap.type = THREE.PCFShadowMap;
 render.toneMapping = THREE.ACESFilmicToneMapping;
-render.toneMappingExposure = 1.05;
+// Con el filtro de cine el terreno se apagaba mucho: el sol bajo del atardecer
+// dejaba el suelo casi negro. Con mas exposicion el paisaje se lee.
+render.toneMappingExposure = 1.35;
 
 const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(55, 1, 0.3, 1800);
@@ -122,6 +124,13 @@ function prepararMundo(clave, ambiente) {
   G.especiales = { ...G.mundo.especiales };
   const angel = crearPersonaje("angel");
   angel.visible = false;
+  // El angel empieza oculto: su luz tambien, para que no bathe la ciudad.
+  angel.traverse((o) => {
+    if (o.isLight) {
+      o.userData.intensidadOriginal = o.intensity;
+      o.intensity = 0;
+    }
+  });
   const pa = ANGEL[clave] || { x: 0, z: 0, yaw: 0 };
   angel.position.set(pa.x, altura(pa.x, pa.z) + 0.5, pa.z);
   angel.rotation.y = pa.yaw;
@@ -169,7 +178,16 @@ function colocarJugador(x, z, yaw) {
 function mostrarEntidad(id, visible) {
   if (id === "pilar" || id === "angel") {
     const e = G.especiales[id];
-    if (e) e.visible = visible;
+    if (e) {
+      e.visible = visible;
+      // La luz del angel ilumina aunque el grupo este oculto, asi que hay
+      // que apagarla a mano: de lo contrario baña la plaza de noche.
+      if (id === "angel") {
+        e.traverse((o) => {
+          if (o.isLight) o.intensity = visible ? o.userData.intensidadOriginal : 0;
+        });
+      }
+    }
     return;
   }
   const n = G.npcs[id];

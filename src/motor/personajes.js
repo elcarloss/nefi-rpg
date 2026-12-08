@@ -150,6 +150,9 @@ export function crearPersonaje(id, opciones = {}) {
     brillo.add(halo);
     const luz = new THREE.PointLight(0xfff0c8, 60, 34, 1.6);
     luz.position.y = 1.6;
+    // Se guarda la intensidad original para poder apagarla cuando el
+    // angel se oculta: una luz oculta sigue iluminando la escena.
+    luz.userData.intensidadOriginal = luz.intensity;
     brillo.add(luz);
     fig.cuerpo.add(brillo);
   }

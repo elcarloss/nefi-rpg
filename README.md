@@ -45,7 +45,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **1520 comprobaciones, 0 fallos**.
+Estado actual: **1533 comprobaciones, 0 fallos**.
 
 La suite tiene siete secciones:
 
@@ -58,6 +58,7 @@ La suite tiene siete secciones:
 | 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
 | 6. Los modelos 3D de los personajes | Que cada personaje con modelo lo declare y que los `.glb` traigan sus animaciones |
 | 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
+| 8. La decoración de los escenarios | Que cada escena tenga sus props, que la ciudad de noche se quede sin mercado y que ningún personaje quede dentro de un obstáculo |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -176,6 +177,44 @@ evento que lo completa.
 | 6. El propósito de los anales | 5 |
 | 7. La partida con la familia de Ismael | 7 |
 | 8. El árbol de la vida | 8 |
+
+### La decoración de los escenarios
+
+Cada mundo está poblado, no vacío. `src/escenas.js` coloca los props de cada lugar y
+`src/motor/mundo.js` los construye con geometría:
+
+| Prop | Qué es |
+| --- | --- |
+| `crearPuesto` | Un puesto de mercado con toldo, cuatro postes y vasijas de barro sobre la mesa |
+| `crearCesto` | Un cesto de mimbre con fruta asomando |
+| `crearJarra` | Una jarra grande de barro con asa |
+| `crearBanco` | Un banco de madera con respaldo |
+| `crearAlfombra` | Una alfombra tendida en el suelo |
+| `crearFardo` | Un fardo de grano atado, de los que se guardan en los anales |
+| `crearLetrero` | Un letrero de madera con el nombre del oficio |
+| `crearEscalera` | Una escalera de piedra ante la puerta |
+| `crearFarol` | Un farol de aceite para las calles de noche |
+| `crearCamello` | Un camello con sus jorobas y sus cargas |
+| `crearHierba` / `crearArbusto` | Matas de hierba y arbustos que rompen el suelo liso |
+
+El reparto:
+
+| Escenario | Qué tiene además del terreno |
+| --- | --- |
+| `ciudad1` | Mercado con ocho puestos, cestos, jarras, bancos, alfombras, escaleras, letreros, camellos y vegetación |
+| `ciudad4` | Lo mismo, pero **sin mercado**: de noche Nefi entra a hurtadillas en casa de Labán y un mercado abierto delataria el movimiento. Solo quedan los faroles |
+| `desierto` | Tiendas del viaje, camellos, fardos y cestas |
+| `valle` | El campamento de Lehi: tiendas, camellos, enseres y pradera |
+| `liahona` | El campamento de Ismael con sus cestas, jarras y camellos |
+| `arbol` | Los enseres del huerto de semillas y los camellos de la familia |
+| `campamento` | Fardos de grano, cestas, jarras, un puesto de guardia, bancos, alfombras y el letrero del campamento |
+| `desiertoSur` | El campamento de Ismael con sus enseres, camellos, un puesto de guardia y la vegetación rala de la arena |
+| `vision` | El huerto de semillas con sus fardos y cestas, un puesto junto a la tienda y la vegetación luminosa del valle |
+
+La luz importa tanto como los objetos: los ambientes `ocaso` y `atardecer` tienen el sol bajo,
+y con el filtro de cine de three.js el suelo se leía casi negro. El sol está más alto y menos
+saturado, la exposición sube a 1.35 y las antorchas y el pilar de fuego tienen un alcance corto,
+para que la noche sea una sucesión de charcos de luz y no un baño de color.
 
 ### La música y los efectos
 

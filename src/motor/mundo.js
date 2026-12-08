@@ -23,17 +23,21 @@ export const AMBIENTES = {
     estrellas: 0
   },
   atardecer: {
-    cielo: ["#26366e", "#e8854a", "#f4c07a"],
-    sol: { color: 0xff9a5a, intensidad: 2.0, dir: [-0.75, 0.28, 0.25] },
-    hemi: { cielo: 0x9a8fd0, suelo: 0x8a5a3a, intensidad: 0.72 },
-    niebla: { color: "#d98f62", cerca: 50, lejos: 280 },
+    cielo: ["#2c3d78", "#f2b483", "#fce0b4"],
+    // Igual que en el ocaso: el sol bajo pero con suficiente luz rasante
+    // para que el terreno se lea.
+    sol: { color: 0xffd9b0, intensidad: 2.2, dir: [-0.66, 0.58, 0.28] },
+    hemi: { cielo: 0xc8c0ee, suelo: 0xb8906a, intensidad: 1.25 },
+    niebla: { color: "#eec49a", cerca: 70, lejos: 320 },
     estrellas: 0.25
   },
   ocaso: {
-    cielo: ["#1e2a5e", "#d9734a", "#f0b06a"],
-    sol: { color: 0xffa25e, intensidad: 2.0, dir: [-0.7, 0.24, 0.3] },
-    hemi: { cielo: 0x8f8fd8, suelo: 0x7a4e34, intensidad: 0.7 },
-    niebla: { color: "#cf8458", cerca: 50, lejos: 270 },
+    cielo: ["#243472", "#eaa878", "#f8d6a6"],
+    // El sol queda bajo, pero no tan bajo que el suelo quede a oscuras:
+    // con y = 0.24 el terreno solo recibia la luz rasante y se veia negro.
+    sol: { color: 0xffd4a8, intensidad: 2.25, dir: [-0.62, 0.6, 0.3] },
+    hemi: { cielo: 0xc4bcec, suelo: 0xbc9068, intensidad: 1.3 },
+    niebla: { color: "#f0c9a0", cerca: 70, lejos: 320 },
     estrellas: 0.35
   },
   amanecer: {
@@ -46,8 +50,10 @@ export const AMBIENTES = {
   noche: {
     cielo: ["#03040c", "#0b1226", "#141b2c"],
     sol: { color: 0x9db4ff, intensidad: 0.8, dir: [0.4, 0.75, -0.3] },
-    hemi: { cielo: 0x3a4a7a, suelo: 0x151520, intensidad: 0.55 },
-    niebla: { color: "#0c1220", cerca: 40, lejos: 230 },
+    // La bóveda azulada teñia el suelo de violeta; un gris de piedra
+    // iluminado por la luna se lee mejor de noche.
+    hemi: { cielo: 0x35406a, suelo: 0x2a2b33, intensidad: 0.62 },
+    niebla: { color: "#131a2b", cerca: 50, lejos: 250 },
     estrellas: 1
   }
 };
@@ -305,7 +311,7 @@ export function crearBrillo(color = 0xffffff, escala = 4, opacidad = 0.8) {
   return sprite;
 }
 
-export function crearEtiqueta(texto, { color = "#f6eedc", fondo = "rgba(22,16,10,0.72)" } = {}) {
+export function crearEtiqueta(texto, { color = "#f6eedc", fondo = "rgba(22,16,10,0.72)", escala = 1 } = {}) {
   const lienzo = document.createElement("canvas");
   const ctx = lienzo.getContext("2d");
   const fuente = "600 30px Georgia, 'Times New Roman', serif";
@@ -332,7 +338,7 @@ export function crearEtiqueta(texto, { color = "#f6eedc", fondo = "rgba(22,16,10
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false });
   const sprite = new THREE.Sprite(mat);
-  const alto = 0.42;
+  const alto = 0.42 * escala;
   sprite.scale.set((ancho / 52) * alto, alto, 1);
   sprite.renderOrder = 20;
   return sprite;
@@ -571,7 +577,9 @@ export function crearAntorcha({ x, z, y = 0, alto = 2.2 }) {
   );
   llama.position.y = alto + 0.25;
   grupo.add(llama);
-  const luz = new THREE.PointLight(0xff9440, 26, 20, 1.8);
+  // Antorchas con alcance corto: cada una debe ser un charco de luz, no
+  // un foco que bane toda la plaza alrede.
+  const luz = new THREE.PointLight(0xff9440, 13, 11, 1.9);
   luz.position.y = alto + 0.35;
   grupo.add(luz);
   const halo = crearBrillo(0xff9a3c, 3.2, 0.55);
@@ -579,7 +587,7 @@ export function crearAntorcha({ x, z, y = 0, alto = 2.2 }) {
   grupo.add(halo);
   grupo.userData.actualizar = (t) => {
     const f = 0.85 + Math.sin(t * 11 + x) * 0.08 + Math.sin(t * 23 + z) * 0.06;
-    luz.intensity = 26 * f;
+    luz.intensity = 13 * f;
     llama.scale.set(1, 0.9 + f * 0.25, 1);
   };
   grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.3 }];
@@ -636,7 +644,7 @@ export function crearPozo({ x, z }) {
   return grupo;
 }
 
-export function crearPilarFuego({ x, z }) {
+export function crearPilarFuego({ x, z, noche = false }) {
   const grupo = new THREE.Group();
   grupo.position.set(x, 0, z);
   const llama = new THREE.Mesh(
@@ -658,10 +666,12 @@ export function crearPilarFuego({ x, z }) {
   );
   nucleo.position.y = 3.5;
   grupo.add(nucleo);
-  const luz = new THREE.PointLight(0xffb45a, 90, 60, 1.6);
+  // De noche el pilar ilumina menos: es una luz lejana, no un foco que
+  // bathe toda la plaza de color.
+  const luz = new THREE.PointLight(0xffb45a, noche ? 26 : 90, noche ? 34 : 60, 1.6);
   luz.position.y = 4;
   grupo.add(luz);
-  const halo = crearBrillo(0xffb45a, 16, 0.7);
+  const halo = crearBrillo(0xffb45a, noche ? 9 : 16, noche ? 0.45 : 0.7);
   halo.position.y = 4.5;
   grupo.add(halo);
 
@@ -688,7 +698,8 @@ export function crearPilarFuego({ x, z }) {
       p.setXYZ(i, posiciones[i * 3] * (1 - f * 0.5), f * 11, posiciones[i * 3 + 2] * (1 - f * 0.5));
     }
     p.needsUpdate = true;
-    luz.intensity = 90 * (0.85 + Math.sin(t * 9) * 0.1);
+    // La intencion base se respeta: de noche el pilar es mas discreto.
+    luz.intensity = (noche ? 26 : 90) * (0.85 + Math.sin(t * 9) * 0.1);
     llama.scale.set(1 + Math.sin(t * 7) * 0.06, 1, 1 + Math.cos(t * 6) * 0.06);
   };
   grupo.visible = false;
@@ -795,6 +806,326 @@ export function crearOquedad({ x, z, rot = 0 }) {
   grupo.userData.obstaculos = piezas
     .filter((p) => Math.abs(p.px) > 3)
     .map((p) => ({ tipo: "circulo", x: x + p.px * Math.cos(rot) + p.pz * Math.sin(rot), z: z - p.px * Math.sin(rot) + p.pz * Math.cos(rot), r: p.e * 0.8 }));
+  return grupo;
+}
+
+// ---------- Detalles de decoracion: lo que llena un escenario ----------
+
+// Un puesto de mercado: un toldo sobre cuatro postes y una mesa con goods.
+export function crearPuesto({ x, z, rot = 0, color = 0xb8563f, semilla = 1 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, 0, z);
+  grupo.rotation.y = rot;
+
+  const matMadera = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.92 });
+  const matTela = new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, flatShading: true });
+
+  // Los cuatro postes.
+  const ancho = 2.6;
+  const fondo = 1.7;
+  const alto = 2.1;
+  for (const dx of [-ancho / 2, ancho / 2]) {
+    for (const dz of [-fondo / 2, fondo / 2]) {
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, alto, 5), matMadera);
+      poste.position.set(dx, alto / 2, dz);
+      poste.castShadow = true;
+      grupo.add(poste);
+    }
+  }
+
+  // El toldo, inclinado un poco.
+  const toldo = new THREE.Mesh(new THREE.BoxGeometry(ancho + 0.7, 0.1, fondo + 0.6), matTela);
+  toldo.position.y = alto + 0.08;
+  toldo.rotation.x = 0.14;
+  toldo.castShadow = true;
+  grupo.add(toldo);
+
+  // La mesa con su tapete.
+  const mesa = new THREE.Mesh(new THREE.BoxGeometry(ancho * 0.8, 0.12, fondo * 0.7), matMadera);
+  mesa.position.y = 0.86;
+  mesa.castShadow = true;
+  mesa.receiveShadow = true;
+  grupo.add(mesa);
+  for (const dx of [-ancho * 0.32, ancho * 0.32]) {
+    const pata = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.86, 0.1), matMadera);
+    pata.position.set(dx, 0.43, 0);
+    grupo.add(pata);
+  }
+
+  // Las vasijas de barro sobre la mesa.
+  const matBarro = new THREE.MeshStandardMaterial({ color: 0xa8583a, roughness: 0.82, flatShading: true });
+  for (let i = 0; i < 3; i++) {
+    const vasija = new THREE.Mesh(new THREE.SphereGeometry(0.17, 7, 5), matBarro);
+    vasija.scale.set(1, 1.25, 1);
+    vasija.position.set(-0.7 + i * 0.7, 1.05, hash(semilla, i, 7) * 0.2 - 0.1);
+    vasija.castShadow = true;
+    grupo.add(vasija);
+  }
+
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 1.5 }];
+  return grupo;
+}
+
+// Un cesto de Mimbre con su contenido.
+export function crearCesto({ x, z, y = 0, escala = 1, color = 0xb08a4a } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.scale.setScalar(escala);
+  const geo = new THREE.CylinderGeometry(0.42, 0.3, 0.5, 9, 1, true);
+  const cuerpo = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, flatShading: true })
+  );
+  cuerpo.position.y = 0.25;
+  cuerpo.castShadow = true;
+  grupo.add(cuerpo);
+  const base = new THREE.Mesh(new THREE.CircleGeometry(0.3, 9), new THREE.MeshStandardMaterial({ color: 0x8a6a34, roughness: 1 }));
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = 0.01;
+  grupo.add(base);
+  // Frutas o grano asomando por arriba.
+  const matFruta = new THREE.MeshStandardMaterial({ color: 0xd8873c, roughness: 0.78, flatShading: true });
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), matFruta);
+    const a = (i / 4) * Math.PI * 2;
+    f.position.set(Math.cos(a) * 0.16, 0.5, Math.sin(a) * 0.16);
+    grupo.add(f);
+  }
+  return grupo;
+}
+
+// Una jarra grande de barro, como las que se usan para el agua.
+export function crearJarra({ x, z, y = 0, escala = 1, color = 0x9c4a32 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.scale.setScalar(escala);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true });
+  const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 7), mat);
+  cuerpo.scale.set(1, 1.3, 1);
+  cuerpo.position.y = 0.45;
+  cuerpo.castShadow = true;
+  grupo.add(cuerpo);
+  const cuello = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.36, 8), mat);
+  cuello.position.y = 1.02;
+  cuello.castShadow = true;
+  grupo.add(cuello);
+  const asa = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 5, 9, Math.PI), mat);
+  asa.position.set(0.24, 0.86, 0);
+  asa.rotation.set(0, Math.PI / 2, 0);
+  grupo.add(asa);
+  return grupo;
+}
+
+// Un banco de madera.
+export function crearBanco({ x, z, rot = 0, largo = 1.8 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, 0, z);
+  grupo.rotation.y = rot;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7a5734, roughness: 0.93 });
+  const asiento = new THREE.Mesh(new THREE.BoxGeometry(largo, 0.12, 0.5), mat);
+  asiento.position.y = 0.46;
+  asiento.castShadow = true;
+  asiento.receiveShadow = true;
+  grupo.add(asiento);
+  const respaldo = new THREE.Mesh(new THREE.BoxGeometry(largo, 0.42, 0.1), mat);
+  respaldo.position.set(0, 0.72, -0.2);
+  respaldo.castShadow = true;
+  grupo.add(respaldo);
+  for (const dx of [-largo * 0.38, largo * 0.38]) {
+    const pata = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.46, 0.42), mat);
+    pata.position.set(dx, 0.23, 0);
+    grupo.add(pata);
+  }
+  return grupo;
+}
+
+// Una alfombra extendida en el suelo.
+export function crearAlfombra({ x, z, y = 0, ancho = 2.4, fondo = 1.6, color = 0x8c3b32 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  const tapete = new THREE.Mesh(new THREE.BoxGeometry(ancho, 0.04, fondo), mat);
+  tapete.position.y = 0.02;
+  tapete.receiveShadow = true;
+  grupo.add(tapete);
+  // Un borde mas claro.
+  const borde = new THREE.Mesh(
+    new THREE.BoxGeometry(ancho * 0.94, 0.05, fondo * 0.9),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(color).offsetHSL(0, 0, 0.16), roughness: 1 })
+  );
+  borde.position.y = 0.03;
+  grupo.add(borde);
+  return grupo;
+}
+
+// Una mata de hierba: varias hojas inclinadas.
+export function crearHierba({ x, z, y = 0, escala = 1, semilla = 1, color = 0x5f8a3c } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.scale.setScalar(escala);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+  const hojas = 5;
+  for (let i = 0; i < hojas; i++) {
+    const geo = new THREE.ConeGeometry(0.07, 0.55, 3);
+    geo.translate(0, 0.27, 0);
+    const hoja = new THREE.Mesh(geo, mat);
+    const a = (i / hojas) * Math.PI * 2 + hash(semilla, i, 11) * 0.8;
+    hoja.rotation.set(0.32 * hash(semilla, i, 13), a, 0.32 * hash(semilla, i, 17));
+    grupo.add(hoja);
+  }
+  return grupo;
+}
+
+// Un arbusto bajo con hojas redondas.
+export function crearArbusto({ x, z, y = 0, escala = 1, semilla = 1, color = 0x4f7a38 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.scale.setScalar(escala);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.88, flatShading: true });
+  const bolas = 4;
+  for (let i = 0; i < bolas; i++) {
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), mat);
+    const a = (i / bolas) * Math.PI * 2 + hash(semilla, i, 3) * 0.6;
+    b.position.set(Math.cos(a) * 0.24, 0.3 + hash(semilla, i, 5) * 0.18, Math.sin(a) * 0.24);
+    b.castShadow = true;
+    grupo.add(b);
+  }
+  return grupo;
+}
+
+// Un poste con una farola de aceite, para las calles de noche.
+export function crearFarol({ x, z, y = 0, alto = 3.2 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  const matMetal = new THREE.MeshStandardMaterial({ color: 0x3a2c1c, roughness: 0.7, metalness: 0.35 });
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, alto, 6), matMetal);
+  poste.position.y = alto / 2;
+  poste.castShadow = true;
+  grupo.add(poste);
+  const brazo = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.5, 5), matMetal);
+  brazo.position.set(0.2, alto - 0.1, 0);
+  brazo.rotation.z = Math.PI / 2 - 0.25;
+  grupo.add(brazo);
+  // El farol: una jaula con una luz dentro.
+  const jaula = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 6), matMetal);
+  jaula.position.set(0.4, alto - 0.28, 0);
+  grupo.add(jaula);
+  const llama = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 6, 5),
+    new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false })
+  );
+  llama.position.set(0.4, alto - 0.28, 0);
+  grupo.add(llama);
+  const luz = new THREE.PointLight(0xffc169, 1.4, 9, 2);
+  luz.position.set(0.4, alto - 0.28, 0);
+  grupo.add(luz);
+  return grupo;
+}
+
+// Un letrero de madera, de los que se usaban para avisar.
+export function crearLetrero({ x, z, y = 0, texto = "", color = 0x6b4a2c } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.92 });
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.9, 5), mat);
+  poste.position.y = 0.95;
+  poste.castShadow = true;
+  grupo.add(poste);
+  const tabla = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.42, 0.08), mat);
+  tabla.position.y = 1.85;
+  tabla.castShadow = true;
+  grupo.add(tabla);
+  // La etiqueta se dibuja en un lienzo, que solo existe en el navegador.
+  // En Node (las pruebas) el letrero se queda solo con su tabla de madera.
+  if (texto && typeof document !== "undefined") {
+    const etiqueta = crearEtiqueta(texto, { escala: 0.5 });
+    etiqueta.position.y = 1.85;
+    grupo.add(etiqueta);
+  }
+  return grupo;
+}
+
+// Un fardo de grano, para el almacen del campamento.
+export function crearFardo({ x, z, y = 0, escala = 1, semilla = 1 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.scale.setScalar(escala);
+  grupo.rotation.y = hash(semilla, 3, semilla) * Math.PI;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.98, flatShading: true });
+  const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), mat);
+  cuerpo.scale.set(1, 0.85, 1.25);
+  cuerpo.position.y = 0.4;
+  cuerpo.castShadow = true;
+  grupo.add(cuerpo);
+  const atado = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.035, 4, 9), new THREE.MeshStandardMaterial({ color: 0x7a5a34, roughness: 1 }));
+  atado.position.y = 0.4;
+  atado.rotation.x = Math.PI / 2;
+  atado.rotation.z = 0.2;
+  grupo.add(atado);
+  return grupo;
+}
+
+// Un _escalon o rampa de piedra ante una puerta.
+export function crearEscalera({ x, z, y = 0, ancho = 2, alto = 1.2, fondo = 1.6, color = 0xcbb28a } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95 });
+  const peldanos = 3;
+  for (let i = 0; i < peldanos; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto / peldanos, fondo), mat);
+    p.position.set(0, (alto / peldanos) * (i + 0.5), fondo / 2 - (i * fondo) / peldanos);
+    p.castShadow = true;
+    p.receiveShadow = true;
+    grupo.add(p);
+  }
+  return grupo;
+}
+
+// Un camello, para el desierto.
+export function crearCamello({ x, z, y = 0, semilla = 1 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.rotation.y = hash(semilla, 5, semilla) * Math.PI * 2;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc79a5e, roughness: 0.9, flatShading: true });
+  const matOscuro = new THREE.MeshStandardMaterial({ color: 0x8a6435, roughness: 0.95, flatShading: true });
+  const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.7, 9, 7), mat);
+  cuerpo.scale.set(0.75, 0.85, 1.35);
+  cuerpo.position.y = 1.5;
+  cuerpo.castShadow = true;
+  grupo.add(cuerpo);
+  // Las jorobas.
+  for (const dz of [-0.42, 0.42]) {
+    const joroba = new THREE.Mesh(new THREE.SphereGeometry(0.34, 7, 5), mat);
+    joroba.position.set(0, 1.98, dz);
+    joroba.scale.set(0.8, 0.9, 0.9);
+    joroba.castShadow = true;
+    grupo.add(joroba);
+  }
+  const cuello = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.1, 6), mat);
+  cuello.position.set(0, 1.72, 0.85);
+  cuello.rotation.x = 0.42;
+  cuello.castShadow = true;
+  grupo.add(cuello);
+  const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.24, 7, 6), mat);
+  cabeza.scale.set(0.8, 1, 1.15);
+  cabeza.position.set(0, 2.16, 1.1);
+  cabeza.castShadow = true;
+  grupo.add(cabeza);
+  for (const dx of [-0.22, 0.22]) {
+    const oreja = new THREE.Mesh(new THREE.SphereGeometry(0.09, 5, 4), matOscuro);
+    oreja.position.set(dx, 2.2, 1.02);
+    grupo.add(oreja);
+  }
+  // Las patas.
+  for (const dx of [-0.36, 0.36]) {
+    for (const dz of [-0.5, 0.5]) {
+      const pata = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 1.3, 5), mat);
+      pata.position.set(dx, 0.65, dz);
+      pata.castShadow = true;
+      grupo.add(pata);
+    }
+  }
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 1.1 }];
   return grupo;
 }
 
@@ -941,12 +1272,13 @@ export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
   grupo.position.set(x, y, z);
 
   const matTronco = new THREE.MeshStandardMaterial({ color: 0x6a4a2e, roughness: 0.92, flatShading: true });
-  const matHoja = new THREE.MeshStandardMaterial({
-    color: 0x5f9a4a,
-    roughness: 0.8,
-    flatShading: true,
-    side: THREE.DoubleSide
-  });
+  // Varios verdes para la copa: el follaje asi se ve vivo y no plano.
+  const matHojas = [
+    new THREE.MeshStandardMaterial({ color: 0x4f7f42, roughness: 0.86, flatShading: true, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x5f9450, roughness: 0.82, flatShading: true, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x416b39, roughness: 0.88, flatShading: true, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x74a85e, roughness: 0.8, flatShading: true, side: THREE.DoubleSide })
+  ];
   const matFruto = new THREE.MeshStandardMaterial({
     color: 0xe8b04a,
     roughness: 0.4,
@@ -983,21 +1315,25 @@ export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
     grupo.add(raiz);
   }
 
-  // Copa: tres levels de follaje.
+  // Copa: cuatro niveles de follaje. Las hojas van en grupos mas
+  // pequenos y con varios verdes, para que la copa no se lea como una
+  // plancha de un solo color.
   const copa = new THREE.Group();
   copa.position.set(px, segmentos * 1.28, pz);
-  for (let nivel = 0; nivel < 3; nivel++) {
-    const hojas = 9 + nivel * 3;
-    const rCapa = 3.6 - nivel * 0.95;
-    const yCapa = nivel * 1.15;
+  for (let nivel = 0; nivel < 4; nivel++) {
+    const hojas = 14 + nivel * 5;
+    const rCapa = 3.5 - nivel * 0.78;
+    const yCapa = nivel * 0.92;
     for (let i = 0; i < hojas; i++) {
       const ang = (i / hojas) * Math.PI * 2 + nivel * 0.7;
-      const geo = new THREE.ConeGeometry(1.0 - nivel * 0.18, 1.75, 5);
-      geo.translate(0, 0.87, 0);
-      geo.scale(1, 1, 0.34);
-      const hoja = new THREE.Mesh(geo, matHoja);
-      hoja.position.set(Math.cos(ang) * rCapa, yCapa, Math.sin(ang) * rCapa);
-      hoja.rotation.set(0, ang, -0.5 - (i % 3) * 0.12);
+      const geo = new THREE.ConeGeometry(0.66 - nivel * 0.1, 1.18, 5);
+      geo.translate(0, 0.59, 0);
+      geo.scale(1, 1, 0.42);
+      const hoja = new THREE.Mesh(geo, matHojas[nivel % matHojas.length]);
+      // Cada grupo de hojas se separa un poco del centro.
+      const sep = rCapa * (0.72 + hash(i, nivel, 31) * 0.5);
+      hoja.position.set(Math.cos(ang) * sep, yCapa + hash(i, nivel, 37) * 0.42, Math.sin(ang) * sep);
+      hoja.rotation.set(0, ang, -0.42 - (i % 3) * 0.14);
       hoja.castShadow = true;
       copa.add(hoja);
     }

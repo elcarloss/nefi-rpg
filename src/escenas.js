@@ -17,21 +17,36 @@ import {
   crearBrillo,
   crearArbolVida,
   crearArbolFruta,
+  crearPuesto,
+  crearCesto,
+  crearJarra,
+  crearBanco,
+  crearAlfombra,
+  crearHierba,
+  crearArbusto,
+  crearFarol,
+  crearLetrero,
+  crearFardo,
+  crearEscalera,
+  crearCamello,
   ruidoFbm,
   hash
 } from "./motor/mundo.js";
 import { ESCENAS } from "./datos/mapa.js";
 
 const C = (hex) => new THREE.Color(hex);
-const ARENA = C(0xcfab7c);
-const ARENA_OSCURA = C(0xb8925f);
-const CAMINO = C(0xd9c298);
-const PIEDRA = C(0xbfa983);
-const PLAZA = C(0xd0ba92);
-const VERDE = C(0x7f9a5a);
-const VERDE_OSCURO = C(0x5d7a48);
-const TIERRA = C(0x8a6a48);
-const MAR_ARENA = C(0xa98c66);
+// La paleta del terreno. Los colores son mas claros de lo que parece
+// a primera vista: el terreno recive la luz del sol y de la bóveda, y con
+// tonos apagados el paisaje se leia casi negro al atardecer.
+const ARENA = C(0xe4c89b);
+const ARENA_OSCURA = C(0xd0ab78);
+const CAMINO = C(0xecd9b4);
+const PIEDRA = C(0xd6c2a0);
+const PLAZA = C(0xe4cfa8);
+const VERDE = C(0x94ae68);
+const VERDE_OSCURO = C(0x6f8c52);
+const TIERRA = C(0xa8835c);
+const MAR_ARENA = C(0xc4a67c);
 
 const CASAS = [
   { x: -50, z: -20, ancho: 9, fondo: 8, alto: 4.4, color: 0xd9c29a, puerta: "este", semilla: 1 },
@@ -62,6 +77,341 @@ const ROCAS_CIUDAD = [
   [24, 20, 1.6], [34, 38, 2.2], [-44, 12, 1.8], [46, 50, 2.6], [-52, 46, 2.4], [18, 30, 1.2], [-16, 34, 1.5], [30, 8, 1.4]
 ];
 
+// Los puestos del mercado, alrededor de la plaza de la ciudad.
+const PUESTOS_CIUDAD = [
+  [-9.5, -34.5, 0.2, 0xb8563f], [9.5, -34.5, -0.2, 0x8a6a3c],
+  [-9.5, -43.5, 0.1, 0x5f7a4a], [9.5, -43.5, -0.1, 0xa8583a],
+  [-3.4, -37.5, Math.PI / 2, 0x9c6a3c], [3.4, -37.5, -Math.PI / 2, 0x6a5a8c],
+  [-14, -30, 0.9, 0x8a5a3c], [14, -30, -0.9, 0xa8583a]
+];
+
+// Cestos de mimbre junto a los puestos: [x, z, escala].
+const CESTOS_CIUDAD = [
+  [-8.2, -35.6, 1], [-11.2, -35.2, 0.85], [8.2, -35.6, 1], [11.2, -35.2, 0.9],
+  [-8.4, -42.4, 0.95], [8.4, -42.4, 1], [-12.6, -31.2, 0.85], [12.6, -31.2, 0.9],
+  [1.6, -43.5, 0.8], [-1.6, -43.5, 0.95]
+];
+
+// Jarras de barro: [x, z, escala].
+const JARRAS_CIUDAD = [
+  [-7.6, -36.4, 1], [7.6, -36.4, 0.9], [-7.4, -40.6, 0.85], [7.4, -40.6, 1],
+  [-2.8, -34.8, 0.75], [2.8, -34.8, 0.8], [-11.4, -32.4, 0.9], [11.4, -32.4, 0.85]
+];
+
+// Bancos: [x, z, giro, largo].
+const BANCOS_CIUDAD = [
+  [-9.5, -37.5, 0.4, 1.8], [9.5, -37.5, -0.4, 1.8], [-11, -25, 1.57, 2],
+  [11, -25, 1.57, 2], [-8, -47, 0.2, 1.6], [8, -47, -0.2, 1.6]
+];
+
+// Alfombras ante las puertas: [x, z, ancho, fondo, color, giro].
+const ALFOMBRAS_CIUDAD = [
+  [-13.6, -22, 1.8, 1.2, 0x8c3b32, 1.57], [-11.4, -21, 1.6, 1.1, 0x3b5a8c, 1.2],
+  [-19.4, -22, 1.7, 1.2, 0x6a3b8c, 1.57], [17.4, -20, 1.6, 1.1, 0x8c6a3b, 1.4],
+  [-3, -35, 1.5, 1, 0x3b6a4a, 0.3], [3, -35, 1.5, 1, 0x8c3b4a, -0.3]
+];
+
+// Escaleras ante las puertas: [x, z, ancho, fondo, giro].
+const ESCALERAS_CIUDAD = [
+  [-13.6, -25.6, 2, 1.6, 0], [-13.6, -17.4, 2, 1.6, Math.PI],
+  [-10.4, -22, 1.6, 1.4, Math.PI / 2], [17.4, -23.6, 2, 1.6, 0],
+  [29.4, -23.6, 2, 1.6, 0], [-25.4, -43.6, 1.8, 1.4, Math.PI / 2]
+];
+
+// Letreros de los oficios: [x, z, texto, giro].
+const LETREROS_CIUDAD = [
+  [-16, -33, "Panaderia", 0.6], [16, -33, "Tintoreria", -0.6],
+  [-4, -44, "Plaza", 0], [5, -25, "Posada", Math.PI], [-30, -29, "Puerta sur", 0]
+];
+
+// Camellos con sus cargas, junto a la puerta sur: [x, z].
+const CAMELLOS_CIUDAD = [
+  [-8, -8], [9, -9.5], [-13, -6], [16.5, -4.5]
+];
+
+// Matas de hierba: [x, z, escala].
+const VEGETACION_CIUDAD = [
+  [-22, 8, 1], [18, 14, 1.1], [-34, 24, 0.9], [26, 26, 1],
+  [-12, 36, 1.2], [34, 42, 0.85], [-42, 34, 1], [6, 30, 1.15],
+  [-56, -8, 1], [56, -6, 0.95], [-24, -56, 1.1], [24, -58, 1],
+  [-46, -52, 0.9], [44, -48, 1.05], [-2, 8, 0.85], [12, 2, 1.1]
+];
+
+// Faroles de las calles, de noche: [x, z].
+const FAROLES_CIUDAD = [
+  [-5.5, -14], [5.5, -14], [-5.5, -26], [5.5, -26], [-5.5, -36], [5.5, -36],
+  [-10, -44], [10, -44], [-20, -30], [20, -30], [-24, -46], [24, -46],
+  [-38, -30], [38, -30], [-34, -18], [34, -18], [-52, -20], [52, -20]
+];
+
+// Arbustos: [x, z, escala].
+const ARBUSTOS_CIUDAD = [
+  [-28, 16, 1.2], [30, 18, 1], [-40, 40, 1.3], [44, 34, 1.1],
+  [-16, 44, 1], [20, 48, 1.15], [-52, 24, 0.95], [50, 44, 1.2],
+  [-8, 14, 0.9], [10, 20, 1.05], [-34, -50, 1], [36, -54, 1.1]
+];
+
+// ---------- Decoracion de los escenarios antiguos ----------
+
+// Tiendas del viaje por el desierto: [x, z, ancho, fondo, alto, giro].
+const TIENDAS_DESIERTO = [
+  [-9, -78, 7, 5, 2.9, 0.3], [9, -78, 7, 5, 2.9, -0.3], [-6, -86, 6, 5, 2.8, 0.4],
+  [6, -86, 6, 5, 2.8, -0.4], [-14, -68, 6, 4.5, 2.7, 0.2], [14, -68, 6, 4.5, 2.7, -0.2]
+];
+
+// Camellos del viaje: [x, z].
+const CAMELLOS_DESIERTO = [
+  [-12, -72], [12, -72], [-16, -82], [16, -82], [-10, -92], [10, -92]
+];
+
+// Fardos de grano: [x, z, escala].
+const FARDOS_DESIERTO = [
+  [-11, -75, 1], [-7.5, -75.5, 0.9], [7.5, -75.5, 0.95], [11, -75, 0.85],
+  [-4, -83, 0.9], [4, -83, 1], [-8, -89, 0.85], [8, -89, 0.95]
+];
+
+// Cestos: [x, z, escala].
+const CESTOS_DESIERTO = [
+  [-9.5, -73.5, 0.95], [-5, -73.5, 0.85], [6, -73.5, 0.9], [10, -73.5, 1],
+  [-4.5, -85, 0.8], [4.5, -85, 0.95], [-9, -91, 0.9], [9, -91, 0.85]
+];
+
+// Vegetacion rala: [x, z, escala].
+const VEGETACION_DESIERTO = [
+  [-14, -60, 0.85], [15, -58, 0.9], [-16, -40, 0.8], [16, -42, 0.85],
+  [-20, -100, 0.9], [19, -98, 0.85], [-13, -50, 0.8], [13, -48, 0.9]
+];
+
+// Arbustos: [x, z, escala].
+const ARBUSTOS_DESIERTO = [
+  [-18, -66, 0.9], [17, -64, 0.85], [-19, -46, 0.8], [18, -44, 0.9],
+  [-22, -96, 0.85], [21, -94, 0.9]
+];
+
+// Tiendas del valle: [x, z, ancho, fondo, alto, giro].
+const TIENDAS_VALLE = [
+  [-6, -18, 7, 5, 3, 0.25], [14, -17, 7, 5, 3, -0.3], [-8, -26, 6.5, 5, 2.9, 0.4],
+  [17, -26, 6.5, 5, 2.9, -0.4], [2, -30, 6, 4.5, 2.8, 0.15]
+];
+
+// Camellos del valle: [x, z].
+const CAMELLOS_VALLE = [
+  [-11, -22], [18, -21], [-15, -32], [20, -31], [-6, -36], [7, -36]
+];
+
+// Fardos: [x, z, escala].
+const FARDOS_VALLE = [
+  [-4.5, -15, 1], [-7.5, -14.5, 0.9], [12, -15, 0.95], [15.5, -14, 0.85],
+  [-2, -28, 0.9], [2.5, -28, 1], [-10, -34, 0.85], [11, -34, 0.95]
+];
+
+// Cestos: [x, z, escala].
+const CESTOS_VALLE = [
+  [-3.5, -13, 0.95], [-8.5, -12.5, 0.85], [11, -13, 0.9], [16, -12.5, 1],
+  [-1.5, -26.5, 0.8], [3.5, -26.5, 0.95], [-9, -33, 0.9], [12, -33, 0.85]
+];
+
+// Vegetacion del valle: [x, z, escala].
+const VEGETACION_VALLE = [
+  [-10, -14, 1], [-13, -16, 0.9], [-7, -20, 1.1], [-16, -10, 0.95],
+  [20, -14, 1], [24, -18, 0.9], [28, -12, 1.05], [-26, -16, 0.95],
+  [10, -36, 1.1], [-10, -38, 0.9], [22, 8, 1], [-22, 8, 0.85]
+];
+
+// Arbustos: [x, z, escala].
+const ARBUSTOS_VALLE = [
+  [-12, -24, 1.1], [26, -24, 1], [30, -16, 1.15], [-30, -18, 0.95],
+  [-22, -12, 1.05], [16, 6, 1], [-16, 6, 1.15], [32, 10, 0.9]
+];
+
+// Cestos del campamento de Ismael: [x, z, escala].
+const CESTOS_LIAHONA = [
+  [-1.5, -71.5, 0.95], [1.5, -71.5, 0.85], [-3, -75, 0.9], [3, -75, 1],
+  [8, -71.5, 0.8], [10.5, -75.5, 0.95], [-7, -70, 0.9], [7.5, -78, 0.85]
+];
+
+// Jarras: [x, z, escala].
+const JARRAS_LIAHONA = [
+  [-0.5, -72.5, 0.9], [2.5, -72.5, 0.8], [-2, -76, 0.85], [4, -76, 0.95],
+  [9, -72.5, 0.8], [11.5, -74, 0.9], [-5.5, -74.5, 0.85], [8.5, -77, 0.95]
+];
+
+// Camellos: [x, z].
+const CAMELLOS_LIAHONA = [
+  [-8.5, -66], [8.5, -66], [-10.5, -80], [12.5, -80], [-6, -58], [6, -58]
+];
+
+// Vegetacion: [x, z, escala].
+const VEGETACION_LIAHONA = [
+  [-16, -64, 0.85], [15, -62, 0.9], [-18, -50, 0.8], [17, -48, 0.85],
+  [-13, -86, 0.9], [13, -88, 0.85], [-11, -42, 0.8], [12, -40, 0.9]
+];
+
+// Arbustos: [x, z, escala].
+const ARBUSTOS_LIAHONA = [
+  [-19, -68, 0.9], [18, -66, 0.85], [-20, -54, 0.8], [19, -52, 0.9],
+  [-16, -90, 0.85], [16, -92, 0.9]
+];
+
+// Cestos del arbol: [x, z, escala].
+const CESTOS_ARBOL = [
+  [7, -20, 0.95], [10.5, -19, 0.85], [12.5, -24, 0.9], [3, -25, 1],
+  [-1, -28, 0.8], [1.5, -26, 0.95], [-3.5, -32, 0.9], [5, -32, 0.85]
+];
+
+// Jarras: [x, z, escala].
+const JARRAS_ARBOL = [
+  [6, -18.5, 0.9], [11.5, -20.5, 0.8], [11.5, -25.5, 0.85], [2, -26.5, 0.95],
+  [-2, -29.5, 0.8], [0.5, -27.5, 0.9], [-4.5, -31, 0.85], [6.5, -31, 0.95]
+];
+
+// Fardos: [x, z, escala].
+const FARDOS_ARBOL = [
+  [8.5, -21, 1], [11, -22, 0.9], [13.5, -21.5, 0.85], [4.5, -24, 0.95],
+  [-0.5, -27, 0.9], [2.5, -28, 1], [-3.5, -30, 0.85], [7.5, -30, 0.95]
+];
+
+// Camellos: [x, z].
+const CAMELLOS_ARBOL = [
+  [13, -18], [16, -26], [-6, -26], [-4, -34], [10, -36], [-8, -14]
+];
+
+// Vegetacion: [x, z, escala].
+const VEGETACION_ARBOL = [
+  [14, -12, 1], [18, -16, 0.9], [22, -20, 1.05], [-12, -14, 0.95],
+  [-16, -20, 1.1], [-8, -10, 0.9], [6, -4, 1], [-6, -4, 0.85]
+];
+
+// Arbustos: [x, z, escala].
+const ARBUSTOS_ARBOL = [
+  [16, -22, 1.1], [24, -26, 1], [-20, -22, 1.15], [-24, -10, 0.95],
+  [-14, -6, 1.05], [12, -8, 1], [-12, -8, 1.15], [26, -12, 0.9]
+];
+
+// ---------- Decoracion de los mundos del valle y del desierto ----------
+
+// Fardos de grano del campamento: [x, z, escala].
+const FARDOS_CAMPAMENTO = [
+  [16, -20, 1], [18.5, -20.5, 0.9], [15, -22.5, 0.85], [-2, -18, 1],
+  [0.5, -18.5, 0.9], [-3.5, -20, 0.8], [8, -19.5, 0.95], [-8, -17, 0.9]
+];
+
+// Cestos del campamento: [x, z, escala].
+const CESTOS_CAMPAMENTO = [
+  [14.5, -21.5, 0.95], [19.5, -19, 0.85], [-1, -19.5, 1], [-4.5, -18.5, 0.9],
+  [7, -21, 0.85], [-9, -18.5, 1], [20.5, -23, 0.8], [-6.5, -24, 0.9]
+];
+
+// Jarras del campamento: [x, z, escala].
+const JARRAS_CAMPAMENTO = [
+  [13.5, -19.5, 0.9], [17.5, -22, 0.8], [-2.5, -16.5, 0.85], [-5.5, -19.5, 0.9],
+  [6.5, -18, 0.8], [-7.5, -16.5, 0.95], [21.5, -20.5, 0.85], [1.5, -21, 0.8]
+];
+
+// Bancos del campamento: [x, z, giro, largo].
+const BANCOS_CAMPAMENTO = [
+  [12.5, -16.5, 0.3, 1.8], [-9.5, -14.5, -0.5, 1.7], [18, -26, 0.9, 1.6],
+  [4.5, -15.5, 0.2, 1.8], [-1.5, -12.5, -0.3, 1.6]
+];
+
+// Alfombras del campamento: [x, z, ancho, fondo, color, giro].
+const ALFOMBRAS_CAMPAMENTO = [
+  [13.5, -17.5, 1.6, 1.1, 0x8c3b32, 0.3], [-8.5, -16.5, 1.5, 1, 0x3b5a8c, -0.4],
+  [16, -24.5, 1.7, 1.2, 0x6a5a3b, 0.8], [2, -14, 1.4, 1, 0x3b6a4a, 0.2]
+];
+
+// Vegetacion del campamento: [x, z, escala].
+const VEGETACION_CAMPAMENTO = [
+  [-14, -12, 1], [-16, -14, 0.9], [-12, -16, 1.1], [-20, -20, 0.95],
+  [24, -6, 1], [27, -8, 0.9], [30, -5, 1.05], [18, 4, 0.95],
+  [-6, 6, 1.1], [-10, 8, 0.9], [2, 10, 1], [-2, 12, 0.85]
+];
+
+// Arbustos del campamento: [x, z, escala].
+const ARBUSTOS_CAMPAMENTO = [
+  [-18, -24, 1.1], [-22, -16, 1], [26, -16, 1.15], [30, -12, 0.95],
+  [12, 8, 1.05], [-4, 14, 1.2], [34, 2, 1], [-34, -12, 1.1]
+];
+
+// Fardos del campamento de Ismael: [x, z, escala].
+const FARDOS_DESIERTO_SUR = [
+  [-2, -72, 1], [3, -72.5, 0.9], [-4, -75.5, 0.85], [2, -76.5, 0.95],
+  [7, -74, 0.9], [-6.5, -70.5, 1], [10, -76.5, 0.85], [5.5, -68, 0.95]
+];
+
+// Cestos del campamento de Ismael: [x, z, escala].
+const CESTOS_DESIERTO_SUR = [
+  [-1, -70.5, 0.95], [4, -70, 0.85], [-3, -74, 0.9], [3.5, -74.5, 1],
+  [8, -72, 0.8], [-5.5, -68.5, 0.95], [10.5, -73.5, 0.9], [6, -66.5, 0.85]
+];
+
+// Jarras del campamento de Ismael: [x, z, escala].
+const JARRAS_DESIERTO_SUR = [
+  [-0.5, -68, 0.9], [3.5, -68.5, 0.8], [-2.5, -71.5, 0.85], [2, -73.5, 0.95],
+  [7.5, -71, 0.8], [-4.5, -67, 0.9], [9.5, -75, 0.85], [5, -64.5, 0.95]
+];
+
+// Camellos del campamento de Ismael: [x, z].
+const CAMELLOS_DESIERTO_SUR = [
+  [-9.5, -63], [11, -67], [13.5, -62], [-7, -57]
+];
+
+// Vegetacion rala del desierto del sur: [x, z, escala].
+const VEGETACION_DESIERTO_SUR = [
+  [-16, -66, 0.85], [16, -64, 0.9], [-14, -46, 0.8], [15, -44, 0.85],
+  [-18, -30, 0.9], [17, -32, 0.8], [-12, -84, 0.85], [12, -86, 0.9],
+  [-20, -96, 0.8], [20, -94, 0.9], [-10, -40, 0.85], [11, -38, 0.8]
+];
+
+// Arbustos del desierto del sur: [x, z, escala].
+const ARBUSTOS_DESIERTO_SUR = [
+  [-19, -62, 0.9], [18, -60, 0.85], [-17, -48, 0.8], [16, -46, 0.9],
+  [-22, -80, 0.85], [21, -78, 0.9], [-15, -92, 0.8], [16, -90, 0.85]
+];
+
+// Fardos del huerto de semillas: [x, z, escala].
+const FARDOS_VISION = [
+  [15, -24, 1], [17.5, -24.5, 0.9], [13.5, -26, 0.85], [18.5, -27, 0.95],
+  [-1, -30, 0.9], [1.5, -30.5, 1], [-2.5, -27.5, 0.85], [0, -27, 0.95]
+];
+
+// Cestos del huerto de semillas: [x, z, escala].
+const CESTOS_VISION = [
+  [13.5, -25.5, 0.95], [16.5, -26.5, 0.85], [12.5, -27.5, 0.9], [19.5, -25.5, 1],
+  [-0.5, -28.5, 0.85], [2.5, -28, 0.95], [-3.5, -26, 0.9], [3.5, -25.5, 0.8]
+];
+
+// Jarras del huerto de semillas: [x, z, escala].
+const JARRAS_VISION = [
+  [12.5, -23.5, 0.9], [15.5, -25, 0.8], [14, -27.5, 0.85], [18, -23.5, 0.95],
+  [-2, -29, 0.8], [1, -26.5, 0.9], [-4, -28, 0.85], [4, -29.5, 0.95]
+];
+
+// Bancos junto al manantial: [x, z, giro, largo].
+const BANCOS_VISION = [
+  [9.5, -9.5, 0.4, 1.8], [-9.5, -8, -0.4, 1.7], [6, -5, 0.2, 1.6],
+  [-6, -4.5, -0.3, 1.8], [11, -12, 0.9, 1.6]
+];
+
+// Alfombras junto al manantial: [x, z, ancho, fondo, color, giro].
+const ALFOMBRAS_VISION = [
+  [10.5, -10.5, 1.6, 1.1, 0x8c3b32, 0.4], [-10.5, -9, 1.5, 1, 0x3b5a8c, -0.4],
+  [7, -6, 1.4, 1, 0x6a5a3b, 0.2], [-7, -5.5, 1.7, 1.2, 0x3b6a4a, -0.3]
+];
+
+// Vegetacion luminosa del valle: [x, z, escala].
+const VEGETACION_VISION = [
+  [4, -8, 1], [7, -10, 0.9], [2, -11, 1.1], [-4, -9, 0.95],
+  [20, -10, 1], [24, -14, 0.9], [28, -18, 1.05], [-24, -12, 0.95],
+  [-28, -16, 1.1], [-20, -8, 0.9], [12, 6, 1], [-12, 6, 0.85]
+];
+
+// Arbustos del valle: [x, z, escala].
+const ARBUSTOS_VISION = [
+  [5, -12, 1.15], [10, -14, 1], [26, -20, 1.1], [-26, -18, 0.95],
+  [-22, -10, 1.05], [16, 4, 1], [-16, 4, 1.15], [30, 8, 0.9]
+];
+
 function colorCiudad(x, z, h, c) {
   const n = ruidoFbm(x * 0.16, z * 0.16, 21, 2);
   if (z < -12) {
@@ -85,7 +435,7 @@ function colorDesierto(x, z, h, c) {
   const camino = Math.exp(-(x * x) / (2 * 3.6 * 3.6));
   c.lerp(CAMINO, Math.min(1, camino * 0.9));
   if (h < -0.25) c.lerp(MAR_ARENA, Math.min(1, (-0.25 - h) * 1.6));
-  c.multiplyScalar(0.84 + n * 0.3);
+  c.multiplyScalar(0.92 + n * 0.22);
 }
 
 function colorValle(x, z, h, c) {
@@ -97,7 +447,7 @@ function colorValle(x, z, h, c) {
   if (h < -0.5) c.lerp(MAR_ARENA, Math.min(1, (-0.5 - h) * 1.2));
   const camino = Math.exp(-Math.pow(x - 2, 2) / (2 * 4 * 4)) * (z < -6 ? 1 : 0);
   c.lerp(TIERRA, Math.min(0.55, camino * 0.6));
-  c.multiplyScalar(0.84 + n * 0.3);
+  c.multiplyScalar(0.92 + n * 0.22);
 }
 
 
@@ -116,7 +466,7 @@ function colorCampamento(x, z, h, c) {
   // El huerto deja una huella mas verde y ordenada.
   const huerto = Math.exp(-((x - 23) * (x - 23)) / (2 * 7 * 7) + ((z + 15) * (z + 15)) / (2 * 6 * 6));
   c.lerp(VERDE, Math.min(0.7, huerto * 0.8));
-  c.multiplyScalar(0.84 + n * 0.3);
+  c.multiplyScalar(0.92 + n * 0.22);
 }
 
 // Color del desierto del sur (capitulo 7). Arena mas clara y un camino
@@ -186,6 +536,73 @@ function construirCiudad(ctx, datos, opciones) {
   // Plaza y pozo.
   agregar(ctx, crearPozo({ x: 0, z: -38 }));
 
+  // De dia, la ciudad tiene su mercado y su decoracion. De noche, en el
+  // capitulo 4, Nefi entra a hurtadillas en casa de Laban: un mercado
+  // abierto delataria el movimiento, asi que solo quedan las faroles.
+  if (!opciones.noche) {
+  // El mercado: puestos con toldo alrededor de la plaza.
+  for (const p of PUESTOS_CIUDAD) {
+    const puesto = crearPuesto({ x: p[0], z: p[1], rot: p[2], color: p[3], semilla: Math.round(p[0] + p[1]) });
+    puesto.position.y = altura(p[0], p[1]);
+    agregar(ctx, puesto);
+  }
+
+  // Cestos y jarras de barro junto a los puestos.
+  for (const c of CESTOS_CIUDAD) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    agregar(ctx, cesto);
+  }
+  for (const j of JARRAS_CIUDAD) {
+    const jarra = crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] });
+    agregar(ctx, jarra);
+  }
+
+  // Bancos de madera donde la gente descansa a la sombra.
+  for (const b of BANCOS_CIUDAD) {
+    const banco = crearBanco({ x: b[0], z: b[1], rot: b[2], largo: b[3] });
+    banco.position.y = altura(b[0], b[1]);
+    agregar(ctx, banco);
+  }
+
+  // Alfombras tendidas en las puertas de las casas.
+  for (const a of ALFOMBRAS_CIUDAD) {
+    const alfombra = crearAlfombra({ x: a[0], z: a[1], y: altura(a[0], a[1]), ancho: a[2], fondo: a[3], color: a[4] });
+    alfombra.rotation.y = a[5];
+    agregar(ctx, alfombra);
+  }
+
+  // Escaleras de piedra ante algunas puertas.
+  for (const e of ESCALERAS_CIUDAD) {
+    const escalera = crearEscalera({ x: e[0], z: e[1], y: altura(e[0], e[1]), ancho: e[2], fondo: e[3] });
+    escalera.rotation.y = e[4];
+    agregar(ctx, escalera);
+  }
+
+  // Letreros de los oficios.
+  for (const l of LETREROS_CIUDAD) {
+    const letrero = crearLetrero({ x: l[0], z: l[1], y: altura(l[0], l[1]), texto: l[2] });
+    letrero.rotation.y = l[3];
+    agregar(ctx, letrero);
+  }
+
+  // Camellos con sus cargas, junto a la puerta sur.
+  for (const c of CAMELLOS_CIUDAD) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] + c[1]) });
+    agregar(ctx, camello);
+  }
+
+  // Hierba y arbustos que rompen la monotonía del suelo.
+  for (const g of VEGETACION_CIUDAD) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]) });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_CIUDAD) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2) });
+    arbusto.castShadow = true;
+    ctx.grupo.add(arbusto);
+  }
+  }
+
   // Casa de Labán y su patio.
   agregar(ctx, crearCasa({ x: 30, z: -50, ancho: 14, fondo: 10, alto: 5.4, color: 0xd8c39c, puerta: "sur", semilla: 77 }));
   const bajo = { alto: 2.4, grosor: 0.7, color: 0xcbb28a };
@@ -232,10 +649,15 @@ function construirCiudad(ctx, datos, opciones) {
       const a = crearAntorcha({ x, z, y: altura(x, z) });
       agregar(ctx, a);
     }
+    // Faroles a lo largo de las calles y de la plaza.
+    for (const [x, z] of FAROLES_CIUDAD) {
+      const f = crearFarol({ x, z, y: altura(x, z) });
+      ctx.grupo.add(f);
+    }
   }
 
   // Especiales de la escena.
-  const pilar = crearPilarFuego({ x: 9, z: 20, y: altura(9, 20) });
+  const pilar = crearPilarFuego({ x: 9, z: 20, y: altura(9, 20), noche: !!opciones.noche });
   ctx.grupo.add(pilar);
   ctx.animados.push(pilar.userData.actualizar);
   ctx.especiales.pilar = pilar;
@@ -270,6 +692,33 @@ function construirDesierto(ctx, datos) {
     const z = 106 + hash(i, 6, 7) * 12;
     const r = crearRoca({ x, z, escala: 5 + hash(i, 7, 7) * 4, alto: 1.1, semilla: i + 40, y: altura(x, z) - 1 });
     ctx.grupo.add(r);
+  }
+
+  // El campamento del viaje: tiendas, camellos y los enseres del camino.
+  for (const t of TIENDAS_DESIERTO) {
+    const tienda = crearTienda({ x: t[0], z: t[1], ancho: t[2], fondo: t[3], alto: t[4], rot: t[5], color: 0x3f3128 });
+    tienda.position.y = altura(t[0], t[1]);
+    agregar(ctx, tienda);
+  }
+  for (const c of CAMELLOS_DESIERTO) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+  for (const f of FARDOS_DESIERTO) {
+    const fardo = crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) });
+    ctx.grupo.add(fardo);
+  }
+  for (const c of CESTOS_DESIERTO) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const g of VEGETACION_DESIERTO) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]), color: 0x8a8a48 });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_DESIERTO) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2), color: 0x6a6a38 });
+    ctx.grupo.add(arbusto);
   }
 
   for (const o of datos.oraciones || []) {
@@ -325,7 +774,34 @@ function construirValle(ctx, datos) {
     agregar(ctx, r);
   });
 
-  for (const o of datos.oraciones || []) {
+    // El campamento de Lehi en el valle: tiendas, camellos y enseres.
+  for (const t of TIENDAS_VALLE) {
+    const tienda = crearTienda({ x: t[0], z: t[1], ancho: t[2], fondo: t[3], alto: t[4], rot: t[5], color: 0x453629 });
+    tienda.position.y = altura(t[0], t[1]);
+    agregar(ctx, tienda);
+  }
+  for (const c of CAMELLOS_VALLE) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+  for (const f of FARDOS_VALLE) {
+    const fardo = crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) });
+    ctx.grupo.add(fardo);
+  }
+  for (const c of CESTOS_VALLE) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const g of VEGETACION_VALLE) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]) });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_VALLE) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2) });
+    ctx.grupo.add(arbusto);
+  }
+
+for (const o of datos.oraciones || []) {
     const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
     const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
     halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
@@ -378,6 +854,28 @@ function construirLiahona(ctx, datos) {
 
   // La Liahona la crea el motor cuando el paso del guion la invoca.
 
+  // Los enseres del campamento de Ismael: cestas, jarras y camellos.
+  for (const c of CESTOS_LIAHONA) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const j of JARRAS_LIAHONA) {
+    const jarra = crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] });
+    ctx.grupo.add(jarra);
+  }
+  for (const c of CAMELLOS_LIAHONA) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+  for (const g of VEGETACION_LIAHONA) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]), color: 0x8a8a48 });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_LIAHONA) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2), color: 0x6a6a38 });
+    ctx.grupo.add(arbusto);
+  }
+
   for (const o of datos.oraciones || []) {
     const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
     const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
@@ -417,6 +915,32 @@ function construirArbol(ctx, datos) {
   const tienda = crearTienda({ x: 10, z: -26, ancho: 9, fondo: 6, alto: 3.4, rot: 0.15, color: 0x3a2e25 });
   tienda.position.y = altura(10, -26);
   agregar(ctx, tienda);
+
+  // Los enseres de la familia: cestas, jarras, fardos y un camello.
+  for (const c of CESTOS_ARBOL) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const j of JARRAS_ARBOL) {
+    const jarra = crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] });
+    ctx.grupo.add(jarra);
+  }
+  for (const f of FARDOS_ARBOL) {
+    const fardo = crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) });
+    ctx.grupo.add(fardo);
+  }
+  for (const c of CAMELLOS_ARBOL) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+  for (const g of VEGETACION_ARBOL) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]) });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_ARBOL) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2) });
+    ctx.grupo.add(arbusto);
+  }
 
   const palmeras = [
     [-18, -10], [-13, -3], [14, -4], [22, -8], [28, -14], [-26, -16], [4, -8], [34, -6],
@@ -545,6 +1069,52 @@ function construirCampamento(ctx, datos) {
   const fuenteRoca = crearRoca({ x: -19.6, z: -18, escala: 1.5, alto: 1.1, semilla: 33, y: altura(-19.6, -18) });
   agregar(ctx, fuenteRoca);
 
+  // El campamento de la familia: fardos de grano, cestas y jarras junto a
+  // las tiendas, como se ve en los anales de Lehi.
+  for (const f of FARDOS_CAMPAMENTO) {
+    const fardo = crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) });
+    ctx.grupo.add(fardo);
+  }
+  for (const c of CESTOS_CAMPAMENTO) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const j of JARRAS_CAMPAMENTO) {
+    const jarra = crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] });
+    ctx.grupo.add(jarra);
+  }
+
+  // Un puesto de guardia con su toldo, junto a la entrada del campamento.
+  const puesto = crearPuesto({ x: 6, z: -24, rot: 0.3, color: 0x8a5a3c, semilla: 21 });
+  puesto.position.y = altura(6, -24);
+  agregar(ctx, puesto);
+
+  // Bancos y alfombras donde la familia descansa.
+  for (const b of BANCOS_CAMPAMENTO) {
+    const banco = crearBanco({ x: b[0], z: b[1], rot: b[2], largo: b[3] });
+    banco.position.y = altura(b[0], b[1]);
+    agregar(ctx, banco);
+  }
+  for (const a of ALFOMBRAS_CAMPAMENTO) {
+    const alfombra = crearAlfombra({ x: a[0], z: a[1], y: altura(a[0], a[1]), ancho: a[2], fondo: a[3], color: a[4] });
+    alfombra.rotation.y = a[5];
+    ctx.grupo.add(alfombra);
+  }
+
+  // Vegetacion de ribera, cerca del rio y del manantial.
+  for (const g of VEGETACION_CAMPAMENTO) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]) });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_CAMPAMENTO) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2) });
+    ctx.grupo.add(arbusto);
+  }
+
+  // Un letrero que marca el campamento.
+  const letrero = crearLetrero({ x: -6, z: -26, y: altura(-6, -26), texto: "Campamento" });
+  ctx.grupo.add(letrero);
+
   for (const o of datos.oraciones || []) {
     const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
     const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
@@ -602,6 +1172,41 @@ function construirDesiertoSur(ctx, datos) {
   agregar(ctx, tienda3);
 
   // La Liahona la crea el motor cuando el paso del guion la invoca.
+
+  // El campamento de Ismael, con sus enseres: fardos, cestas, jarras y un
+  // camello cargado.
+  for (const f of FARDOS_DESIERTO_SUR) {
+    const fardo = crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) });
+    ctx.grupo.add(fardo);
+  }
+  for (const c of CESTOS_DESIERTO_SUR) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const j of JARRAS_DESIERTO_SUR) {
+    const jarra = crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] });
+    ctx.grupo.add(jarra);
+  }
+  for (const c of CAMELLOS_DESIERTO_SUR) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+
+  // Un puesto de guardia en el camino, como el punto donde la gente se
+  // detiene antes de seguir hacia el sur.
+  const puesto = crearPuesto({ x: -3, z: -66, rot: -0.25, color: 0x9c5a3c, semilla: 31 });
+  puesto.position.y = altura(-3, -66);
+  agregar(ctx, puesto);
+
+  // Vegetacion rala: solo matas de hierba resisten en la arena.
+  for (const g of VEGETACION_DESIERTO_SUR) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]), color: 0x8a8a48 });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_DESIERTO_SUR) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2), color: 0x6a6a38 });
+    ctx.grupo.add(arbusto);
+  }
 
   for (const o of datos.oraciones || []) {
     const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
@@ -691,6 +1296,48 @@ function construirVision(ctx, datos) {
     const r = crearRoca({ x, z, escala, semilla: i + 170, y: altura(x, z) });
     agregar(ctx, r);
   });
+
+  // El huerto de semillas que Lehi trajo del valle, con sus cestas
+  // y sus fardos de grano ya preparados.
+  for (const f of FARDOS_VISION) {
+    const fardo = crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) });
+    ctx.grupo.add(fardo);
+  }
+  for (const c of CESTOS_VISION) {
+    const cesto = crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] });
+    ctx.grupo.add(cesto);
+  }
+  for (const j of JARRAS_VISION) {
+    const jarra = crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] });
+    ctx.grupo.add(jarra);
+  }
+
+  // Un puesto junto a la tienda familiar, para la comida del camino.
+  const puesto = crearPuesto({ x: 10, z: -33.5, rot: 0.4, color: 0x8a6a3c, semilla: 41 });
+  puesto.position.y = altura(10, -33.5);
+  agregar(ctx, puesto);
+
+  // Bancos y alfombras junto al manantial del arbol de la vida.
+  for (const b of BANCOS_VISION) {
+    const banco = crearBanco({ x: b[0], z: b[1], rot: b[2], largo: b[3] });
+    banco.position.y = altura(b[0], b[1]);
+    agregar(ctx, banco);
+  }
+  for (const a of ALFOMBRAS_VISION) {
+    const alfombra = crearAlfombra({ x: a[0], z: a[1], y: altura(a[0], a[1]), ancho: a[2], fondo: a[3], color: a[4] });
+    alfombra.rotation.y = a[5];
+    ctx.grupo.add(alfombra);
+  }
+
+  // Vegetacion luminosa junto al rio y al manantial.
+  for (const g of VEGETACION_VISION) {
+    const hierba = crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]), color: 0x6a9a48 });
+    ctx.grupo.add(hierba);
+  }
+  for (const a of ARBUSTOS_VISION) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2), color: 0x4a7a3c });
+    ctx.grupo.add(arbusto);
+  }
 
   for (const o of datos.oraciones || []) {
     const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
