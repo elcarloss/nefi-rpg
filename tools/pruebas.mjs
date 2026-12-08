@@ -542,5 +542,45 @@ for (const [clave, datos] of Object.entries(ESCENAS)) {
   }
 }
 
+seccion("9. Las elecciones del dialogo");
+
+// Con una eleccion en pantalla, la tecla de accion tiene que elegir una
+// opcion: si no, el dialogo parece congelado y el jugador se queda
+// pulsando la tecla sin que pase nada.
+
+// El dialogo del capitulo 4 donde el Espiritu pide a Nefi que mate a Laban.
+const cap4Prueba = CAPITULOS.find((c) => c.id === 4);
+comprobar(!!cap4Prueba, "Deberia existir el capitulo 4");
+const dialogoEspiritu = DIALOGOS["c4_espiritu"];
+comprobar(!!dialogoEspiritu, "Deberia existir el dialogo del Espiritu");
+
+if (dialogoEspiritu) {
+  const lineaEleccion = dialogoEspiritu.lineas.find((l) => l.eleccion);
+  comprobar(!!lineaEleccion, "El dialogo del Espiritu deberia ofrecer una eleccion");
+  if (lineaEleccion) {
+    comprobar(lineaEleccion.eleccion.length >= 2, "La eleccion deberia tener al menos dos opciones");
+    // Cada opcion debe decir algo y tener su consecuencia.
+    for (const op of lineaEleccion.eleccion) {
+      comprobar(!!op.t, "Cada opcion deberia tener su texto");
+      comprobar(!!op.sigue, "Cada opcion deberia continuar el dialogo");
+      const tieneAtributo = op.ef && (op.ef.fe || op.ef.obediencia || op.ef.amor);
+      comprobar(!!tieneAtributo, "Cada opcion deberia cambiar algun atributo");
+    }
+  }
+}
+
+// El fundido: la linea que lo enciende tiene que ser seguida de otra que lo
+// apague, y si no el juego se queda a oscuras.
+for (const [id, dlg] of Object.entries(DIALOGOS)) {
+  const lineas = dlg.lineas || [];
+  for (let i = 0; i < lineas.length; i++) {
+    if (!lineas[i].fundido) continue;
+    comprobar(i < lineas.length - 1, "El dialogo " + id + " apaga la pantalla en su ultima linea");
+    if (i < lineas.length - 1) {
+      comprobar(!lineas[i + 1].fundido, "El dialogo " + id + " tiene dos fundidos seguidos");
+    }
+  }
+}
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

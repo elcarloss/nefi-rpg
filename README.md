@@ -45,7 +45,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **1533 comprobaciones, 0 fallos**.
+Estado actual: **1547 comprobaciones, 0 fallos**.
 
 La suite tiene siete secciones:
 
@@ -59,6 +59,7 @@ La suite tiene siete secciones:
 | 6. Los modelos 3D de los personajes | Que cada personaje con modelo lo declare y que los `.glb` traigan sus animaciones |
 | 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
 | 8. La decoración de los escenarios | Que cada escena tenga sus props, que la ciudad de noche se quede sin mercado y que ningún personaje quede dentro de un obstáculo |
+| 9. Las elecciones del diálogo | Que el diálogo del Espíritu ofrezca sus dos opciones y que ningún fundido deje la pantalla a oscuras para siempre |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—

@@ -994,10 +994,10 @@ entrada.on("accion", () => {
     return;
   }
   if (ui.dialogoActivo) {
-    if (!ui.opcionesActivas) {
-      audio.clic();
-      ui.avanzar();
-    }
+    // Continuar avanza la linea, o elige la primera opcion si hay una
+    // eleccion en pantalla.
+    audio.clic();
+    ui.avanzar();
     return;
   }
   if (G.modo === "jugando" && G.objetivoCercano) {

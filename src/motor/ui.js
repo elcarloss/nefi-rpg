@@ -162,7 +162,10 @@ export function crearInterfaz() {
     return new Promise((resolver) => {
       el.dlgOpciones.innerHTML = "";
       el.dlgOpciones.classList.remove("oculto");
-      el.dlgContinuar.classList.add("oculto");
+      // Con las opciones en pantalla el jugador tiene que elegir: se le dice
+      // como, porque si no parece que el dialogo este parado.
+      el.dlgContinuar.classList.remove("oculto");
+      el.dlgContinuar.textContent = "Elige con 1-" + opciones.length + " o clic ▸";
       opciones.forEach((op, i) => {
         const b = document.createElement("button");
         const num = document.createElement("span");
@@ -188,6 +191,7 @@ export function crearInterfaz() {
     resolverOpciones = null;
     el.dlgOpciones.innerHTML = "";
     el.dlgOpciones.classList.add("oculto");
+    el.dlgContinuar.textContent = "Continuar ▸";
     r(indice);
     return true;
   }
@@ -197,6 +201,9 @@ export function crearInterfaz() {
       resolverLinea();
       return true;
     }
+    // Con una eleccion en pantalla, continuar con la tecla de accion elige
+    // la primera opcion: si no, el dialogo parece congelado.
+    if (resolverOpciones) return elegir(0);
     return false;
   }
 
