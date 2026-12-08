@@ -47,6 +47,22 @@ npm test
 
 Estado actual: **1520 comprobaciones, 0 fallos**.
 
+La suite tiene siete secciones:
+
+| Sección | Qué comprueba |
+| --- | --- |
+| 1. Validación del guion | Que cada capítulo, paso y diálogo esté bien formado y que las citas sean de 1 Nefi |
+| 2. Recorrido simulado | Que los ocho capítulos se puedan jugar de principio a fin |
+| 3. Geometría | Que los personajes, las zonas y las salidas sean alcanzables a pie |
+| 4. La Liahona y el árbol de la vida | El surco de la Liahona, el árbol, la barra y el río |
+| 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
+| 6. Los modelos 3D de los personajes | Que cada personaje con modelo lo declare y que los `.glb` traigan sus animaciones |
+| 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
+
+La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
+que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
+existen de verdad en el archivo.
+
 ## Estructura
 
 ```
@@ -62,7 +78,8 @@ src/
 tools/
   servidor.py         Servidor local de desarrollo, sin caché
   pruebas.mjs         Suite de pruebas sin navegador
-modelos/              Los seis modelos .glb de los personajes principales
+modelos/              Los 19 modelos .glb: la familia, la gente de la ciudad, los animales,
+                      Zoram, Labán y el ángel
 vendor/
   three.module.js     three.js r187 (MIT), servido en local para evitar CDN
   three.core.js
@@ -73,19 +90,26 @@ vendor/
 
 Todos los personajes con los que interactúa la familia tienen su propio modelo 3D en
 `modelos/`. Son archivos `.glb` con una jerarquia de articulaciones, y el motor elige la
-animación segun lo que hace el personaje.
+animación segun lo que hace el personaje. **Ninguno queda con la figura de primitivas**:
+las 26 fichas de `src/datos/fichas.js` declaran su modelo.
 
 | Modelo | Quién | Animaciones |
 | --- | --- | --- |
 | `nefi`, `lehi`, `sariah`, `laman`, `lemuel`, `sam` | La familia | idle, caminar, correr, saltar, saludar |
-| `zoram`, `laban`, `angel` | Zoram, Labán y el ángel | las anteriores, más `dormido`, `flotar` y `aparecer` |
+| `zoram` | Zoram, el que libera a Nefi | idle, caminar, correr, saltar, saludar |
+| `laban` | Labán, y Labán dormido | las anteriores, más `dormido` |
+| `angel` | El ángel | las anteriores, más `flotar` y `aparecer` |
 | `nino`, `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad | idle, caminar, correr, saltar, saludar |
-| `perro`, `vaca` | Animales de cuatro patas | idle, caminar, correr, `ladrar` o `pastar` |
-| `cuervo`, `paloma` | Aves | idle, caminar, `volar`, `picotear` |
+| `perro` | El perro | idle, caminar, correr, `ladrar` |
+| `vaca` | La vaca | idle, caminar, correr, `pastar` |
+| `cuervo`, `paloma` | Las aves | idle, caminar, `volar`, `picotear` |
 
 El motor reconoce tres tipos de esqueleto —humanoide, cuadrúpedo y ave— y reproduce la animación
 que corresponde a cada uno. Los animales tienen sus gestos propios (`picotear`, `pastar`,
 `ladrar`), y el ángel flota sobre el suelo mientras está en escena.
+
+Labán Dormido no es un modelo aparte: es el mismo `laban.glb` reproducido con la animación
+`dormido`, que se activa con el gesto `acostado` del capítulo 4.
 
 ```
 modelos/
@@ -102,6 +126,22 @@ con los modulos de los que depende.
 Cuando un modelo llega, sustituye a la figura de primitivas sin que se note. Si el archivo no se
 puede cargar, el juego continua con la figura de primitivas: nunca se queda un personaje sin
 dibujar.
+
+Los 15 animales repartidos por los escenarios son instancias de estos mismos modelos, así que
+reutilizan el mismo camino de carga y de animación que los personajes:
+
+| Escenario | NPCs | Animales |
+| --- | --- | --- |
+| `ciudad1` — Jerusalén | 17 | paloma, paloma, cuervo, perro |
+| `ciudad3` — Jerusalén | 9 | nino, perro, cuervo |
+| `ciudad4` — Jerusalén de noche | 7 | nino, paloma |
+| `desierto` | 5 | — |
+| `valle` | 10 | nino, aguadora, paloma, cuervo |
+| `liahona` | 8 | — |
+| `arbol` | 6 | — |
+| `campamento` | 9 | — |
+| `desiertoSur` | 14 | nino, panadera, pastor, vaca, perro, paloma |
+| `vision` | 12 | nino, panadera, pastor, vaca, paloma, cuervo |
 
 ### Los mundos del juego
 
@@ -122,6 +162,20 @@ Los tres últimos mundos son propios de esta segunda mitad de la historia: el **
 el altar de las planchas, un atril y un huerto de árboles de fruta; el **desierto del sur** tiene el
 campamento de Ismael y el surco por donde avanza la Liahona; el **valle de la visión** reúne el árbol
 de la vida, la barra de hierro y la masa de tinieblas del oeste.
+El guion vive en `src/datos/guion.js`: **8 capítulos, 54 pasos y 59 diálogos**. Cada capítulo
+tiene su escena, su ambiente musical y su texto de entrada; cada paso indica un objetivo y el
+evento que lo completa.
+
+| Capítulo | Pasos |
+| --- | --- |
+| 1. Las visiones de Lehi | 6 (`vision`, `predica`, `mercader`, `sueno`, `familia`, `salida`) |
+| 2. El desierto y el valle de Lemuel | 9 |
+| 3. Las suertes y la huida | 8 |
+| 4. El tesoro de Labán | 5 |
+| 5. El regreso al valle | 6 |
+| 6. El propósito de los anales | 5 |
+| 7. La partida con la familia de Ismael | 7 |
+| 8. El árbol de la vida | 8 |
 
 ### La música y los efectos
 
@@ -142,6 +196,27 @@ Sobre la música se superpone el paisaje continuo (viento, polvo y animales seg�
 lugar) y los efectos puntuales: `campana`, `tension`, `liahona`, `agua`, `fruto`, `escribir`,
 `amanecer`, `cadenas`, `desatado`, `tinieblas`, `sembrar` y `voz`.
 
+### La tentación: el mercader de la plaza
+
+En el capítulo 1, entre la predicación de Lehi y la conversación con su padre, un mercader
+corta a Nefi el paso en la plaza. Ofrece **tres piezas de plata** y una parte de las ventas por
+llevarle un cargamento de sedas a lo largo del mar: un trato que lo ataría a la ciudad y lo
+apartaría del mandato de su padre. La tentación no interrumpe la historia —el paso es normal y
+el juego continúa— pero sí cambia lo que Nefi aprende.
+
+El diálogo `c1_mercader` ofrece tres respuestas, y las tres dejan una entrada en el diario
+citando 1 Nefi 1:15-16:
+
+| Respuesta | Atributos | Lo que pasa |
+| --- | --- | --- |
+| Aceptar | `amor` +1 | Toma la plata y, al ver a su padre en el sur, se la devuelve: «Yo no soy de los que se quedan» |
+| Rechazar | `fe` +1, `obediencia` +1 | «La plata se gasta. La fe no.» El mercader vuelve a su carro sin decir nada |
+| Preguntar por las visiones | `fe` +1 | El mercader habla de un libro y de una voz en la cabeza de Lehi; Nefi responde que no va a ser de los que quieren |
+
+Al final del diálogo, Nefi mira al sur, hacia la puerta de la ciudad y el camino del desierto, y
+elige el sur. Es la primera decisión del juego en la que el mundo externo —el comercio, la plata,
+lo que la ciudad ofrece— compite con el propósito de Nefi.
+
 ### Decisiones de diseño
 
 - **Sin dependencias de npm.** `package.json` sólo agrupa los scripts; three.js va en `vendor/`
@@ -150,6 +225,13 @@ lugar) y los efectos puntuales: `campana`, `tension`, `liahona`, `agua`, `fruto`
   pueden probar en Node sin navegador.
 - **Progreso persistente.** La partida se guarda en `localStorage`; el diario registra lo que has
   hecho y los atributos (fe, obediencia, amor) acumulan según tus decisiones.
+- **Los modelos no bloquean el juego.** Los `.glb` se cargan en segundo plano y sustituyen a la
+  figura de primitivas cuando llegan. Si una carga falla, el juego sigue con la figura de
+  primitivas: nunca se queda un personaje sin dibujar.
+- **Un solo modelo, muchos personajes.** La familia, la gente de la ciudad y los animales se
+  reparten los 19 `.glb`; quien comparte modelo comparte también escala. La escala de cada
+  modelo se midió en el navegador para que los seis personajes de la familia midieran lo
+  mismo (1.75) y los demás conservaran las proporciones de su propio cuerpo.
 
 ## Licencia
 
