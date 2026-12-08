@@ -35,10 +35,13 @@ const camara = new THREE.PerspectiveCamera(55, 1, 0.3, 1800);
 const entrada = crearEntrada({ lienzo });
 const audio = crearAudio();
 
+// Donde aparece el ángel en cada escena. Se coloca junto a la roca, a la
+// oquedad o al árbol, que es donde Nefi lo ve en la visión.
 const ANGEL = {
   ciudad1: { x: 5.2, z: 16.4, yaw: 2.2 },
   ciudad3: { x: -30, z: 41.2, yaw: 0 },
-  arbol: { x: 0, z: -3.5, yaw: 0 }
+  arbol: { x: 0, z: -3.5, yaw: 0 },
+  vision: { x: 0, z: -5, yaw: 0 }
 };
 
 const G = {
@@ -718,7 +721,17 @@ function actualizarNpcs(dt) {
     if (etiqueta) etiqueta.visible = npc.position.distanceTo(G.jugador.position) < 26;
   }
   if (G.especiales.angel && G.especiales.angel.visible) {
-    G.especiales.angel.userData.actualizar(dt, G.tiempo);
+    // El ángel flota sobre el suelo mientras esta en escena.
+    const angel = G.especiales.angel;
+    const ua = angel.userData;
+    if (ua.modelo3d && ua.puedeAnimar && ua.puedeAnimar("flotar")) {
+      ua.gesto = "flotar";
+      ua.moviendose = false;
+      ua.velocidad = 0;
+      // Sube y baja despacio, como si no tocara el suelo.
+      angel.position.y = altura(angel.position.x, angel.position.z) + 0.55 + Math.sin(G.tiempo * 1.3) * 0.12;
+    }
+    ua.actualizar(dt, G.tiempo);
   }
 }
 

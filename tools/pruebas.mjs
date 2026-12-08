@@ -380,7 +380,7 @@ for (const [id, f] of Object.entries(FICHAS_PERSONAJE)) {
   comprobar(cab.length > 1000, "El modelo " + archivo + " parece vacio");
   comprobar(cab.toString("ascii", 0, 4) === "glTF", "El modelo " + archivo + " no es un GLB valido");
 }
-comprobar(conModelo === 6, "Deberian tener modelo 6 personajes, hay " + conModelo);
+comprobar(conModelo >= 20, "Deberian tener modelo al menos 20 personajes, hay " + conModelo);
 console.log("   personajes con modelo 3D: " + conModelo);
 
 // Los personajes sin modelo siguen usando las figuras de primitivas.
@@ -404,6 +404,73 @@ comprobar(fs.existsSync(path.resolve("vendor/addons/utils/SkeletonUtils.js")), "
 const gltf = fs.readFileSync(path.resolve("vendor/addons/loaders/GLTFLoader.js"), "utf8");
 comprobar(!/from ['"]three['"]/.test(gltf), "El cargador deberia importar three desde vendor/, no desde el paquete");
 comprobar(gltf.includes("../../three.module.js"), "El cargador deberia apuntar al three.js local");
+
+// ---------- 7. El angel, los animales y la tentacion ----------
+seccion("7. El ángel, los animales y la tentación");
+
+// El ángel, Labán y Zoram tienen su propio modelo.
+for (const id of ["angel", "angelArbol", "laban", "zoram"]) {
+  comprobar(tieneModelo(id), "El personaje " + id + " debería tener modelo 3D");
+  comprobar(!!FICHAS_PERSONAJE[id].modelo, "La ficha " + id + " debería declarar su modelo");
+}
+
+// Labán debe poder estar dormido (capítulo 4) y el ángel flotar.
+const glbAngel = JSON.parse(fs.readFileSync(path.join(carpetaModelos, "angel.glb")).toString("latin1").slice(20, 20 + fs.readFileSync(path.join(carpetaModelos, "angel.glb")).readUInt32LE(12)));
+comprobar(glbAngel.animations.some((a) => a.name === "flotar"), "El modelo del ángel debería tener la animación 'flotar'");
+comprobar(glbAngel.animations.some((a) => a.name === "aparecer"), "El modelo del ángel debería tener la animación 'aparecer'");
+
+const glbLaban = JSON.parse(fs.readFileSync(path.join(carpetaModelos, "laban.glb")).toString("latin1").slice(20, 20 + fs.readFileSync(path.join(carpetaModelos, "laban.glb")).readUInt32LE(12)));
+comprobar(glbLaban.animations.some((a) => a.name === "dormido"), "El modelo de Labán debería tener la animación 'dormido'");
+
+// Los animales: cada uno con su tipo de esqueleto y sus animaciones.
+const { tipoDe, TIPO_HUMANOIDE, TIPO_CUADRUPEDO, TIPO_AVE } = await import("../src/motor/modelos3d.js");
+comprobar(tipoDe("perro") === TIPO_CUADRUPEDO, "El perro debería ser un cuadrúpedo");
+comprobar(tipoDe("vaca") === TIPO_CUADRUPEDO, "La vaca debería ser un cuadrúpedo");
+comprobar(tipoDe("cuervo") === TIPO_AVE, "El cuervo debería ser un ave");
+comprobar(tipoDe("paloma") === TIPO_AVE, "La paloma debería ser un ave");
+comprobar(tipoDe("mercader") === TIPO_HUMANOIDE, "El mercader debería ser humanoide");
+
+for (const [archivo, anims] of [["perro.glb", ["ladrar"]], ["vaca.glb", ["pastar"]], ["cuervo.glb", ["volar", "picotear"]], ["paloma.glb", ["volar", "picotear"]]]) {
+  const buf = fs.readFileSync(path.join(carpetaModelos, archivo));
+  const gl = JSON.parse(buf.toString("utf8", 20, 20 + buf.readUInt32LE(12)));
+  const nombres = gl.animations.map((a) => a.name);
+  for (const a of anims) {
+    comprobar(nombres.includes(a), "El modelo " + archivo + " debería tener la animación '" + a + "'");
+  }
+}
+
+// Los animales tienen que estar repartidos por los escenarios.
+let conAnimales = 0;
+for (const [escena, datos] of Object.entries(ESCENAS)) {
+  for (const [id, p] of Object.entries(datos.npcs || {})) {
+    const f = FICHAS_PERSONAJE[p.ficha || id];
+    if (f && f.animal) conAnimales++;
+  }
+}
+comprobar(conAnimales >= 15, "Deberían repartirse al menos 15 animales por los escenarios, hay " + conAnimales);
+console.log("   animales repartidos por los escenarios: " + conAnimales);
+
+// La tentación del mercader: un paso que desvía a Nefi de su propósito.
+const cap1 = CAPITULOS.find((c) => c.id === 1);
+const pasoMercader = cap1.pasos.find((p) => p.id === "mercader");
+comprobar(!!pasoMercader, "El capítulo 1 debería tener un paso con el mercader");
+if (pasoMercader) {
+  comprobar(!!pasoMercader.objetivo, "El paso del mercader necesita un objetivo");
+  const ev = (pasoMercader.eventos || []).find((e) => e.id === "mercader");
+  comprobar(!!ev, "El paso del mercader debería tener un evento para hablar con él");
+  const dlg = DIALOGOS[ev && ev.dialogo];
+  comprobar(!!dlg, "El diálogo del mercader debería existir");
+  if (dlg) {
+    const eleccion = dlg.lineas.find((l) => l.eleccion);
+    comprobar(!!eleccion, "El diálogo del mercader debería ofrecer una elección");
+    if (eleccion) {
+      comprobar(eleccion.eleccion.length >= 2, "La elección del mercader debería tener al menos dos opciones");
+      // Cada opción debe poder dejar a Nefi con fe, obediencia o amor.
+      const conEfecto = eleccion.eleccion.filter((o) => o.ef && (o.ef.fe || o.ef.amor || o.ef.obediencia));
+      comprobar(conEfecto.length === eleccion.eleccion.length, "Todas las opciones del mercader deberían afectar a los atributos");
+    }
+  }
+}
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

@@ -140,13 +140,18 @@ export function crearPersonaje(id, opciones = {}) {
   const fig = figuraPrimitiva(f);
   grupo.add(fig.cuerpo);
 
+  // El resplandor de los angeles. Se anade a un grupo propio para que
+  // sobreviva al cambio de la figura de primitivas por el modelo 3D.
+  let brillo = null;
   if (f.brillante) {
+    brillo = new THREE.Group();
     const halo = crearBrillo(0xfff6d8, 5.5, 0.75);
     halo.position.y = 1.1;
-    fig.cuerpo.add(halo);
+    brillo.add(halo);
     const luz = new THREE.PointLight(0xfff0c8, 60, 34, 1.6);
     luz.position.y = 1.6;
-    fig.cuerpo.add(luz);
+    brillo.add(luz);
+    fig.cuerpo.add(brillo);
   }
 
   let etiqueta = null;
@@ -154,8 +159,9 @@ export function crearPersonaje(id, opciones = {}) {
     etiqueta = crearEtiqueta(f.nombre);
     // La etiqueta se coloca un poco por encima de la cabeza. Los modelos 3D
     // son mas altos que las figuras de primitivas, asi que la altura se
-    // reajusta cuando el modelo carga.
-    etiqueta.position.y = 2.05 * (f.escala || 1);
+    // reajusta cuando el modelo carga. Los animales van mas abajo: son
+    // mucho mas pequeños que las personas.
+    etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 2.05 * (f.escala || 1);
     grupo.add(etiqueta);
   }
 
@@ -207,7 +213,7 @@ export function crearPersonaje(id, opciones = {}) {
 
   // Si el personaje tiene modelo 3D, se carga en segundo plano y sustituye
   // a la figura de primitivas cuando este disponible.
-  if (tieneModelo(id) && !f.brillante) {
+  if (tieneModelo(id)) {
     cargarModelo(id).then((gltf) => {
       if (!gltf) return;
       const creado = crearPersonajeModelo(id, f, gltf);
@@ -216,6 +222,11 @@ export function crearPersonaje(id, opciones = {}) {
       // Se retira la figura de primitivas y se deja el modelo en su lugar.
       grupo.remove(fig.cuerpo);
       grupo.add(m);
+      // El resplandor pasa al modelo, para que no se pierda al cambiar.
+      if (brillo) {
+        fig.cuerpo.remove(brillo);
+        m.add(brillo);
+      }
       u.modelo3d = true;
       u.raiz = m;
       u.mixer = creado.datos.mixer;
@@ -235,8 +246,9 @@ export function crearPersonaje(id, opciones = {}) {
       u.animacionActual = creado.datos.animacionActual;
       // Los materiales del modelo permiten cambiar el aspecto del personaje.
       u.materiales = creado.datos.materiales;
-      // La etiqueta sube para quedar sobre la cabeza del modelo.
-      if (etiqueta) etiqueta.position.y = 1.95;
+      // La etiqueta sube para quedar sobre la cabeza del modelo. En los
+      // animales se mantiene baja, porque son mucho mas pequeños.
+      if (etiqueta) etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 1.95;
       u.actualizar = (dt, t) => {
         const anim = animacionPara(u, {
           gesto: u.gesto,

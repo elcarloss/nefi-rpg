@@ -1,21 +1,40 @@
 // Fichas de los personajes (datos puros, sin three.js).
+//
+// El campo "modelo" indica el archivo .glb que usa el personaje. Si esta
+// presente, el motor dibuja el modelo 3D en lugar de la figura de primitivas.
 export const FICHAS = {
-  nefi: { nombre: "Nefi", tunica: 0x2f6f9e, manto: 0xe8dcc0, piel: 0xd9a577, escala: 1.0, joven: true , modelo: "nefi"},
-  lehi: { nombre: "Lehi", tunica: 0x7a4a2a, manto: 0xa89c84, piel: 0xc99868, barba: true, baculo: true, escala: 1.03 , modelo: "lehi"},
-  saria: { nombre: "Saríah", tunica: 0x8a4a6a, manto: 0xdccdb4, piel: 0xd9a577, mujer: true, escala: 0.95 , modelo: "sariah"},
-  laman: { nombre: "Lamán", tunica: 0x6a2f2a, manto: 0x3a2a24, piel: 0xc99868, barba: true, escala: 1.05 , modelo: "laman"},
-  lemuel: { nombre: "Lemuel", tunica: 0x4a5a34, manto: 0x2f2a22, piel: 0xc99868, barba: true, escala: 1.04 , modelo: "lemuel"},
-  sam: { nombre: "Sam", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.98 , modelo: "sam"},
-  zoram: { nombre: "Zoram", tunica: 0x5a5a66, manto: 0x8a8478, piel: 0xc99868, escala: 1.0 },
-  laban: { nombre: "Labán", tunica: 0x4a2a5a, manto: 0x8a2f3a, piel: 0xc48f60, barba: true, escala: 1.1, rico: true },
-  angel: { nombre: "Ángel", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true },
-  vecino: { nombre: "Vecino", tunica: 0x8a7a5a, manto: 0xcbbfa4, piel: 0xc99868, escala: 1.0 },
-  mercader: { nombre: "Mercader", tunica: 0x9a6a2a, manto: 0xe0d2b0, piel: 0xc48f60, barba: true, escala: 1.0 },
-  escriba: { nombre: "Escriba", tunica: 0x3a4a5a, manto: 0x6a5a4a, piel: 0xd4a070, barba: true, escala: 1.0 },
-  sacerdote: { nombre: "Sacerdote", tunica: 0x5a2a4a, manto: 0xd8c070, piel: 0xc99868, barba: true, escala: 1.02 },
-  siervo: { nombre: "Siervo de Labán", tunica: 0x4a4a4a, manto: 0x6a2a2a, piel: 0xc48f60, escala: 1.02 },
-  ismael: { nombre: "Ismael", tunica: 0x6b4a7a, manto: 0x9a8a6a, piel: 0xc99868, barba: true, escala: 1.03 },
-  ismaelHijo: { nombre: "Hijo de Ismael", tunica: 0x7a5a8a, manto: 0xa89a7a, piel: 0xd4a070, joven: true, escala: 0.96 },
-  ismaelEsposa: { nombre: "Esposa de Ismael", tunica: 0x8a6a7a, manto: 0xd8c8b0, piel: 0xd9a577, mujer: true, escala: 0.94 },
-  angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true }
+  // --- La familia principal ---
+  nefi: { nombre: "Nefi", tunica: 0x2f6f9e, manto: 0xe8dcc0, piel: 0xd9a577, escala: 1.0, joven: true, modelo: "nefi" },
+  lehi: { nombre: "Lehi", tunica: 0x7a4a2a, manto: 0xa89c84, piel: 0xc99868, barba: true, baculo: true, escala: 1.03, modelo: "lehi" },
+  saria: { nombre: "Saríah", tunica: 0x8a4a6a, manto: 0xdccdb4, piel: 0xd9a577, mujer: true, escala: 0.95, modelo: "sariah" },
+  laman: { nombre: "Lamán", tunica: 0x6a2f2a, manto: 0x3a2a24, piel: 0xc99868, barba: true, escala: 1.05, modelo: "laman" },
+  lemuel: { nombre: "Lemuel", tunica: 0x4a5a34, manto: 0x2f2a22, piel: 0xc99868, barba: true, escala: 1.04, modelo: "lemuel" },
+  sam: { nombre: "Sam", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.98, modelo: "sam" },
+
+  // --- Los que tratan con la familia ---
+  zoram: { nombre: "Zoram", tunica: 0x5a5a66, manto: 0x8a8478, piel: 0xc99868, escala: 1.0, modelo: "zoram" },
+  laban: { nombre: "Labán", tunica: 0x4a2a5a, manto: 0x8a2f3a, piel: 0xc48f60, barba: true, escala: 1.1, rico: true, modelo: "laban" },
+  angel: { nombre: "Ángel", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
+  ismael: { nombre: "Ismael", tunica: 0x6b4a7a, manto: 0x9a8a6a, piel: 0xc99868, barba: true, escala: 1.03, modelo: "nino" },
+  ismaelHijo: { nombre: "Hijo de Ismael", tunica: 0x7a5a8a, manto: 0xa89a7a, piel: 0xd4a070, joven: true, escala: 0.96, modelo: "nino" },
+  ismaelEsposa: { nombre: "Esposa de Ismael", tunica: 0x8a6a7a, manto: 0xd8c8b0, piel: 0xd9a577, mujer: true, escala: 0.94, modelo: "panadera" },
+
+  // --- La gente de la ciudad ---
+  vecino: { nombre: "Vecina", tunica: 0x8a7a5a, manto: 0xcbbfa4, piel: 0xc99868, escala: 1.0, mujer: true, modelo: "aguadora" },
+  mercader: { nombre: "Mercader", tunica: 0x9a6a2a, manto: 0xe0d2b0, piel: 0xc48f60, barba: true, escala: 1.0, modelo: "mercader" },
+  escriba: { nombre: "Escriba", tunica: 0x3a4a5a, manto: 0x6a5a4a, piel: 0xd4a070, barba: true, escala: 1.0, modelo: "panadera" },
+  sacerdote: { nombre: "Sacerdote", tunica: 0x5a2a4a, manto: 0xd8c070, piel: 0xc99868, escala: 1.02, modelo: "sacerdote" },
+  siervo: { nombre: "Siervo de Labán", tunica: 0x4a4a4a, manto: 0x6a2a2a, piel: 0xc48f60, escala: 1.02, modelo: "pastor" },
+  nino: { nombre: "Niño", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.9, modelo: "nino" },
+  panadera: { nombre: "Panadera", tunica: 0xb5553f, manto: 0xd9a35b, piel: 0xc08c6a, mujer: true, escala: 1.0, modelo: "panadera" },
+  aguadora: { nombre: "Aguadora", tunica: 0xb5553f, manto: 0x2f7d78, piel: 0xc08c6a, mujer: true, escala: 1.0, modelo: "aguadora" },
+  pastor: { nombre: "Pastor", tunica: 0x8c6f52, manto: 0x5e4a2a, piel: 0xb07a55, barba: true, escala: 1.0, modelo: "pastor" },
+
+  // --- Los animales ---
+  perro: { nombre: "Perro", tunica: 0x8a5a2a, manto: 0x8a5a2a, piel: 0x8a5a2a, escala: 0.8, animal: true, modelo: "perro" },
+  vaca: { nombre: "Vaca", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xf4efe8, escala: 1.0, animal: true, modelo: "vaca" },
+  cuervo: { nombre: "Cuervo", tunica: 0x1a1a20, manto: 0x1a1a20, piel: 0x1a1a20, escala: 0.6, animal: true, modelo: "cuervo" },
+  paloma: { nombre: "Paloma", tunica: 0x8a8a92, manto: 0x8a8a92, piel: 0x8a8a92, escala: 0.5, animal: true, modelo: "paloma" },
+
+  angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" }
 };

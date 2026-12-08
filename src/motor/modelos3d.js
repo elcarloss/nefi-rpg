@@ -1,28 +1,63 @@
 // Carga de los modelos 3D de los personajes (archivos .glb) y sus animaciones.
 //
-// Los modelos usan una jerarquia de articulaciones (cadera, torso, cabeza, brazos,
-// piernas) y animaciones que rotan esas articulaciones. three.js reproduce esas
-// animaciones con un AnimationMixer sobre los nodos del modelo.
+// Los modelos usan una jerarquia de articulaciones y animaciones que rotan
+// esas articulaciones. three.js reproduce esas animaciones con un
+// AnimationMixer sobre los nodos del modelo.
 //
-// El juego sigue funcionando con las figuras de primitivas: si un modelo no esta
-// disponible, se usa automaticamente el personaje dibujado con codigo.
+// Hay tres tipos de esqueleto, y cada uno tiene sus propias animaciones:
+//   - humanoide: idle, caminar, correr, saltar, saludar
+//   - cuadrupedo: idle, caminar, correr y una propia (ladrar, pastar)
+//   - ave:       idle, caminar, volar, picotear
+//
+// El juego sigue funcionando con las figuras de primitivas: si un modelo no
+// esta disponible, se usa automaticamente el personaje dibujado con codigo.
 
 import * as THREE from "../../vendor/three.module.js";
 import { GLTFLoader } from "../../vendor/addons/loaders/GLTFLoader.js";
 import { FICHAS } from "../datos/fichas.js";
 
-// Personajes que tienen modelo propio. La clave es el id de la ficha.
-//
+// Tipos de esqueleto que reconoce el motor.
+export const TIPO_HUMANOIDE = "humanoide";
+export const TIPO_CUADRUPEDO = "cuadrupedo";
+export const TIPO_AVE = "ave";
+
 // Los colores de la tunica y del manto son los que usa el propio modelo (los
 // del generador), no los de la ficha: asi se puede repintar el personaje y
 // seguir distinguiendo las dos prendas.
 const MODELOS = {
+  // --- La familia principal ---
   nefi: { archivo: "nefi.glb", escala: 0.914, tunica: "e8dcc0", manto: "2f5f8f" },
   lehi: { archivo: "lehi.glb", escala: 0.959, tunica: "d9ccb0", manto: "6b4a7a" },
   saria: { archivo: "sariah.glb", escala: 1.019, tunica: "b5553f", manto: "d9a35b" },
   laman: { archivo: "laman.glb", escala: 0.932, tunica: "8c6f52", manto: "7c2a22" },
   lemuel: { archivo: "lemuel.glb", escala: 0.970, tunica: "a89a7c", manto: "5e6b2f" },
-  sam: { archivo: "sam.glb", escala: 0.979, tunica: "dfd0ac", manto: "a86a32" }
+  sam: { archivo: "sam.glb", escala: 0.979, tunica: "dfd0ac", manto: "a86a32" },
+
+  // --- Los que tratan con la familia ---
+  zoram: { archivo: "zoram.glb", escala: 1.16, tunica: "9a958c", manto: "6b6a5f" },
+  laban: { archivo: "laban.glb", escala: 1.1, tunica: "8a6a3a", manto: "5a2a6a" },
+  angel: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
+  angelArbol: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
+  ismael: { archivo: "nino.glb", escala: 1.05, tunica: "d9a35b", manto: "2f7d78" },
+  ismaelHijo: { archivo: "nino.glb", escala: 0.95, tunica: "a86a32", manto: "3d6b52" },
+  ismaelEsposa: { archivo: "panadera.glb", escala: 1.05, tunica: "d9a35b", manto: "8a6a7a" },
+
+  // --- La gente de la ciudad ---
+  vecino: { archivo: "aguadora.glb", escala: 1.05, tunica: "b5553f", manto: "2f7d78" },
+  mercader: { archivo: "mercader.glb", escala: 1.16, tunica: "d9a35b", manto: "8a2a6a" },
+  escriba: { archivo: "panadera.glb", escala: 1.05, tunica: "a89a7c", manto: "8a6a7a" },
+  sacerdote: { archivo: "sacerdote.glb", escala: 1.05, tunica: "f4efe8", manto: "2f4a8a" },
+  siervo: { archivo: "pastor.glb", escala: 1.16, tunica: "8c6f52", manto: "5e4a2a" },
+  nino: { archivo: "nino.glb", escala: 1.16, tunica: "3d6b52", manto: "a86a32" },
+  panadera: { archivo: "panadera.glb", escala: 1.05, tunica: "a89a7c", manto: "8a6a7a" },
+  aguadora: { archivo: "aguadora.glb", escala: 1.05, tunica: "b5553f", manto: "2f7d78" },
+  pastor: { archivo: "pastor.glb", escala: 1.05, tunica: "8c6f52", manto: "5e4a2a" },
+
+  // --- Los animales ---
+  perro: { archivo: "perro.glb", escala: 1.2, tipo: TIPO_CUADRUPEDO },
+  vaca: { archivo: "vaca.glb", escala: 1.0, tipo: TIPO_CUADRUPEDO },
+  cuervo: { archivo: "cuervo.glb", escala: 1.0, tipo: TIPO_AVE },
+  paloma: { archivo: "paloma.glb", escala: 1.0, tipo: TIPO_AVE }
 };
 
 // Lista publica de los personajes con modelo, para las pruebas.
@@ -36,9 +71,15 @@ const GESTO_ANIMACION = {
   senalar: "saludar",
   temblar: "idle",
   arrodillado: "idle",
-  acostado: "idle",
+  acostado: "dormido",
   golpear: "golpear",
-  reprender: "reprender"
+  reprender: "reprender",
+  // Gestos propios de los animales.
+  picotear: "picotear",
+  pastar: "pastar",
+  ladrar: "ladrar",
+  volar: "volar",
+  flotar: "flotar"
 };
 
 // Orden en que se listan las animaciones de un modelo.
@@ -104,6 +145,13 @@ export function archivoDe(id) {
   return MODELOS[id] ? MODELOS[id].archivo : null;
 }
 
+// El tipo de esqueleto de un modelo.
+export function tipoDe(id) {
+  const conf = MODELOS[id];
+  if (!conf) return TIPO_HUMANOIDE;
+  return conf.tipo || TIPO_HUMANOIDE;
+}
+
 // Devuelve el material de la tunica y el del manto (o null), para poder
 // cambiar el aspecto del personaje como se hacia con las figuras de primitivas.
 function materialesDeTunicaManto(gltf, conf) {
@@ -118,8 +166,8 @@ function materialesDeTunicaManto(gltf, conf) {
     }
   });
   return {
-    tunica: porColor.get(conf.tunica) || null,
-    manto: porColor.get(conf.manto) || null
+    tunica: conf.tunica ? porColor.get(conf.tunica) || null : null,
+    manto: conf.manto ? porColor.get(conf.manto) || null : null
   };
 }
 
@@ -137,16 +185,13 @@ export function crearPersonajeModelo(id, ficha, gltf) {
   // de cerca de 1.7 de alto.
   raiz.scale.setScalar(conf.escala);
 
-  // Los materiales de los modelos se compartían entre instancias: hay que
-  // clonarlos para que cambiar el color de un personaje no affecte a los demas.
-  const materiales = [];
+  // Los materiales de los modelos se comparten entre instancias: hay que
+  // clonarlos para que cambiar el color de un personaje no afecte a los demas.
   raiz.traverse((o) => {
     if (!o.isMesh) return;
     o.material = Array.isArray(o.material)
       ? o.material.map((m) => m.clone())
       : o.material.clone();
-    if (Array.isArray(o.material)) materiales.push(...o.material);
-    else materiales.push(o.material);
     o.castShadow = true;
     o.receiveShadow = false;
   });
@@ -180,6 +225,7 @@ export function crearPersonajeModelo(id, ficha, gltf) {
     clips,
     animacionActual: "idle",
     escala: conf.escala,
+    tipo: conf.tipo || TIPO_HUMANOIDE,
     materiales: null,
     etiqueta: null,
     gesto: "quieto",
@@ -222,14 +268,13 @@ export function crearPersonajeModelo(id, ficha, gltf) {
 // Traduce el gesto y el movimiento del juego a una animacion del modelo.
 export function animacionPara(u, { gesto, moviendose, velocidad }) {
   if (!u || !u.acciones) return "idle";
+  // Los animales y los angeles tienen animaciones propias que tienen
+  // prioridad sobre el gesto generico.
+  const porGesto = GESTO_ANIMACION[gesto] || "idle";
+  if (porGesto !== "idle" && u.puedeAnimar(porGesto)) return porGesto;
   const gait = velocidad > 5 ? "correr" : "caminar";
   if (moviendose && u.puedeAnimar(gait)) return gait;
-  const porGesto = GESTO_ANIMACION[gesto] || "idle";
-  if (porGesto === "saludar" && !u.puedeAnimar("saludar")) return "idle";
-  if (porGesto === "golpear" && !u.puedeAnimar("golpear")) return "idle";
-  if (porGesto === "reprender" && !u.puedeAnimar("reprender")) return "idle";
-  if (porGesto !== "idle" && !u.puedeAnimar(porGesto)) return "idle";
-  return porGesto;
+  return "idle";
 }
 
 export const ORDEN_ANIMACIONES = ORDEN;

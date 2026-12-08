@@ -114,7 +114,15 @@ export const ESCENAS = {
       vecino: { x: 4.5, z: -40.5, yaw: -0.6, ficha: "vecino" },
       mercader: { x: -5, z: -41.5, yaw: 0.7, ficha: "mercader" },
       escriba: { x: 6, z: -34.5, yaw: -2.4, ficha: "escriba" },
-      sacerdote: { x: -6, z: -33.5, yaw: 2.3, ficha: "sacerdote" }
+      sacerdote: { x: -6, z: -33.5, yaw: 2.3, ficha: "sacerdote" },
+            nino: { x: 8.5, z: -36.5, yaw: 0.9, ficha: "nino" },
+      panadera: { x: -8.5, z: -38, yaw: 2.1, ficha: "panadera" },
+      aguadora: { x: 2.5, z: -43, yaw: 1.2, ficha: "aguadora" },
+      pastor: { x: -20, z: -30, yaw: 0.3, ficha: "pastor" },
+      paloma1: { x: 2, z: -35.5, yaw: 0, ficha: "paloma" },
+      paloma2: { x: -1.5, z: -33, yaw: 1.4, ficha: "paloma" },
+      cuervo: { x: 11, z: -20, yaw: 2.6, ficha: "cuervo" },
+      perro: { x: -11.5, z: -18.5, yaw: 1.5, ficha: "perro" }
     },
     oraciones: [{ id: "oracion_ciudad1", x: -9, z: -17, dialogo: "oracion_1" }]
   },
@@ -136,7 +144,10 @@ export const ESCENAS = {
       sam: { x: 12, z: -6, yaw: -0.3 },
       laban: { x: 30, z: -43, yaw: 0 },
       siervo1: { x: 28.5, z: -41.5, yaw: 0, ficha: "siervo" },
-      siervo2: { x: 31.5, z: -41.5, yaw: 0, ficha: "siervo" }
+      siervo2: { x: 31.5, z: -41.5, yaw: 0, ficha: "siervo" },
+            nino: { x: 9.5, z: -7.5, yaw: 0.4, ficha: "nino" },
+      perro: { x: 11.5, z: -9.5, yaw: 2.2, ficha: "perro" },
+      cuervo: { x: 6.5, z: -4, yaw: 0.8, ficha: "cuervo" }
     },
     oraciones: [{ id: "oracion_ciudad3", x: 18, z: -3, dialogo: "oracion_2" }]
   },
@@ -156,7 +167,9 @@ export const ESCENAS = {
       lemuel: { x: 14, z: -5.5, yaw: 3.1 },
       sam: { x: 10.5, z: -6, yaw: 2.6 },
       laban: { x: 27, z: -40, yaw: 0.4, gesto: "acostado" },
-      zoram: { x: 35, z: -43.5, yaw: 0 }
+      zoram: { x: 35, z: -43.5, yaw: 0 },
+            nino: { x: 9, z: -3.5, yaw: 1.1, ficha: "nino" },
+      paloma: { x: 13.5, z: -6, yaw: 0, ficha: "paloma" }
     },
     oraciones: []
   },
@@ -197,7 +210,11 @@ export const ESCENAS = {
       sam: { x: 16, z: -12.5, yaw: -1.2 },
       laman: { x: -9, z: -7, yaw: 2.4 },
       lemuel: { x: -12, z: -9.5, yaw: 2.2 },
-      zoram: { x: -4, z: -15, yaw: 0.6 }
+      zoram: { x: -4, z: -15, yaw: 0.6 },
+            nino: { x: 11, z: -12.5, yaw: 0.7, ficha: "nino" },
+      aguadora: { x: -11, z: -14, yaw: 2.4, ficha: "aguadora" },
+      paloma: { x: 6, z: -17.5, yaw: 0, ficha: "paloma" },
+      cuervo: { x: -2, z: -12, yaw: 1.9, ficha: "cuervo" }
     },
     oraciones: []
   },
@@ -297,7 +314,13 @@ export const ESCENAS = {
       sam: { x: -2, z: -77, yaw: 0.9 },
       ismael: { x: 12, z: -73, yaw: -1.4 },
       ismaelHijo: { x: 16.5, z: -70, yaw: -1.4 },
-      ismaelEsposa: { x: 17, z: -76, yaw: -1.4 }
+      ismaelEsposa: { x: 17, z: -76, yaw: -1.4 },
+            nino: { x: -6, z: -71, yaw: 1.3, ficha: "nino" },
+      panadera: { x: 7, z: -70, yaw: -1.1, ficha: "panadera" },
+      pastor: { x: -9, z: -66, yaw: 0.5, ficha: "pastor" },
+      vaca: { x: 14, z: -66, yaw: 2.2, ficha: "vaca" },
+      perro: { x: -3, z: -78, yaw: 0.9, ficha: "perro" },
+      paloma: { x: 2, z: -77, yaw: 0, ficha: "paloma" }
     },
     oraciones: [{ id: "oracion_desiertoSur", x: -7, z: -66, dialogo: "oracion_1" }]
   },
@@ -322,7 +345,13 @@ export const ESCENAS = {
       laman: { x: 4, z: -25.5, yaw: 0.4 },
       lemuel: { x: 16.5, z: -31, yaw: -0.4 },
       sam: { x: 5, z: -21, yaw: 0.6 },
-      zoram: { x: -3, z: -32, yaw: 0.6 }
+      zoram: { x: -3, z: -32, yaw: 0.6 },
+            nino: { x: 8, z: -30, yaw: 0.8, ficha: "nino" },
+      panadera: { x: 18, z: -28, yaw: -0.6, ficha: "panadera" },
+      pastor: { x: -14, z: -26, yaw: 1.2, ficha: "pastor" },
+      vaca: { x: 20, z: -14, yaw: 1.7, ficha: "vaca" },
+      paloma: { x: 4, z: -22, yaw: 0, ficha: "paloma" },
+      cuervo: { x: -8, z: -18, yaw: 2.4, ficha: "cuervo" }
     },
     oraciones: [{ id: "oracion_vision", x: -7, z: -22, dialogo: "oracion_2" }]
   }

@@ -32,6 +32,13 @@ export const CAPITULOS = [
         eventos: [{ tipo: "zona", id: "plaza", dialogo: "c1_predica", esperar: "lehi" }]
       },
       {
+        id: "mercader",
+        objetivo: "Un mercader te ofrece dinero para que te quedes en la ciudad. Escuchale.",
+        guia: { npc: "mercader" },
+        mover: { mercader: { x: 3, z: -34, yaw: 2.6 } },
+        eventos: [{ tipo: "hablar", id: "mercader", dialogo: "c1_mercader" }]
+      },
+      {
         id: "sueno",
         objetivo: "Habla con tu padre en la plaza.",
         guia: { npc: "lehi" },
@@ -727,6 +734,55 @@ export const DIALOGOS = {
         ]
       },
       { narracion: true, t: "La gente se dispersa. Tu padre se queda un momento en silencio, mirando hacia el templo.", ef: { diario: { ref: "1 Nefi 1:18-20", texto: "Lehi profetiza en la plaza. Los judíos se burlan de él y procuran quitarle la vida." } } }
+    ]
+  },
+  // Un mercader intenta apartar a Nefi en Jerusalem: la tentacion de quedarse.
+  // La eleccion decide si Nefi se aparta de su proposito o lo afirma.
+  c1_mercader: {
+    lineas: [
+      { narracion: true, t: "Un mercader te corta el paso en la plaza. Detrás de él, un carro cargado de sedas y de vasijas de barro." },
+      { q: "mercader", t: "Tú eres el hijo de Lehi, el visionario. Todo lo cuenta la ciudad: le han visto arder los ojos y hablar solo." },
+      { q: "nefi", t: "Así es. Mi padre ha recibido una visión." },
+      { q: "mercader", t: "Escucha, muchacho. Si tu padre tiene visiones, yo tengo comercio. Tengo un cargamento de sedas de fuera que no puedo vender solo, y necesito a alguien de confianza que me lo lleve." },
+      { narracion: true, t: "Cuenta con los dedos las piezas de plata. El número es alto. Detrás, los vecinos se han quedado a escuchar." },
+      { q: "mercader", t: "Tres piezas de plata para ti ahora, y una parte para cada viaje. No tendrás que depender de lo que tu padre ve en sus sueños. Tu padre predica y tú proporcionas: yo sé lo que se lleva bien." },
+      {
+        eleccion: [
+          {
+            t: "Aceptar: la plata te resolvería la vida.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Extiendes la mano. El mercader pone tres piezas de plata en tu palma: están calientes del fuego de su carro." },
+              { q: "mercader", t: "Bien hecho. Mañana al amanecer, aquí. Y no hables de esto con nadie." },
+              { narracion: true, t: "Guardas la plata. Pero al volver la vista hacia el sur, algo dentro de ti se resiste. Tu padre va a salir de la ciudad, y hay algo en su voz que no es de este mundo." },
+              { q: "nefi", t: "Yo no soy de los que se quedan, señor. Mi padre tiene un mandamiento y yo voy con él." },
+              { q: "mercader", t: "Así se pierde una buena oportunidad, muchacho. Pero las puertas de mi casa siguen abiertas para ti." },
+              { narracion: true, t: "Le devuelves las piezas de plata. Él se encoge de hombros y vuelve a su carro. Algo menos que partir contigo, pero algo más libre.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem ofrecio a Nefi tres piezas de plata para llevarle un cargamento de sedas. Nefi lo rechazo y elijo seguir a su padre al desierto." } } }
+            ]
+          },
+          {
+            t: "Rechazar: tu padre te ha llamado para algo más grande.",
+            ef: { fe: 1, obediencia: 1 },
+            sigue: [
+              { q: "nefi", t: "Mi padre no me ha llamado para cargar sedas. El Señor le ha mostrado algo, y yo voy donde él vaya, aunque no me diga todavía qué es." },
+              { q: "mercader", t: "Un muchacho con fe. Con fe se pasa hambre. Aquí hay plata de verdad, no promesas." },
+              { q: "nefi", t: "La plata se gasta. La fe no." },
+              { narracion: true, t: "El mercader te mira largo, asiente y vuelve a su carro sin una palabra. La plaza sigue llena de gente que escuche a tu padre.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem ofrecio a Nefi tres piezas de plata y una parte de las ventas para que le llevara un cargamento de sedas. Nefi lo rechazo: la plata se gasta, la fe no." } } }
+            ]
+          },
+          {
+            t: "Preguntar qué sabe de las visiones de tu padre.",
+            ef: { fe: 1 },
+            sigue: [
+              { q: "nefi", t: "¿Qué has oído de las visiones de mi padre?" },
+              { q: "mercader", t: "Que ha visto un libro, y que dentro de su cabeza hay una voz que le manda cosas. Yo de visiones no sé nada, pero sé esto: en esta ciudad todos quieren algo. Tu padre quiere advertir a la gente; yo quiero vender; y tú eres joven." },
+              { q: "nefi", t: "Entonces sabrás lo que pienso: no voy a ser de los que quieren." },
+              { narracion: true, t: "El mercader se encoge de hombros. La ciudad te quiere, pero tú ya has elegido.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem quiso apartar a Nefi de su padre ofreciendole plata. Nefi le dijo que el Señor lo habia llamado para algo mayor." } } }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Dejas la plaza. Al sur, la puerta de la ciudad y el camino del desierto. Al norte, las sedas y la plata. Tú eliges el sur." }
     ]
   },
   c1_sueno: {

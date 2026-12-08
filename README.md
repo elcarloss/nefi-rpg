@@ -45,7 +45,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **1298 comprobaciones, 0 fallos**.
+Estado actual: **1520 comprobaciones, 0 fallos**.
 
 ## Estructura
 
@@ -71,21 +71,33 @@ vendor/
 
 ### Los modelos 3D de los personajes
 
-Los seis personajes principales de la historia tienen su propio modelo 3D en `modelos/`:
-**Nefi**, **Lehi**, **Saríah**, **Lamán**, **Lemuel** y **Sam**. Son archivos `.glb` con una
-jerarquia de articulaciones y cinco animaciones cada uno (`idle`, `caminar`, `correr`, `saltar` y
-`saludar`). El motor elige la animacion segun lo que hace el personaje: si camina, reproduce
-`caminar`; si corre, `correr`; y si el guion le pide alabrar o señalar, `saludar`.
+Todos los personajes con los que interactúa la familia tienen su propio modelo 3D en
+`modelos/`. Son archivos `.glb` con una jerarquia de articulaciones, y el motor elige la
+animación segun lo que hace el personaje.
+
+| Modelo | Quién | Animaciones |
+| --- | --- | --- |
+| `nefi`, `lehi`, `sariah`, `laman`, `lemuel`, `sam` | La familia | idle, caminar, correr, saltar, saludar |
+| `zoram`, `laban`, `angel` | Zoram, Labán y el ángel | las anteriores, más `dormido`, `flotar` y `aparecer` |
+| `nino`, `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad | idle, caminar, correr, saltar, saludar |
+| `perro`, `vaca` | Animales de cuatro patas | idle, caminar, correr, `ladrar` o `pastar` |
+| `cuervo`, `paloma` | Aves | idle, caminar, `volar`, `picotear` |
+
+El motor reconoce tres tipos de esqueleto —humanoide, cuadrúpedo y ave— y reproduce la animación
+que corresponde a cada uno. Los animales tienen sus gestos propios (`picotear`, `pastar`,
+`ladrar`), y el ángel flota sobre el suelo mientras está en escena.
 
 ```
 modelos/
-  nefi.glb      lehi.glb      sariah.glb
-  laman.glb     lemuel.glb    sam.glb
+  nefi.glb     lehi.glb      sariah.glb   laman.glb
+  lemuel.glb   sam.glb       zoram.glb     laban.glb
+  angel.glb    nino.glb      panadera.glb  aguadora.glb
+  pastor.glb   mercader.glb  sacerdote.glb perro.glb
+  vaca.glb     cuervo.glb    paloma.glb
 ```
 
 Para que el juego funcione sin red, el cargador `GLTFLoader` va incluido en `vendor/addons/`, junto
-con los modulos de los que depende. El resto de personajes (Labán, Zoram, los vecinos, el ángel)
-se siguen dibujando con las figuras de primitivas del motor.
+con los modulos de los que depende.
 
 Cuando un modelo llega, sustituye a la figura de primitivas sin que se note. Si el archivo no se
 puede cargar, el juego continua con la figura de primitivas: nunca se queda un personaje sin
