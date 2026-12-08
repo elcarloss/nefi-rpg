@@ -1,0 +1,12 @@
+{
+  "name": "nefi-rpg",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Juego de rol 3D en el navegador basado en 1 Nefi, capítulos 1 a 8",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 tools/servidor.py 8766",
+    "test": "node tools/pruebas.mjs"
+  }
+}

@@ -1,0 +1,301 @@
+// Lógica pura del juego (sin three.js): pasos, eventos, efectos y validación del guion.
+import { CAPITULOS, DIALOGOS, OBJETOS } from "./datos/guion.js";
+import { FICHAS } from "./datos/fichas.js";
+import { ESCENAS } from "./datos/mapa.js";
+
+export { OBJETOS };
+
+export const ATRIBUTOS = ["fe", "obediencia", "amor"];
+
+export function crearEstado(capitulo = 1) {
+  return {
+    version: 1,
+    capitulo,
+    paso: 0,
+    progreso: 0,
+    eventosHechos: [],
+    oracionesHechas: [],
+    fe: 0,
+    obediencia: 0,
+    amor: 0,
+    inventario: [],
+    diario: [],
+    terminado: false
+  };
+}
+
+export function capituloDe(estado) {
+  if (!estado) return null;
+  return CAPITULOS.find((c) => c.id === estado.capitulo) || null;
+}
+
+// La escena de un paso es la última que se haya indicado hasta ese paso.
+export function escenaDePaso(capitulo, indice) {
+  if (!capitulo) return null;
+  let escena = capitulo.escena;
+  for (let i = 0; i <= indice && i < capitulo.pasos.length; i++) {
+    if (capitulo.pasos[i].escena) escena = capitulo.pasos[i].escena;
+  }
+  return escena;
+}
+
+export function pasoActual(estado) {
+  const cap = capituloDe(estado);
+  if (!cap || estado.terminado) return null;
+  return cap.pasos[estado.paso] || null;
+}
+
+export function claveEvento(tipo, id) {
+  return tipo + ":" + id;
+}
+
+export function buscarEvento(estado, tipo, id) {
+  const paso = pasoActual(estado);
+  if (!paso) return null;
+  const clave = claveEvento(tipo, id);
+  const evento = (paso.eventos || []).find((e) => claveEvento(e.tipo, e.id) === clave);
+  if (!evento) return null;
+  if (estado.eventosHechos.includes(clave)) return null;
+  return { paso, evento, clave };
+}
+
+export function marcarEvento(estado, clave) {
+  if (!estado.eventosHechos.includes(clave)) estado.eventosHechos.push(clave);
+}
+
+export function aplicarEfectos(estado, ef) {
+  const cambios = [];
+  if (!ef) return cambios;
+  for (const a of ATRIBUTOS) {
+    if (typeof ef[a] === "number" && ef[a] !== 0) {
+      estado[a] = Math.max(0, estado[a] + ef[a]);
+      cambios.push(a);
+    }
+  }
+  if (ef.objeto && !estado.inventario.includes(ef.objeto)) {
+    estado.inventario.push(ef.objeto);
+    cambios.push("objeto:" + ef.objeto);
+  }
+  if (ef.quitarObjeto) {
+    if (estado.inventario.includes(ef.quitarObjeto)) {
+      estado.inventario = estado.inventario.filter((o) => o !== ef.quitarObjeto);
+      cambios.push("quitar:" + ef.quitarObjeto);
+    }
+  }
+  if (ef.diario) {
+    const yaEsta = estado.diario.some((d) => d.ref === ef.diario.ref && d.texto === ef.diario.texto);
+    if (!yaEsta) {
+      estado.diario.push({ ref: ef.diario.ref, texto: ef.diario.texto });
+      cambios.push("diario");
+    }
+  }
+  return cambios;
+}
+
+export function pasoCompletado(estado) {
+  const paso = pasoActual(estado);
+  if (!paso) return false;
+  return estado.progreso >= (paso.requeridos || 1);
+}
+
+export function avanzarPaso(estado) {
+  const cap = capituloDe(estado);
+  if (!cap) return true;
+  estado.paso += 1;
+  estado.progreso = 0;
+  estado.eventosHechos = [];
+  if (estado.paso >= cap.pasos.length) {
+    estado.terminado = true;
+    return true;
+  }
+  return false;
+}
+
+export function reiniciarPaso(estado) {
+  estado.progreso = 0;
+  estado.eventosHechos = [];
+}
+
+export function totalPasos(estado) {
+  const cap = capituloDe(estado);
+  return cap ? cap.pasos.length : 0;
+}
+
+// ---------- Diálogos ----------
+export function obtenerDialogo(id) {
+  return DIALOGOS[id] || null;
+}
+
+export function referenciaDe(v) {
+  if (!v || v.length < 2) return "";
+  const [c, a, b] = v;
+  return b ? `1 Nefi ${c}:${a}-${b}` : `1 Nefi ${c}:${a}`;
+}
+
+export function textoDeLinea(linea, versiculos) {
+  if (linea.t) return linea.t;
+  if (linea.v && versiculos) {
+    const [c, a, b] = linea.v;
+    const lista = versiculos[String(c)] || {};
+    const partes = [];
+    for (let n = a; n <= (b || a); n++) {
+      if (lista[n]) partes.push(lista[n]);
+    }
+    if (partes.length) return partes.join(" ");
+  }
+  return "";
+}
+
+export function opcionesDe(linea) {
+  return linea.eleccion || [];
+}
+
+// ---------- Validación del guion ----------
+export function validarGuion(versiculos) {
+  const errores = [];
+  const aviso = (m) => errores.push(m);
+  const idsCap = new Set();
+  for (const cap of CAPITULOS) {
+    if (idsCap.has(cap.id)) aviso(`Capítulo duplicado: ${cap.id}`);
+    idsCap.add(cap.id);
+    if (!cap.titulo || !cap.cita || !cap.intro) aviso(`Capítulo ${cap.id}: falta título, cita o intro`);
+    if (!Array.isArray(cap.pasos) || !cap.pasos.length) {
+      aviso(`Capítulo ${cap.id}: sin pasos`);
+      continue;
+    }
+    const idsPaso = new Set();
+    let escenaActual = cap.escena;
+    for (const paso of cap.pasos) {
+      if (!paso.id) aviso(`Capítulo ${cap.id}: paso sin id`);
+      if (idsPaso.has(paso.id)) aviso(`Capítulo ${cap.id}: paso duplicado ${paso.id}`);
+      idsPaso.add(paso.id);
+      if (!paso.objetivo) aviso(`Capítulo ${cap.id}, paso ${paso.id}: sin objetivo`);
+      if (paso.escena) escenaActual = paso.escena;
+      const escena = escenaActual;
+      const datos = ESCENAS[escena];
+      if (!datos) {
+        aviso(`Capítulo ${cap.id}, paso ${paso.id}: escena desconocida ${escena}`);
+        continue;
+      }
+      const eventos = paso.eventos || [];
+      if (!eventos.length) aviso(`Capítulo ${cap.id}, paso ${paso.id}: sin eventos`);
+      const sumaTotal = eventos.reduce((a, e) => a + (e.suma === undefined ? 1 : e.suma), 0);
+      if (sumaTotal < (paso.requeridos || 1)) {
+        aviso(`Capítulo ${cap.id}, paso ${paso.id}: los eventos no alcanzan para los requeridos`);
+      }
+      for (const e of eventos) {
+        if (!["zona", "hablar", "oracion"].includes(e.tipo)) aviso(`Paso ${paso.id}: tipo de evento inválido ${e.tipo}`);
+        const destino = e.tipo === "zona" ? datos.zonas : datos.npcs;
+        if (!destino || !destino[e.id]) aviso(`Paso ${paso.id}: ${e.tipo} "${e.id}" no existe en la escena ${escena}`);
+        if (!DIALOGOS[e.dialogo]) aviso(`Paso ${paso.id}: diálogo desconocido ${e.dialogo}`);
+        if (e.tipo === "oracion") aviso(`Paso ${paso.id}: la oración no debe ir en pasos`);
+      }
+      if (paso.guia) {
+        if (paso.guia.zona && !(datos.zonas || {})[paso.guia.zona]) aviso(`Paso ${paso.id}: guía a zona inexistente`);
+        if (paso.guia.npc && !(datos.npcs || {})[paso.guia.npc]) aviso(`Paso ${paso.id}: guía a npc inexistente`);
+      }
+      for (const id of paso.seguir || []) {
+        if (!(datos.npcs || {})[id]) aviso(`Paso ${paso.id}: seguir a npc inexistente ${id}`);
+      }
+      for (const [id, destino] of Object.entries(paso.mover || {})) {
+        if (!(datos.npcs || {})[id]) aviso(`Paso ${paso.id}: mover a npc inexistente ${id}`);
+        if (!destino || typeof destino.x !== "number" || typeof destino.z !== "number") {
+          aviso(`Paso ${paso.id}: mover a ${id} sin coordenadas validas`);
+        }
+        if (destino && destino.via && !Array.isArray(destino.via)) {
+          aviso(`Paso ${paso.id}: via de ${id} no es una lista`);
+        }
+      }
+      if (paso.liahona) {
+        if (!Array.isArray(paso.liahona) || !paso.liahona.length) {
+          aviso(`Paso ${paso.id}: la liahona necesita una ruta`);
+        } else {
+          for (const p of paso.liahona) {
+            if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== "number" || typeof p[1] !== "number") {
+              aviso(`Paso ${paso.id}: punto de liahona invalido`);
+            }
+          }
+        }
+      }
+      for (const id of paso.mostrar || []) {
+        if (id !== "angel" && id !== "pilar" && !(datos.npcs || {})[id]) aviso(`Paso ${paso.id}: mostrar npc inexistente ${id}`);
+      }
+      for (const id of paso.ocultar || []) {
+        if (id !== "angel" && id !== "pilar" && !(datos.npcs || {})[id]) aviso(`Paso ${paso.id}: ocultar npc inexistente ${id}`);
+      }
+    }
+  }
+
+  for (const [id, d] of Object.entries(DIALOGOS)) {
+    if (!Array.isArray(d.lineas) || !d.lineas.length) {
+      aviso(`Diálogo ${id}: sin líneas`);
+      continue;
+    }
+    d.lineas.forEach((l, i) => {
+      const donde = `Diálogo ${id}, línea ${i + 1}`;
+      if (l.eleccion) {
+        if (!Array.isArray(l.eleccion) || l.eleccion.length < 2 || l.eleccion.length > 4) {
+          aviso(`${donde}: la elección necesita entre 2 y 4 opciones`);
+          return;
+        }
+        for (const op of l.eleccion) {
+          if (!op.t) aviso(`${donde}: opción sin texto`);
+          for (const s of op.sigue || []) validarLinea(s, donde, aviso, versiculos);
+        }
+        return;
+      }
+      validarLinea(l, donde, aviso, versiculos);
+    });
+  }
+
+  for (const [escena, datos] of Object.entries(ESCENAS)) {
+    for (const [id, p] of Object.entries(datos.npcs || {})) {
+      if (!FICHAS[p.ficha || id]) aviso(`Escena ${escena}: npc ${id} sin ficha`);
+      if (p.x < datos.limites.minX || p.x > datos.limites.maxX || p.z < datos.limites.minZ || p.z > datos.limites.maxZ) {
+        aviso(`Escena ${escena}: npc ${id} fuera de los límites`);
+      }
+    }
+    for (const [id, z] of Object.entries(datos.zonas || {})) {
+      if (z.x < datos.limites.minX || z.x > datos.limites.maxX || z.z < datos.limites.minZ || z.z > datos.limites.maxZ) {
+        aviso(`Escena ${escena}: zona ${id} fuera de los límites`);
+      }
+    }
+    for (const o of datos.oraciones || []) {
+      if (!DIALOGOS[o.dialogo]) aviso(`Escena ${escena}: oración ${o.id} con diálogo desconocido`);
+    }
+  }
+  return errores;
+}
+
+function validarLinea(l, donde, aviso, versiculos) {
+  if (l.eleccion) {
+    aviso(`${donde}: elección anidada no permitida`);
+    return;
+  }
+  const tieneTexto = typeof l.t === "string" && l.t.length > 0;
+  const tieneVersiculo = Array.isArray(l.v) && l.v.length >= 2;
+  if (!tieneTexto && !tieneVersiculo) aviso(`${donde}: sin texto`);
+  if (l.q && l.q !== "narrador" && !FICHAS[l.q]) aviso(`${donde}: personaje desconocido ${l.q}`);
+  if (!l.narracion && !l.q) aviso(`${donde}: falta quién habla`);
+  if (l.ref && !/^1 Nefi \d+:\d+(-\d+)?(, ?\d+(:\d+(-\d+)?)?)*$/.test(l.ref)) aviso(`${donde}: referencia con formato inválido ${l.ref}`);
+  if (tieneVersiculo) {
+    const [c, a, b] = l.v;
+    if (versiculos) {
+      const lista = versiculos[String(c)];
+      if (!lista) aviso(`${donde}: capítulo ${c} sin versículos cargados`);
+      else {
+        for (let n = a; n <= (b || a); n++) {
+          if (!lista[n]) aviso(`${donde}: falta 1 Nefi ${c}:${n}`);
+        }
+      }
+    }
+    if (b !== undefined && b < a) aviso(`${donde}: rango de versículos inválido`);
+  }
+  if (l.ef) {
+    for (const a of ATRIBUTOS) {
+      if (l.ef[a] !== undefined && typeof l.ef[a] !== "number") aviso(`${donde}: efecto ${a} no numérico`);
+    }
+    if (l.ef.objeto && !OBJETOS[l.ef.objeto]) aviso(`${donde}: objeto desconocido ${l.ef.objeto}`);
+    if (l.ef.diario && (!l.ef.diario.ref || !l.ef.diario.texto)) aviso(`${donde}: entrada de diario incompleta`);
+  }
+}

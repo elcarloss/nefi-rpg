@@ -1,0 +1,206 @@
+// Mapa de cada escena: límites, zonas, posiciones de personajes y alturas del terreno.
+import { ruidoFbm } from "../motor/ruido.js";
+
+export function alturaCiudad(x, z) {
+  const base = ruidoFbm(x * 0.06, z * 0.06, 11, 2) * 0.22 - 0.11;
+  if (z < -12) return base * 0.4;
+  const d = Math.max(0, z + 12);
+  const dunas = Math.min(1, d / 46) * (ruidoFbm(x * 0.045, z * 0.045, 5, 3) - 0.45) * 1.6;
+  const colinas = Math.max(0, z - 46) * 0.14;
+  return base + dunas + colinas;
+}
+
+export function alturaDesierto(x, z) {
+  const mar = Math.max(0, -14 - x) * 0.14;
+  const plano = Math.exp(-(x * x) / (2 * 5 * 5));
+  const dunas = (ruidoFbm(x * 0.04, z * 0.04, 3, 3) - 0.45) * 3.4 * (0.2 + 0.8 * (1 - plano));
+  const sierra = Math.max(0, x - 15) * 0.1;
+  return mar + dunas + sierra;
+}
+
+export function alturaValle(x, z) {
+  const zRio = 3 * Math.sin(x * 0.06);
+  const d = Math.abs(z - zRio);
+  const canal = -1.35 * Math.exp(-(d * d) / (2 * 3.1 * 3.1));
+  const subida = Math.min(1, Math.max(0, (d - 9) / 26));
+  const colinas = subida * (ruidoFbm(x * 0.035, z * 0.035, 8, 3) * 5.5 + Math.max(0, d - 24) * 0.16);
+  const mar = Math.max(0, -40 - x) * 0.12;
+  return canal + colinas + mar;
+}
+
+export function alturaLiahona(x, z) {
+  const base = ruidoFbm(x * 0.03, z * 0.03, 61, 3) - 0.45;
+  const camino = Math.exp(-(x * x) / (2 * 5.5 * 5.5));
+  const dunas = base * 3.0 * (0.25 + 0.75 * (1 - camino));
+  const surco = -1.1 * Math.exp(-Math.pow(x - 1.5, 2) / (2 * 4 * 4));
+  const mar = Math.max(0, -16 - x) * 0.16;
+  return dunas + surco + mar;
+}
+
+export function alturaArbol(x, z) {
+  const zRio = 3.4 * Math.sin(x * 0.055);
+  const d = Math.abs(z - zRio);
+  const canal = -1.5 * Math.exp(-(d * d) / (2 * 3.4 * 3.4));
+  const subida = Math.min(1, Math.max(0, (d - 8) / 24));
+  const colinas = subida * (ruidoFbm(x * 0.032, z * 0.032, 71, 3) * 6.2 + Math.max(0, d - 26) * 0.18);
+  const loma = 1.9 * Math.exp(-(x * x + (z + 12) * (z + 12)) / (2 * 11 * 11));
+  return canal + colinas + loma;
+}
+
+const LIMITES_CIUDAD = { minX: -60, maxX: 60, minZ: -64, maxZ: 58 };
+
+export const ESCENAS = {
+  ciudad1: {
+    nombre: "Jerusalén",
+    base: "ciudad",
+    altura: alturaCiudad,
+    limites: LIMITES_CIUDAD,
+    inicio: { x: -4, z: -22, yaw: 0 },
+    zonas: {
+      roca: { x: 7, z: 18, r: 5 },
+      plaza: { x: 0, z: -37, r: 6.5 },
+      puerta: { x: 0, z: -6, r: 4 },
+      casaLehi: { x: -12, z: -22, r: 4.5 }
+    },
+    npcs: {
+      lehi: { x: 6.2, z: 19.5, yaw: 1.57, gesto: "arrodillado" },
+      saria: { x: -13.5, z: -22, yaw: 1.2 },
+      laman: { x: -13, z: -18, yaw: 1.6 },
+      lemuel: { x: -12.5, z: -26, yaw: 1.0 },
+      sam: { x: -11, z: -21, yaw: 1.4 },
+      vecino: { x: 4.5, z: -40.5, yaw: -0.6, ficha: "vecino" },
+      mercader: { x: -5, z: -41.5, yaw: 0.7, ficha: "mercader" },
+      escriba: { x: 6, z: -34.5, yaw: -2.4, ficha: "escriba" },
+      sacerdote: { x: -6, z: -33.5, yaw: 2.3, ficha: "sacerdote" }
+    },
+    oraciones: [{ id: "oracion_ciudad1", x: -9, z: -17, dialogo: "oracion_1" }]
+  },
+  ciudad3: {
+    nombre: "Jerusalén",
+    base: "ciudad",
+    altura: alturaCiudad,
+    limites: LIMITES_CIUDAD,
+    inicio: { x: 15, z: -2, yaw: -2.14 },
+    zonas: {
+      reunion: { x: 9, z: -5, r: 4.5 },
+      frenteLaban: { x: 30, z: -33, r: 4.5 },
+      puertaLaban: { x: 30, z: -39.5, r: 3.2 },
+      oquedad: { x: -30, z: 43.5, r: 4 }
+    },
+    npcs: {
+      laman: { x: 8, z: -6.5, yaw: 0 },
+      lemuel: { x: 10.5, z: -7.5, yaw: 0 },
+      sam: { x: 12, z: -6, yaw: -0.3 },
+      laban: { x: 30, z: -43, yaw: 0 },
+      siervo1: { x: 28.5, z: -41.5, yaw: 0, ficha: "siervo" },
+      siervo2: { x: 31.5, z: -41.5, yaw: 0, ficha: "siervo" }
+    },
+    oraciones: [{ id: "oracion_ciudad3", x: 18, z: -3, dialogo: "oracion_2" }]
+  },
+  ciudad4: {
+    nombre: "Jerusalén, de noche",
+    base: "ciudad",
+    altura: alturaCiudad,
+    limites: LIMITES_CIUDAD,
+    inicio: { x: 6, z: -3, yaw: 3.14 },
+    zonas: {
+      casaLaban: { x: 27, z: -40, r: 3.2 },
+      tesoro: { x: 35, z: -43, r: 3 },
+      hermanos: { x: 12, z: -4, r: 4 }
+    },
+    npcs: {
+      laman: { x: 12, z: -4.5, yaw: 3.1 },
+      lemuel: { x: 14, z: -5.5, yaw: 3.1 },
+      sam: { x: 10.5, z: -6, yaw: 2.6 },
+      laban: { x: 27, z: -40, yaw: 0.4, gesto: "acostado" },
+      zoram: { x: 35, z: -43.5, yaw: 0 }
+    },
+    oraciones: []
+  },
+  desierto: {
+    nombre: "El desierto, junto al mar Rojo",
+    base: "desierto",
+    altura: alturaDesierto,
+    limites: { minX: -18.5, maxX: 24, minZ: -96, maxZ: 96 },
+    inicio: { x: 0, z: -88, yaw: 0 },
+    zonas: {
+      dia2: { x: 0, z: -35, r: 6 },
+      dia3: { x: 0, z: 15, r: 6 },
+      llegada: { x: 0, z: 78, r: 7 }
+    },
+    npcs: {
+      lehi: { x: 0.5, z: -90, yaw: 0 },
+      saria: { x: -1.5, z: -91.5, yaw: 0 },
+      sam: { x: 1.5, z: -93, yaw: 0 },
+      lemuel: { x: -1.5, z: -94.5, yaw: 0 },
+      laman: { x: 1.5, z: -95.5, yaw: 0 }
+    },
+    oraciones: [{ id: "oracion_desierto", x: 12, z: -8, dialogo: "oracion_1" }]
+  },
+  valle: {
+    nombre: "El valle de Lemuel",
+    base: "valle",
+    altura: alturaValle,
+    limites: { minX: -46, maxX: 46, minZ: -46, maxZ: 46 },
+    inicio: { x: 0, z: -42, yaw: 0 },
+    zonas: {
+      altar: { x: 4, z: -9, r: 3.2 },
+      rio: { x: -8, z: -5.5, r: 3.5 },
+      tienda: { x: 9, z: -14, r: 5 }
+    },
+    npcs: {
+      lehi: { x: 4, z: -11, yaw: 0 },
+      saria: { x: 9.5, z: -12.5, yaw: -0.5 },
+      sam: { x: 16, z: -12.5, yaw: -1.2 },
+      laman: { x: -9, z: -7, yaw: 2.4 },
+      lemuel: { x: -12, z: -9.5, yaw: 2.2 },
+      zoram: { x: -4, z: -15, yaw: 0.6 }
+    },
+    oraciones: []
+  },
+  liahona: {
+    nombre: "El desierto del sur",
+    base: "liahona",
+    altura: alturaLiahona,
+    limites: { minX: -20, maxX: 26, minZ: -92, maxZ: 92 },
+    inicio: { x: 0, z: -84, yaw: 0 },
+    zonas: {
+      tiendaIsmael: { x: 0, z: -74, r: 5 },
+      liahona: { x: 1.5, z: -60, r: 6 },
+      manantial: { x: 4, z: -20, r: 5 }
+    },
+    npcs: {
+      lehi: { x: -4, z: -70, yaw: 0.6 },
+      saria: { x: -5.5, z: -73, yaw: 0.6 },
+      laman: { x: 4.5, z: -70, yaw: -0.6 },
+      lemuel: { x: 5.5, z: -73, yaw: -0.6 },
+      sam: { x: -2, z: -77, yaw: 0.9 },
+      ismael: { x: 12, z: -73, yaw: -1.4 },
+      ismaelHijo: { x: 14, z: -76, yaw: -1.4 },
+      ismaelEsposa: { x: 15.5, z: -71, yaw: -1.4 }
+    },
+    oraciones: [{ id: "oracion_liahona", x: -6, z: -64, dialogo: "oracion_1" }]
+  },
+  arbol: {
+    nombre: "El valle del árbol de la vida",
+    base: "arbol",
+    altura: alturaArbol,
+    limites: { minX: -48, maxX: 48, minZ: -48, maxZ: 48 },
+    inicio: { x: 0, z: -34, yaw: 0 },
+    zonas: {
+      tienda: { x: 10, z: -22, r: 4.5 },
+      arbol: { x: 0, z: -12, r: 7 },
+      ribera: { x: -9, z: -6, r: 3.8 },
+      fuente: { x: 8, z: -6, r: 4 }
+    },
+    npcs: {
+      lehi: { x: 6.5, z: -22, yaw: 0.4 },
+      saria: { x: 14, z: -23, yaw: -0.5 },
+      laman: { x: 3.5, z: -23.5, yaw: 0.4 },
+      lemuel: { x: 15.5, z: -29, yaw: -0.4 },
+      sam: { x: 4, z: -19, yaw: 0.6 },
+      zoram: { x: -2, z: -30, yaw: 0.6 }
+    },
+    oraciones: [{ id: "oracion_arbol", x: -6, z: -20, dialogo: "oracion_2" }]
+  }
+};

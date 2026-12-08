@@ -1,0 +1,1000 @@
+// Motor principal: bucle, cámara, jugador, eventos, pasos y guardado.
+import * as THREE from "../vendor/three.module.js";
+import { crearEntrada } from "./motor/entrada.js";
+import { crearAudio } from "./motor/audio.js";
+import { cargarGuardado, guardar, borrarGuardado } from "./motor/guardado.js";
+import { crearInterfaz } from "./motor/ui.js";
+import { crearPersonaje, FICHAS } from "./motor/personajes.js";
+import { AMBIENTES, mezclarAmbiente, crearCielo, crearLuces, crearNiebla, crearMarcador, crearOrbe, crearLiahona, crearArbolVida } from "./motor/mundo.js";
+import { construirEscena, liberarEscena } from "./escenas.js";
+import { CAPITULOS, TEXTO_FINAL } from "./datos/guion.js";
+import { ESCENAS } from "./datos/mapa.js";
+import { VERSICULOS } from "./datos/versiculos.js";
+import * as J from "./juego.js";
+import { resolverColision } from "./motor/colisiones.js";
+
+const ui = crearInterfaz();
+const lienzo = document.getElementById("lienzo");
+
+let render;
+try {
+  render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: "high-performance" });
+} catch (e) {
+  ui.error("Tu navegador no pudo iniciar WebGL. Prueba con otro navegador o activa la aceleración de hardware.");
+  throw e;
+}
+render.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+render.shadowMap.enabled = true;
+render.shadowMap.type = THREE.PCFShadowMap;
+render.toneMapping = THREE.ACESFilmicToneMapping;
+render.toneMappingExposure = 1.05;
+
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(55, 1, 0.3, 1800);
+const entrada = crearEntrada({ lienzo });
+const audio = crearAudio();
+
+const ANGEL = {
+  ciudad1: { x: 5.2, z: 16.4, yaw: 2.2 },
+  ciudad3: { x: -30, z: 41.2, yaw: 0 },
+  arbol: { x: 0, z: -3.5, yaw: 0 }
+};
+
+const G = {
+  modo: "titulo",
+  estado: null,
+  cap: null,
+  mundo: null,
+  claveEscena: null,
+  jugador: crearPersonaje("nefi"),
+  npcs: {},
+  especiales: {},
+  seguidores: [],
+  obstaculos: [],
+  historial: [],
+  ambienteActual: null,
+  ambienteDesde: null,
+  ambienteObjetivo: null,
+  ambienteT: 1,
+  camara: { yaw: Math.PI, pitch: 0.44, dist: 9.5 },
+  camaraMira: new THREE.Vector3(),
+  persecucion: null,
+  orbe: null,
+  orbeRuta: null,
+  liahona: null,
+  liahonaRuta: [],
+  marcador: null,
+  tiempo: 0,
+  enfoque: null,
+  objetivoCercano: null,
+  fondoNegro: false,
+  maxCapitulo: 1
+};
+
+let cielo = null;
+let luces = null;
+let niebla = null;
+
+function aplicarAmbiente(amb) {
+  if (!cielo) {
+    cielo = crearCielo(amb);
+    escena.add(cielo);
+    luces = crearLuces(escena, amb);
+    niebla = crearNiebla(escena, amb);
+  }
+  cielo.userData.aplicar(amb);
+  luces.aplicar(amb);
+  niebla(amb);
+  G.ambienteActual = amb;
+}
+
+function altura(x, z) {
+  return G.mundo ? G.mundo.altura(x, z) : 0;
+}
+
+// ---------- Mundo ----------
+function prepararMundo(clave, ambiente) {
+  if (G.mundo) {
+    escena.remove(G.mundo.grupo);
+    liberarEscena(G.mundo);
+  }
+  G.mundo = construirEscena(clave, { noche: ambiente === "noche" });
+  G.claveEscena = clave;
+  escena.add(G.mundo.grupo);
+  G.obstaculos = G.mundo.obstaculos;
+  G.npcs = {};
+  const tabla = ESCENAS[clave].npcs || {};
+  for (const [id, p] of Object.entries(tabla)) {
+    const g = crearPersonaje(p.ficha || id);
+    g.position.set(p.x, altura(p.x, p.z), p.z);
+    g.rotation.y = p.yaw || 0;
+    g.userData.gesto = p.gesto || "quieto";
+    g.userData.ruta = null;
+    g.userData.velocidad = 0;
+    G.mundo.grupo.add(g);
+    G.npcs[id] = g;
+  }
+
+  G.especiales = { ...G.mundo.especiales };
+  const angel = crearPersonaje("angel");
+  angel.visible = false;
+  const pa = ANGEL[clave] || { x: 0, z: 0, yaw: 0 };
+  angel.position.set(pa.x, altura(pa.x, pa.z) + 0.5, pa.z);
+  angel.rotation.y = pa.yaw;
+  G.mundo.grupo.add(angel);
+  G.especiales.angel = angel;
+
+  G.marcador = crearMarcador();
+  G.marcador.visible = false;
+  G.mundo.grupo.add(G.marcador);
+
+  G.orbe = crearOrbe({ x: 0, z: 0 });
+  G.orbe.visible = false;
+  G.mundo.grupo.add(G.orbe);
+  G.orbeRuta = null;
+
+  // La Liahona solo existe donde el juego la coloca.
+  G.liahona = null;
+
+  G.mundo.grupo.add(G.jugador);
+  G.historial = [];
+  G.seguidores = [];
+  G.persecucion = null;
+  G.enfoque = null;
+  aplicarAmbiente(AMBIENTES[ambiente] || AMBIENTES.dia);
+  G.ambienteDesde = G.ambienteActual;
+  G.ambienteObjetivo = G.ambienteActual;
+  G.ambienteT = 1;
+}
+
+function colocarEnInicio(clave, cap) {
+  const datos = ESCENAS[clave];
+  const ini = (datos && datos.inicio) || cap.inicio;
+  colocarJugador(ini.x, ini.z, ini.yaw || 0);
+}
+
+function colocarJugador(x, z, yaw) {
+  G.jugador.position.set(x, altura(x, z), z);
+  G.jugador.rotation.y = yaw;
+  G.camara.yaw = yaw + Math.PI;
+  G.camara.pitch = 0.34;
+  G.historial = [{ x, z }];
+  G.camaraMira.set(x, altura(x, z) + 1.3, z);
+}
+
+function mostrarEntidad(id, visible) {
+  if (id === "pilar" || id === "angel") {
+    const e = G.especiales[id];
+    if (e) e.visible = visible;
+    return;
+  }
+  const n = G.npcs[id];
+  if (n) n.visible = visible;
+}
+
+function posicionDe(id) {
+  if (id === "pilar" || id === "angel") {
+    const e = G.especiales[id];
+    return e ? e.position : null;
+  }
+  if (id === "nefi") return G.jugador.position;
+  const n = G.npcs[id];
+  return n ? n.position : null;
+}
+
+function ponerGesto(id, gesto) {
+  if (id === "nefi") {
+    G.jugador.userData.gesto = gesto;
+    return;
+  }
+  const n = G.npcs[id];
+  if (n) n.userData.gesto = gesto;
+}
+
+function estaCaminando(id) {
+  const n = G.npcs[id];
+  return !!(n && n.userData.ruta && n.userData.ruta.length);
+}
+
+function moverNpc(id, destino) {
+  const n = G.npcs[id];
+  if (!n) return;
+  const ruta = (destino.via || []).map(([x, z]) => ({ x, z }));
+  ruta.push({ x: destino.x, z: destino.z });
+  n.userData.ruta = ruta;
+  n.userData.yawFinal = destino.yaw;
+}
+
+// ---------- Estado y pasos ----------
+function estadoInicialDe(capitulo) {
+  const estado = J.crearEstado(capitulo);
+  if (capitulo >= 5) estado.inventario = ["planchas"];
+  return estado;
+}
+
+function actualizarHud() {
+  if (!G.cap || !G.estado) return;
+  const paso = J.pasoActual(G.estado);
+  let progreso = "";
+  if (paso && (paso.requeridos || 1) > 1) {
+    progreso = `${Math.min(G.estado.progreso, paso.requeridos)} de ${paso.requeridos}`;
+  }
+  ui.actualizarHud({
+    cita: G.cap.cita,
+    titulo: G.cap.titulo,
+    objetivo: paso ? paso.objetivo : "Capítulo completado. Recorre el lugar cuanto quieras.",
+    progreso,
+    stats: G.estado,
+    inventario: G.estado.inventario
+  });
+  ui.mostrarDia(paso && paso.dia ? paso.dia : null);
+}
+
+function guardarProgreso() {
+  if (!G.estado) return;
+  guardar({ version: 1, estado: G.estado, maxCapitulo: G.maxCapitulo });
+}
+
+function aplicarPaso() {
+  const paso = J.pasoActual(G.estado);
+  const cap = G.cap;
+  if (!paso) {
+    G.marcador.visible = false;
+    G.orbe.visible = false;
+    G.persecucion = null;
+    actualizarHud();
+    return;
+  }
+  const clave = J.escenaDePaso(cap, G.estado.paso);
+  if (G.claveEscena !== clave) {
+    prepararMundo(clave, paso.ambiente || cap.ambiente);
+    colocarEnInicio(clave, cap);
+  }
+  const ambiente = AMBIENTES[paso.ambiente || cap.ambiente];
+  // El paisaje sonoro sigue a la escena y a la hora del paso.
+  audio.ambiente(paso.ambiente || cap.ambiente, J.escenaDePaso(cap, G.estado.paso));
+  if (ambiente && ambiente !== G.ambienteObjetivo) {
+    G.ambienteDesde = G.ambienteActual;
+    G.ambienteObjetivo = ambiente;
+    G.ambienteT = 0;
+  }
+  for (const id of paso.mostrar || []) mostrarEntidad(id, true);
+  for (const id of paso.ocultar || []) mostrarEntidad(id, false);
+  for (const [id, destino] of Object.entries(paso.mover || {})) moverNpc(id, destino);
+
+  const anteriores = G.seguidores;
+  G.seguidores = (paso.seguir || []).filter((id) => G.npcs[id]);
+  for (const id of anteriores) {
+    if (G.seguidores.includes(id)) continue;
+    const p = (ESCENAS[G.claveEscena].npcs || {})[id];
+    if (p && G.npcs[id]) moverNpc(id, { x: p.x, z: p.z, yaw: p.yaw });
+  }
+
+  G.persecucion = paso.persecucion
+    ? { ...paso.persecucion, activo: false, t: 0, indice: {} }
+    : null;
+  if (paso.persecucion) {
+    for (const id of paso.persecucion.siervos) {
+      const s = G.npcs[id];
+      if (s) {
+        s.visible = true;
+        s.userData.ruta = null;
+        s.userData.gesto = "quieto";
+      }
+    }
+  }
+  if (paso.orbe) {
+    G.orbeRuta = paso.orbe.map(([x, z]) => [x, z]);
+    G.orbe.position.set(G.orbeRuta[0][0], altura(G.orbeRuta[0][0], G.orbeRuta[0][1]) + 1.6, G.orbeRuta[0][1]);
+    G.orbe.visible = true;
+  } else {
+    G.orbe.visible = false;
+    G.orbeRuta = null;
+  }
+  aplicarLiahona(paso.liahona || null);
+  actualizarMarcador();
+  actualizarHud();
+  guardarProgreso();
+}
+
+function actualizarMarcador() {
+  if (!G.estado) {
+    if (G.marcador) G.marcador.visible = false;
+    return;
+  }
+  const paso = J.pasoActual(G.estado);
+  if (!paso || !paso.guia || !G.marcador) {
+    if (G.marcador) G.marcador.visible = false;
+    return;
+  }
+  let pos = null;
+  if (paso.guia.zona) {
+    const z = (ESCENAS[G.claveEscena].zonas || {})[paso.guia.zona];
+    if (z) pos = { x: z.x, z: z.z };
+  } else if (paso.guia.npc) {
+    const n = G.npcs[paso.guia.npc];
+    if (n) pos = { x: n.position.x, z: n.position.z };
+  } else if (paso.guia.x !== undefined) {
+    pos = paso.guia;
+  }
+  if (!pos) {
+    G.marcador.visible = false;
+    return;
+  }
+  G.marcador.visible = true;
+  G.marcador.position.set(pos.x, altura(pos.x, pos.z), pos.z);
+}
+
+// ---------- Diálogos ----------
+function prepararLinea(linea) {
+  if (linea.narracion) return;
+  const ficha = FICHAS[linea.q];
+  linea.nombre = ficha ? ficha.nombre : "";
+  linea.color = ficha ? "#" + new THREE.Color(ficha.tunica).getHexString() : "";
+  linea.ref = linea.ref || J.referenciaDe(linea.v);
+}
+
+function cambiarAspecto(aspecto) {
+  const m = G.jugador.userData.materiales;
+  if (m.tunica && aspecto.tunica !== undefined) m.tunica.color.set(aspecto.tunica);
+  if (m.manto && aspecto.manto !== undefined) m.manto.color.set(aspecto.manto);
+}
+
+async function reproducirDialogo(dialogo) {
+  await ui.reproducir(dialogo, {
+    textoDe: (linea) => J.textoDeLinea(linea, VERSICULOS),
+    alMostrar: async (linea) => {
+      const cambios = J.aplicarEfectos(G.estado, linea.ef);
+      if (cambios.length) {
+        actualizarHud();
+        const nuevo = cambios.find((c) => c.startsWith("objeto:"));
+        if (nuevo) {
+          audio.paso();
+          ui.aviso("Guardas contigo: " + (J.OBJETOS ? J.OBJETOS[nuevo.slice(7)] : nuevo.slice(7)));
+        }
+      }
+      if (linea.ef && linea.ef.aspecto) cambiarAspecto(linea.ef.aspecto);
+      if (linea.gesto) for (const [id, gesto] of Object.entries(linea.gesto)) ponerGesto(id, gesto);
+      if (linea.mostrar) for (const id of linea.mostrar) mostrarEntidad(id, true);
+      if (linea.ocultar) for (const id of linea.ocultar) mostrarEntidad(id, false);
+      if (linea.sonido && audio[linea.sonido]) audio[linea.sonido]();
+      if (linea.fundido) {
+        await ui.fundido(true, 700);
+        G.fondoNegro = true;
+      } else if (G.fondoNegro) {
+        G.fondoNegro = false;
+        await ui.fundido(false, 700);
+      }
+      G.enfoque = linea.enfocar || null;
+      prepararLinea(linea);
+    },
+    alElegir: async (ef) => {
+      J.aplicarEfectos(G.estado, ef);
+      actualizarHud();
+    },
+    alTerminar: async () => {
+      G.enfoque = null;
+    }
+  });
+  if (G.fondoNegro) {
+    G.fondoNegro = false;
+    await ui.fundido(false, 500);
+  }
+}
+
+async function dispararEvento(evento, tipo, id) {
+  if (G.modo !== "jugando") return;
+  G.modo = "dialogo";
+  ui.mostrarPrompt(null);
+  G.objetivoCercano = null;
+  if (tipo === "oracion") {
+    G.estado.oracionesHechas.push(id);
+  } else {
+    J.marcarEvento(G.estado, J.claveEvento(tipo, id));
+  }
+  const dialogo = J.obtenerDialogo(evento.dialogo);
+  if (dialogo) await reproducirDialogo(dialogo);
+  if (tipo !== "oracion") {
+    G.estado.progreso += evento.suma === undefined ? 1 : evento.suma;
+    if (J.pasoCompletado(G.estado)) {
+      G.modo = "transicion";
+      await completarPaso();
+      if (G.modo === "transicion") G.modo = "jugando";
+    }
+  }
+  actualizarHud();
+  guardarProgreso();
+  if (G.modo === "dialogo") G.modo = "jugando";
+}
+
+async function completarPaso() {
+  const termino = J.avanzarPaso(G.estado);
+  if (termino) {
+    await terminarCapitulo();
+    return;
+  }
+  const clave = J.escenaDePaso(G.cap, G.estado.paso);
+  if (clave !== G.claveEscena) {
+    await ui.fundido(true, 600);
+    aplicarPaso();
+    await ui.fundido(false, 600);
+  } else {
+    aplicarPaso();
+  }
+}
+
+async function terminarCapitulo() {
+  const id = G.cap.id;
+  const siguiente = CAPITULOS.find((c) => c.id === id + 1);
+  G.maxCapitulo = Math.max(G.maxCapitulo, id + 1);
+  if (!siguiente) {
+    await mostrarFinal();
+    return;
+  }
+  const estado = G.estado;
+  estado.capitulo = siguiente.id;
+  estado.paso = 0;
+  estado.progreso = 0;
+  estado.eventosHechos = [];
+  estado.terminado = false;
+  G.cap = siguiente;
+  audio.capitulo(siguiente.id);
+  await ui.fundido(true, 700);
+  const claveSiguiente = J.escenaDePaso(siguiente, 0);
+  prepararMundo(claveSiguiente, (siguiente.pasos[0].ambiente || siguiente.ambiente));
+  colocarEnInicio(claveSiguiente, siguiente);
+  aplicarPaso();
+  G.modo = "intro";
+  await ui.fundido(false, 700);
+  await ui.introCapitulo({ cita: siguiente.cita, titulo: siguiente.titulo, texto: siguiente.intro });
+  G.modo = "jugando";
+}
+
+async function mostrarFinal() {
+  G.modo = "final";
+  await ui.fundido(true, 700);
+  ui.mostrarHud(false);
+  const op = await ui.final({
+    parrafos: TEXTO_FINAL,
+    stats: G.estado,
+    acciones: [
+      { id: "titulo", texto: "Volver al título", principal: true },
+      { id: "seguir", texto: "Seguir recorriendo el valle" }
+    ]
+  });
+  if (op === "titulo") {
+    await mostrarTitulo();
+    return;
+  }
+  ui.mostrarHud(true);
+  actualizarHud();
+  await ui.fundido(false, 600);
+  G.modo = "jugando";
+}
+
+// ---------- Capítulos y menús ----------
+async function iniciarCapitulo(id, estadoGuardado) {
+  const cap = CAPITULOS.find((c) => c.id === id) || CAPITULOS[0];
+  G.cap = cap;
+  if (estadoGuardado && estadoGuardado.capitulo === id && !estadoGuardado.terminado) {
+    G.estado = estadoGuardado;
+  } else {
+    G.estado = estadoInicialDe(id);
+  }
+  G.maxCapitulo = Math.max(G.maxCapitulo, id);
+  audio.capitulo(id);
+  G.modo = "intro";
+  await ui.fundido(true, 500);
+  ui.mostrarHud(true);
+  const paso = J.pasoActual(G.estado);
+  const clave = J.escenaDePaso(cap, G.estado.paso);
+  prepararMundo(clave, (paso && paso.ambiente) || cap.ambiente);
+  colocarEnInicio(clave, cap);
+  aplicarPaso();
+  await ui.fundido(false, 500);
+  await ui.introCapitulo({ cita: cap.cita, titulo: cap.titulo, texto: cap.intro });
+  G.modo = "jugando";
+  if (id === 1) ui.mostrarAyuda();
+}
+
+async function elegirCapitulo() {
+  const acciones = CAPITULOS.map((c) => ({
+    id: "cap" + c.id,
+    texto: c.id + ". " + c.titulo,
+    deshabilitado: c.id > G.maxCapitulo
+  }));
+  acciones.push({ id: "volver", texto: "Volver" });
+  const id = await ui.menu(acciones, "Elegir capítulo");
+  if (id === "volver") return null;
+  return Number(id.slice(3));
+}
+
+function accionesDelMenu() {
+  return [
+    { id: "continuar", texto: "Continuar", principal: true },
+    { id: "reiniciar", texto: "Reiniciar capítulo" },
+    { id: "capitulos", texto: "Elegir capítulo" },
+    { id: "sonido", texto: audio.activo ? "Sonido: sí" : "Sonido: no" },
+    { id: "titulo", texto: "Volver al título" }
+  ];
+}
+
+async function abrirMenu() {
+  if (G.modo !== "jugando") return;
+  G.modo = "pausa";
+  const op = await ui.menu(accionesDelMenu());
+  if (op === "continuar") {
+    G.modo = "jugando";
+  } else if (op === "reiniciar") {
+    await iniciarCapitulo(G.cap.id, null);
+  } else if (op === "capitulos") {
+    const n = await elegirCapitulo();
+    if (n) await iniciarCapitulo(n, null);
+    else G.modo = "jugando";
+  } else if (op === "sonido") {
+    audio.alternar();
+    // Volver a abrir el menu: hay que devolver el modo a "jugando" antes,
+    // porque abrirMenu() solo arranca si el juego esta en marcha.
+    G.modo = "jugando";
+    await abrirMenu();
+  } else if (op === "titulo") {
+    await mostrarTitulo();
+  }
+}
+
+async function abrirDiario() {
+  if (G.modo !== "jugando") return;
+  G.modo = "diario";
+  await ui.diario({ entradas: G.estado.diario, inventario: G.estado.inventario, stats: G.estado });
+  G.modo = "jugando";
+}
+
+async function mostrarTitulo() {
+  G.modo = "titulo";
+  G.cap = null;
+  G.estado = null;
+  ui.mostrarHud(false);
+  ui.ocultarDialogo();
+  await ui.fundido(true, 500);
+  prepararMundo("valle", "atardecer");
+  colocarJugador(2, -13, 0.6);
+  G.camara.dist = 15;
+  G.camara.pitch = 0.34;
+  const g = cargarGuardado();
+  G.maxCapitulo = g && g.maxCapitulo ? g.maxCapitulo : 1;
+  const acciones = [];
+  if (g && g.estado) acciones.push({ id: "continuar", texto: "Continuar", principal: true });
+  acciones.push({ id: "nuevo", texto: g && g.estado ? "Comenzar de nuevo" : "Comenzar", principal: !(g && g.estado) });
+  acciones.push({ id: "capitulos", texto: "Elegir capítulo" });
+  await ui.fundido(false, 500);
+  const id = await ui.titulo(acciones);
+  G.camara.dist = 9.5;
+  if (id === "continuar") {
+    await iniciarCapitulo(g.estado.capitulo, g.estado);
+  } else if (id === "nuevo") {
+    borrarGuardado();
+    await iniciarCapitulo(1, null);
+  } else {
+    const n = await elegirCapitulo();
+    if (n) await iniciarCapitulo(n, null);
+    else await mostrarTitulo();
+  }
+}
+
+// ---------- Movimiento ----------
+function resolver(x, z, r) {
+  return resolverColision(x, z, r, ESCENAS[G.claveEscena].limites, G.obstaculos);
+}
+
+function actualizarJugador(dt) {
+  const e = entrada.actualizar();
+  const p = G.jugador.position;
+  const u = G.jugador.userData;
+  const yaw = G.camara.yaw;
+  const dx = -Math.sin(yaw) * e.moverY + Math.cos(yaw) * e.moverX;
+  const dz = -Math.cos(yaw) * e.moverY - Math.sin(yaw) * e.moverX;
+  const largo = Math.hypot(dx, dz);
+  if (G.modo === "jugando" && largo > 0.05) {
+    const vel = (e.correr ? 6.6 : 4.2) * Math.min(1, largo);
+    let nx = p.x + (dx / largo) * vel * dt;
+    let nz = p.z + (dz / largo) * vel * dt;
+    [nx, nz] = resolver(nx, nz, 0.4);
+    for (const id of Object.keys(G.npcs)) {
+      const n = G.npcs[id];
+      if (!n.visible || n.userData.gesto === "acostado") continue;
+      const ddx = nx - n.position.x;
+      const ddz = nz - n.position.z;
+      const d = Math.hypot(ddx, ddz);
+      if (d < 0.72 && d > 1e-4) {
+        nx = n.position.x + (ddx / d) * 0.72;
+        nz = n.position.z + (ddz / d) * 0.72;
+      }
+    }
+    p.x = nx;
+    p.z = nz;
+    G.jugador.rotation.y = Math.atan2(dx, dz);
+    u.moviendose = true;
+    u.velocidad = vel;
+  } else {
+    u.moviendose = false;
+  }
+  p.y = altura(p.x, p.z);
+  u.actualizar(dt, G.tiempo);
+}
+
+function moverPorRuta(dt, npc) {
+  const u = npc.userData;
+  let moviendose = false;
+  if (u.ruta && u.ruta.length) {
+    const destino = u.ruta[0];
+    const dx = destino.x - npc.position.x;
+    const dz = destino.z - npc.position.z;
+    const d = Math.hypot(dx, dz);
+    const vel = 3.4;
+    if (d < 0.18) {
+      u.ruta.shift();
+      if (!u.ruta.length && u.yawFinal !== undefined) npc.rotation.y = u.yawFinal;
+    } else {
+      const paso = Math.min(d, vel * dt);
+      npc.position.x += (dx / d) * paso;
+      npc.position.z += (dz / d) * paso;
+      npc.rotation.y = Math.atan2(dx, dz);
+      u.velocidad = vel;
+      moviendose = true;
+    }
+  }
+  u.moviendose = moviendose;
+}
+
+function moverSeguidor(dt, npc, indice) {
+  const u = npc.userData;
+  const p = G.jugador.position;
+  const h = G.historial;
+  if (!h.length || Math.hypot(p.x - h[h.length - 1].x, p.z - h[h.length - 1].z) > 0.3) {
+    h.push({ x: p.x, z: p.z });
+    if (h.length > 500) h.shift();
+  }
+  const distancia = (indice + 1) * 1.5;
+  let acum = 0;
+  let objetivo = h[0];
+  for (let k = h.length - 1; k > 0; k--) {
+    acum += Math.hypot(h[k].x - h[k - 1].x, h[k].z - h[k - 1].z);
+    if (acum >= distancia) {
+      objetivo = h[k - 1];
+      break;
+    }
+  }
+  const dx = objetivo.x - npc.position.x;
+  const dz = objetivo.z - npc.position.z;
+  const d = Math.hypot(dx, dz);
+  if (d > 0.3) {
+    const vel = Math.min(6.8, 2.2 + d * 2.4);
+    const paso = Math.min(d, vel * dt);
+    npc.position.x += (dx / d) * paso;
+    npc.position.z += (dz / d) * paso;
+    npc.rotation.y = Math.atan2(dx, dz);
+    u.velocidad = vel;
+    u.moviendose = true;
+  } else {
+    u.moviendose = false;
+  }
+}
+
+function actualizarNpcs(dt) {
+  const pers = G.persecucion && G.persecucion.activo ? G.persecucion.siervos : [];
+  for (const id of Object.keys(G.npcs)) {
+    const npc = G.npcs[id];
+    if (!npc.visible) continue;
+    if (pers.includes(id)) {
+      // el movimiento lo lleva la persecución
+    } else if (G.seguidores.includes(id)) {
+      moverSeguidor(dt, npc, G.seguidores.indexOf(id));
+    } else {
+      moverPorRuta(dt, npc);
+    }
+    npc.position.y = altura(npc.position.x, npc.position.z);
+    npc.userData.actualizar(dt, G.tiempo);
+    const etiqueta = npc.userData.etiqueta;
+    if (etiqueta) etiqueta.visible = npc.position.distanceTo(G.jugador.position) < 26;
+  }
+  if (G.especiales.angel && G.especiales.angel.visible) {
+    G.especiales.angel.userData.actualizar(dt, G.tiempo);
+  }
+}
+
+// ---------- Persecución ----------
+function actualizarPersecucion(dt) {
+  const p = G.persecucion;
+  if (!p) return;
+  if (!p.activo) {
+    p.t += dt;
+    if (p.t < p.espera) return;
+    p.activo = true;
+    audio.tension();
+    ui.aviso("¡Los siervos de Labán te persiguen! Corre con Mayús.", 3200);
+  }
+  const jugador = G.jugador.position;
+  let minima = Infinity;
+  for (const id of p.siervos) {
+    const s = G.npcs[id];
+    if (!s) continue;
+    const i = p.indice[id] || 0;
+    let destino = jugador;
+    if (p.ruta && i < p.ruta.length) destino = { x: p.ruta[i][0], z: p.ruta[i][1] };
+    const dx = destino.x - s.position.x;
+    const dz = destino.z - s.position.z;
+    const d = Math.hypot(dx, dz);
+    if (p.ruta && i < p.ruta.length && d < 0.8) {
+      p.indice[id] = i + 1;
+    } else if (d > 0.05) {
+      const paso = Math.min(d, p.velocidad * dt);
+      s.position.x += (dx / d) * paso;
+      s.position.z += (dz / d) * paso;
+      s.rotation.y = Math.atan2(dx, dz);
+      s.userData.moviendose = true;
+      s.userData.velocidad = p.velocidad;
+    }
+    minima = Math.min(minima, Math.hypot(jugador.x - s.position.x, jugador.z - s.position.z));
+  }
+  if (minima < 1.25 && G.modo === "jugando") {
+    J.reiniciarPaso(G.estado);
+    const z = (ESCENAS[G.claveEscena].zonas || {}).puertaLaban;
+    if (z) colocarJugador(z.x, z.z, 0);
+    for (const id of p.siervos) {
+      const s = G.npcs[id];
+      const base = (ESCENAS[G.claveEscena].npcs || {})[id];
+      if (s && base) {
+        s.position.set(base.x, altura(base.x, base.z), base.z);
+        s.userData.moviendose = false;
+      }
+    }
+    p.activo = false;
+    p.t = 0;
+    p.indice = {};
+    ui.aviso("Los siervos de Labán te alcanzaron. ¡Inténtalo de nuevo!", 3000);
+  }
+}
+
+// ---------- La Liahona ----------
+function aplicarLiahona(ruta) {
+  if (!ruta) {
+    if (G.liahona) {
+      G.liahona.visible = false;
+      G.liahona = null;
+    }
+    return;
+  }
+  if (!G.liahona) {
+    const l = crearLiahona({ x: 0, z: 0 });
+    G.mundo.grupo.add(l);
+    G.liahona = l;
+    G.liahonaRuta = [];
+  }
+  G.liahonaRuta = ruta.map(([x, z]) => [x, z]);
+  const [x0, z0] = G.liahonaRuta[0];
+  G.liahona.position.set(x0, altura(x0, z0) + 2.2, z0);
+  G.liahona.visible = true;
+}
+
+function actualizarLiahona(dt) {
+  if (!G.liahona || !G.liahona.visible) return;
+  G.liahona.userData.actualizar(G.tiempo);
+  if (!G.liahonaRuta || !G.liahonaRuta.length) return;
+  const p = G.jugador.position;
+  const o = G.liahona.position;
+  if (Math.hypot(o.x - p.x, o.z - p.z) > 5.5) return;
+  const destino = G.liahonaRuta[0];
+  const dx = destino[0] - o.x;
+  const dz = destino[1] - o.z;
+  const dd = Math.hypot(dx, dz);
+  if (dd < 0.4) {
+    G.liahonaRuta.shift();
+    return;
+  }
+  const vel = Math.min(6.2, Math.max(2.8, dd * 1.1));
+  const paso = Math.min(dd, vel * dt);
+  o.x += (dx / dd) * paso;
+  o.z += (dz / dd) * paso;
+  o.y = altura(o.x, o.z) + 2.2;
+}
+
+// ---------- Orbe guía ----------
+function actualizarOrbe(dt) {
+  if (!G.orbe || !G.orbe.visible) return;
+  G.orbe.userData.actualizar(G.tiempo);
+  if (!G.orbeRuta || !G.orbeRuta.length) return;
+  const p = G.jugador.position;
+  const o = G.orbe.position;
+  const d = Math.hypot(o.x - p.x, o.z - p.z);
+  if (d > 6) return;
+  const destino = G.orbeRuta[0];
+  const dx = destino[0] - o.x;
+  const dz = destino[1] - o.z;
+  const dd = Math.hypot(dx, dz);
+  if (dd < 0.35) {
+    G.orbeRuta.shift();
+    return;
+  }
+  const vel = Math.min(5.4, Math.max(2.4, d * 0.9));
+  const paso = Math.min(dd, vel * dt);
+  o.x += (dx / dd) * paso;
+  o.z += (dz / dd) * paso;
+  o.y = altura(o.x, o.z) + 1.6;
+}
+
+// ---------- Zonas e interacción ----------
+function revisarZonas() {
+  const paso = J.pasoActual(G.estado);
+  if (!paso) return;
+  const p = G.jugador.position;
+  for (const e of paso.eventos || []) {
+    if (e.tipo !== "zona") continue;
+    const z = (ESCENAS[G.claveEscena].zonas || {})[e.id];
+    if (!z) continue;
+    if (Math.hypot(p.x - z.x, p.z - z.z) > z.r) continue;
+    if (e.esperar && estaCaminando(e.esperar)) continue;
+    dispararEvento(e, "zona", e.id);
+    return;
+  }
+}
+
+function revisarInteraccion() {
+  const paso = J.pasoActual(G.estado);
+  const p = G.jugador.position;
+  let mejor = null;
+  let mejorD = 2.5;
+  for (const e of (paso && paso.eventos) || []) {
+    if (e.tipo !== "hablar") continue;
+    const n = G.npcs[e.id];
+    if (!n || !n.visible || estaCaminando(e.id)) continue;
+    const d = Math.hypot(p.x - n.position.x, p.z - n.position.z);
+    if (d < mejorD) {
+      mejorD = d;
+      mejor = { tipo: "hablar", id: e.id, evento: e, texto: "Hablar con " + n.userData.ficha.nombre };
+    }
+  }
+  for (const o of ESCENAS[G.claveEscena].oraciones || []) {
+    if (G.estado.oracionesHechas.includes(o.id)) continue;
+    const d = Math.hypot(p.x - o.x, p.z - o.z);
+    if (d < 2.3 && d < mejorD) {
+      mejorD = d;
+      mejor = { tipo: "oracion", id: o.id, evento: o, texto: "Orar" };
+    }
+  }
+  G.objetivoCercano = mejor;
+  ui.mostrarPrompt(mejor ? mejor.texto : null);
+}
+
+// ---------- Cámara y ambiente ----------
+function actualizarCamara(dt) {
+  const c = G.camara;
+  const { giro, inclinacion } = entrada.consumirCamara();
+  if (G.modo === "jugando") {
+    c.yaw -= giro;
+    c.pitch = Math.max(0.16, Math.min(1.05, c.pitch + inclinacion));
+  } else if (G.modo === "titulo") {
+    c.yaw += dt * 0.1;
+  }
+  const objetivo = (G.enfoque && posicionDe(G.enfoque)) || G.jugador.position;
+  const dist = G.enfoque ? 6.2 : c.dist;
+  const desplazamiento = new THREE.Vector3(
+    Math.sin(c.yaw) * Math.cos(c.pitch) * dist,
+    Math.sin(c.pitch) * dist,
+    Math.cos(c.yaw) * Math.cos(c.pitch) * dist
+  );
+  const meta = new THREE.Vector3(objetivo.x, objetivo.y + 1.4, objetivo.z).add(desplazamiento);
+  camara.position.lerp(meta, Math.min(1, dt * 6));
+  G.camaraMira.lerp(new THREE.Vector3(objetivo.x, objetivo.y + 1.3, objetivo.z), Math.min(1, dt * 8));
+  camara.lookAt(G.camaraMira);
+  if (cielo) cielo.position.copy(camara.position);
+  if (luces) luces.seguir(G.jugador.position.x, G.jugador.position.y, G.jugador.position.z);
+}
+
+function actualizarAmbiente(dt) {
+  if (G.ambienteT >= 1 || !G.ambienteObjetivo) return;
+  G.ambienteT = Math.min(1, G.ambienteT + dt / 2.6);
+  const t = G.ambienteT * G.ambienteT * (3 - 2 * G.ambienteT);
+  aplicarAmbiente(mezclarAmbiente(G.ambienteDesde, G.ambienteObjetivo, t));
+}
+
+// ---------- Bucle ----------
+let ultimo = performance.now();
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(0.05, Math.max(0, (ahora - ultimo) / 1000));
+  ultimo = ahora;
+  if (!G.mundo) return;
+  G.tiempo += dt;
+
+  actualizarJugador(dt);
+  actualizarNpcs(dt);
+  if (G.modo === "jugando") {
+    revisarZonas();
+    revisarInteraccion();
+    actualizarPersecucion(dt);
+  } else if (G.modo === "dialogo") {
+    ui.mostrarPrompt(null);
+  }
+  actualizarOrbe(dt);
+  actualizarLiahona(dt);
+  actualizarMarcador();
+  if (G.marcador && G.marcador.visible) G.marcador.userData.actualizar(G.tiempo);
+  if (G.mundo) for (const fn of G.mundo.animados) fn(G.tiempo);
+  actualizarAmbiente(dt);
+  actualizarCamara(dt);
+  render.render(escena, camara);
+}
+
+function ajustar() {
+  const ancho = window.innerWidth;
+  const alto = window.innerHeight;
+  render.setSize(ancho, alto, false);
+  camara.aspect = ancho / alto;
+  camara.updateProjectionMatrix();
+}
+window.addEventListener("resize", ajustar);
+ajustar();
+
+// ---------- Eventos de entrada ----------
+entrada.on("accion", () => {
+  audio.iniciar();
+  if (G.modo === "intro") {
+    document.getElementById("intro-boton").click();
+    return;
+  }
+  if (ui.dialogoActivo) {
+    if (!ui.opcionesActivas) {
+      audio.clic();
+      ui.avanzar();
+    }
+    return;
+  }
+  if (G.modo === "jugando" && G.objetivoCercano) {
+    const o = G.objetivoCercano;
+    dispararEvento(o.evento, o.tipo, o.id);
+  }
+});
+entrada.on("opcion", (n) => {
+  if (ui.opcionesActivas) ui.elegir(n - 1);
+});
+entrada.on("diario", () => abrirDiario());
+entrada.on("pausa", () => abrirMenu());
+entrada.on("sonido", () => {
+  const activo = audio.alternar();
+  ui.aviso(activo ? "Sonido activado" : "Sonido silenciado", 1400);
+});
+window.addEventListener("pointerdown", () => audio.iniciar(), { once: true });
+document.getElementById("btn-diario").addEventListener("click", () => abrirDiario());
+document.getElementById("btn-pausa").addEventListener("click", () => abrirMenu());
+document.getElementById("intro-boton").addEventListener("keydown", (e) => {
+  if (e.code === "Enter" || e.code === "Space") e.preventDefault();
+});
+
+window.__juego = G;
+window.__juegoApi = {
+  iniciarCapitulo,
+  mostrarTitulo,
+  aplicarPaso,
+  aplicarLiahona,
+  terminarCapitulo,
+  audio,
+  J,
+  ui,
+  render,
+  escena,
+  camara,
+  THREE,
+  entrada,
+  ESCENAS,
+  CAPITULOS,
+  resolver: (x, z) => resolver(x, z, 0.4)
+};
+
+const parametros = new URLSearchParams(window.location.search);
+const capParam = Number(parametros.get("cap"));
+if (capParam >= 1 && capParam <= CAPITULOS.length) {
+  iniciarCapitulo(capParam, null);
+} else {
+  mostrarTitulo();
+}
+requestAnimationFrame(cuadro);

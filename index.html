@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>El viaje de Nefi — 1 Nefi 1 a 8</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="vigneta"></div>
+<div id="fundido"></div>
+
+<div id="hud" class="oculto">
+  <div id="hud-izq">
+    <div id="hud-capitulo"><span id="hud-num"></span><span id="hud-titulo"></span></div>
+    <div id="hud-objetivo">
+      <div class="etq">Objetivo</div>
+      <div id="hud-obj-texto"></div>
+      <div id="hud-progreso"></div>
+    </div>
+    <div id="hud-inventario"></div>
+  </div>
+  <div id="hud-der">
+    <div id="hud-botones">
+      <button id="btn-diario" title="Diario (J)">Diario</button>
+      <button id="btn-pausa" title="Menú (Esc)">Menú</button>
+    </div>
+    <div id="hud-stats">
+      <div class="stat" title="Fe"><span>Fe</span><b id="st-fe">0</b></div>
+      <div class="stat" title="Obediencia"><span>Obediencia</span><b id="st-obediencia">0</b></div>
+      <div class="stat" title="Amor"><span>Amor</span><b id="st-amor">0</b></div>
+    </div>
+  </div>
+  <div id="dia" class="oculto"></div>
+  <div id="prompt" class="oculto"></div>
+  <div id="ayuda" class="oculto">Mover: WASD o flechas · Correr: Mayús · Hablar: E · Cámara: arrastrar</div>
+</div>
+
+<div id="dialogo" class="oculto">
+  <div id="dlg-cab">
+    <span id="dlg-nombre"></span>
+    <span id="dlg-ref"></span>
+  </div>
+  <div id="dlg-texto"></div>
+  <div id="dlg-opciones"></div>
+  <div id="dlg-continuar">Continuar ▸</div>
+</div>
+
+<div id="intro" class="oculto">
+  <div class="intro-caja">
+    <div id="intro-cita"></div>
+    <h2 id="intro-titulo"></h2>
+    <div id="intro-texto"></div>
+    <button id="intro-boton">Comenzar</button>
+  </div>
+</div>
+
+<div id="titulo" class="oculto">
+  <div class="titulo-caja">
+    <div class="titulo-sobre">Un juego de rol basado en el Libro de Mormón</div>
+    <h1>El viaje de Nefi</h1>
+    <div class="titulo-sub">1 Nefi, capítulos 1 a 8</div>
+    <div id="titulo-acciones"></div>
+    <div class="titulo-pie">Todo el texto citado procede de 1 Nefi. Las decisiones que tomes no cambian las Escrituras, pero sí lo que aprendes en el camino.</div>
+  </div>
+</div>
+
+<div id="menu" class="oculto">
+  <div class="panel">
+    <h3>Menú</h3>
+    <div id="menu-acciones"></div>
+  </div>
+</div>
+
+<div id="diario" class="oculto">
+  <div class="panel panel-ancho">
+    <h3>Diario de Nefi</h3>
+    <div id="diario-contenido"></div>
+    <button id="diario-cerrar">Cerrar</button>
+  </div>
+</div>
+
+<div id="final" class="oculto">
+  <div class="panel panel-ancho">
+    <div class="final-sobre">Fin de la segunda parte</div>
+    <h2>Las planchas de bronce</h2>
+    <div id="final-texto"></div>
+    <div id="final-stats"></div>
+    <div id="final-acciones"></div>
+  </div>
+</div>
+
+<div id="aviso" class="oculto"></div>
+
+<div id="tactil" class="oculto">
+  <div id="joystick"><div id="joystick-base"><div id="joystick-palanca"></div></div></div>
+  <div id="tactil-botones">
+    <button id="tbtn-correr">Correr</button>
+    <button id="tbtn-accion">Hablar</button>
+  </div>
+</div>
+
+<div id="error" class="oculto"></div>
+<noscript><div id="noscript">Este juego necesita JavaScript.</div></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
