@@ -16,6 +16,7 @@ import {
   crearOquedad,
   crearBrillo,
   crearArbolVida,
+  crearArbolFruta,
   ruidoFbm,
   hash
 } from "./motor/mundo.js";
@@ -97,6 +98,56 @@ function colorValle(x, z, h, c) {
   const camino = Math.exp(-Math.pow(x - 2, 2) / (2 * 4 * 4)) * (z < -6 ? 1 : 0);
   c.lerp(TIERRA, Math.min(0.55, camino * 0.6));
   c.multiplyScalar(0.84 + n * 0.3);
+}
+
+
+// Color del terreno del campamento del valle (capitulos 5 y 6).
+// Pradera junto al rio y tierra seca mas alla.
+function colorCampamento(x, z, h, c) {
+  const n = ruidoFbm(x * 0.14, z * 0.14, 41, 3);
+  const zRio = 3.2 * Math.sin(x * 0.055);
+  const d = Math.abs(z - zRio);
+  c.copy(ARENA).lerp(VERDE, Math.min(1, Math.max(0, 1 - (d - 4) / 12)));
+  if (d > 22) c.lerp(VERDE_OSCURO, Math.min(1, (d - 22) / 20));
+  if (h < -0.5) c.lerp(MAR_ARENA, Math.min(1, (-0.5 - h) * 1.2));
+  // Sendillo de tierra que baja al altar.
+  const camino = Math.exp(-Math.pow(x - 3, 2) / (2 * 4 * 4)) * (z < -8 ? 1 : 0);
+  c.lerp(TIERRA, Math.min(0.55, camino * 0.6));
+  // El huerto deja una huella mas verde y ordenada.
+  const huerto = Math.exp(-((x - 23) * (x - 23)) / (2 * 7 * 7) + ((z + 15) * (z + 15)) / (2 * 6 * 6));
+  c.lerp(VERDE, Math.min(0.7, huerto * 0.8));
+  c.multiplyScalar(0.84 + n * 0.3);
+}
+
+// Color del desierto del sur (capitulo 7). Arena mas clara y un camino
+// de tierra batida bien marcado entre las dunas.
+function colorDesiertoSur(x, z, h, c) {
+  const n = ruidoFbm(x * 0.1, z * 0.1, 131, 3);
+  c.copy(ARENA).lerp(ARENA_OSCURA, Math.min(1, Math.max(0, (x + 7) / 44)));
+  const camino = Math.exp(-(x * x) / (2 * 3.4 * 3.4));
+  c.lerp(CAMINO, Math.min(1, camino * 0.95));
+  if (h < -0.28) c.lerp(MAR_ARENA, Math.min(1, (-0.28 - h) * 1.6));
+  // El surco de la Liahona: una linea mas oscura que sigue el camino.
+  const surco = Math.exp(-Math.pow(x - 1.5, 2) / (2 * 2.6 * 2.6));
+  c.lerp(ARENA_OSCURA, Math.min(0.5, surco * 0.45));
+  c.multiplyScalar(0.86 + n * 0.28);
+}
+
+// Color del valle de la vision (capitulo 8). Verde intenso junto al rio,
+// mas seco y apagado hacia el vapor de tinieblas del oeste.
+function colorVision(x, z, h, c) {
+  const n = ruidoFbm(x * 0.12, z * 0.12, 181, 3);
+  const zRio = 3.6 * Math.sin(x * 0.052);
+  const d = Math.abs(z - zRio);
+  c.copy(VERDE).lerp(VERDE_OSCURO, Math.min(1, Math.max(0, (d - 5) / 18)));
+  if (d > 24) c.lerp(TIERRA, Math.min(0.8, (d - 24) / 22));
+  if (h < -0.6) c.lerp(MAR_ARENA, Math.min(1, (-0.6 - h) * 1.2));
+  // El sendero que conduce al arbol.
+  const camino = Math.exp(-(x * x) / (2 * 3.4 * 3.4)) * Math.exp(-Math.pow(z + 20, 2) / (2 * 9 * 9));
+  c.lerp(CAMINO, Math.min(0.6, camino * 0.75));
+  // Hacia el oeste, el terreno se ensombrece con el vapor.
+  c.lerp(new THREE.Color(0x2a2430), Math.min(0.65, Math.max(0, (-x - 8) / 14)));
+  c.multiplyScalar(0.9 + n * 0.24);
 }
 
 function agregar(ctx, objeto) {
@@ -394,6 +445,262 @@ function construirArbol(ctx, datos) {
   }
 }
 
+
+// El campamento del valle de Lemuel (capitulos 5 y 6).
+// Un valle amplio con el altar de piedras, el campamento de tiendas y un
+// huerto de arboles de fruta que la familia cultiva junto al rio.
+function construirCampamento(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(
+    crearTerreno({ ancho: 200, fondo: 200, altura, color: colorCampamento, segmentos: 120 })
+  );
+  const rio = crearAgua({ ancho: 112, fondo: 22, x: 0, z: 0, y: -0.6, color: 0x2f86a8, segmentos: 46 });
+  const mar = crearAgua({ ancho: 190, fondo: 330, x: -142, z: 0, y: -0.6, color: 0x1f6f8f, segmentos: 30 });
+  ctx.grupo.add(rio, mar);
+  ctx.animados.push(rio.userData.actualizar, mar.userData.actualizar);
+
+  // El campamento de tiendas, al este del altar.
+  const tiendas = [
+    { x: 14, z: -20, ancho: 9, fondo: 6, alto: 3.4, rot: 0.15, color: 0x3a2e25 },
+    { x: 23, z: -15.5, ancho: 7, fondo: 5, alto: 3.0, rot: -0.3, color: 0x453629 },
+    { x: -4, z: -21.5, ancho: 7, fondo: 5, alto: 3.0, rot: 0.4, color: 0x33271f },
+    { x: -13, z: -18, ancho: 6, fondo: 5, alto: 2.9, rot: -0.2, color: 0x40322a },
+    { x: 5, z: -27.5, ancho: 6, fondo: 5, alto: 2.9, rot: 0.1, color: 0x3a2e25 }
+  ];
+  for (const t of tiendas) {
+    const tienda = crearTienda(t);
+    tienda.position.y = altura(t.x, t.z);
+    agregar(ctx, tienda);
+  }
+
+  // El altar de piedras donde se leeran las planchas de bronce.
+  const altar = crearAltar({ x: 3, z: -10 });
+  altar.position.y = altura(3, -10);
+  agregar(ctx, altar);
+
+  // Un maderamen al lado del altar: el atril de las planchas.
+  const atril = new THREE.Group();
+  const matMadera = new THREE.MeshStandardMaterial({ color: 0x6d4a2c, roughness: 0.88 });
+  const tabla = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 1.6), matMadera);
+  tabla.position.y = 1.15;
+  tabla.rotation.x = -0.45;
+  tabla.castShadow = true;
+  atril.add(tabla);
+  for (const dx of [-0.9, 0.9]) {
+    const pata = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.2, 0.16), matMadera);
+    pata.position.set(dx, 0.6, 0);
+    pata.castShadow = true;
+    atril.add(pata);
+  }
+  // Las planchas de bronce, extendidas sobre la tabla.
+  const planchas = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.08, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xb08d4a, roughness: 0.38, metalness: 0.72 })
+  );
+  planchas.position.set(0, 1.32, 0.06);
+  planchas.rotation.x = -0.45;
+  planchas.castShadow = true;
+  atril.add(planchas);
+  atril.position.set(3, altura(3, -10), -10);
+  ctx.grupo.add(atril);
+  ctx.obstaculos.push({ tipo: "circulo", x: 3, z: -10, r: 1.2 });
+
+  // Huerto de arboles de fruta: los arboles de toda especie.
+  const huerto = [
+    [22, -14], [25.5, -17.5], [19.5, -17], [27, -11.5], [21, -9.5],
+    [29, -19], [17.5, -11.5], [24, -21], [30, -14.5], [18, -20.5]
+  ];
+  huerto.forEach(([x, z], i) => {
+    const arbol = crearArbolFruta({ x, z, y: altura(x, z), semilla: i + 130 });
+    agregar(ctx, arbol);
+  });
+
+  const palmeras = [
+    [-20, -6], [-14, -4], [10, -5], [18, -4], [26, -6], [-28, -5], [0, -6.5], [34, -4],
+    [-10, 5], [6, 5.5], [22, 5], [-24, 4.5], [30, 5.5], [-34, -7], [-16, 8], [14, 8]
+  ];
+  palmeras.forEach(([x, z], i) => {
+    const p = crearPalmera({ x, z, alto: 5 + (i % 3), semilla: i + 140 });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  });
+  const rocas = [
+    [-30, -20, 2.2], [30, -24, 2.6], [-36, 12, 2.8], [36, 14, 3.0], [18, -32, 1.8], [-20, -34, 2.0],
+    [40, -8, 2.4], [-40, 2, 2.2], [8, 18, 2.4], [-12, 20, 2.0], [-32, 26, 2.6], [32, 28, 2.4]
+  ];
+  rocas.forEach(([x, z, escala], i) => {
+    const r = crearRoca({ x, z, escala, semilla: i + 150, y: altura(x, z) });
+    agregar(ctx, r);
+  });
+
+  // Un manantial que brota de la roca, al oeste del campamento.
+  const aguaFuente = new THREE.Mesh(
+    new THREE.CircleGeometry(2.2, 20),
+    new THREE.MeshStandardMaterial({ color: 0x7fd0e0, roughness: 0.14, metalness: 0.3, transparent: true, opacity: 0.85 })
+  );
+  aguaFuente.rotation.x = -Math.PI / 2;
+  aguaFuente.position.set(-18, altura(-18, -18) + 0.08, -18);
+  ctx.grupo.add(aguaFuente);
+  ctx.animados.push(aguaFuente.userData.actualizar || (() => {}));
+  const fuenteRoca = crearRoca({ x: -19.6, z: -18, escala: 1.5, alto: 1.1, semilla: 33, y: altura(-19.6, -18) });
+  agregar(ctx, fuenteRoca);
+
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
+// El desierto del sur (capitulo 7). Dunas anchas y un camino marcado
+// desde el campamento de Ismael hasta el punto donde la Liahona aparece.
+function construirDesiertoSur(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(
+    crearTerreno({ ancho: 250, fondo: 330, altura, color: colorDesiertoSur, segmentos: 118 })
+  );
+  const mar = crearAgua({ ancho: 270, fondo: 370, x: -148, z: 0, y: -0.64, color: 0x1f6f8f, segmentos: 32 });
+  ctx.grupo.add(mar);
+  ctx.animados.push(mar.userData.actualizar);
+
+  // Dunas rocosas a los lados del camino.
+  for (let i = 0; i < 46; i++) {
+    const x = -24 + hash(i, 1, 17) * 52;
+    const z = -100 + hash(i, 2, 17) * 200;
+    if (Math.abs(x) < 10) continue;
+    if (i % 4 === 0) {
+      const p = crearPalmera({ x, z, alto: 4.4 + hash(i, 3, 17) * 2, semilla: i + 160 });
+      p.position.y = altura(x, z);
+      agregar(ctx, p);
+    } else {
+      const r = crearRoca({ x, z, escala: 0.6 + hash(i, 4, 17) * 2.2, semilla: i + 160, y: altura(x, z) });
+      agregar(ctx, r);
+    }
+  }
+
+  // Las colinas del sur, al fondo del viaje.
+  for (let i = 0; i < 11; i++) {
+    const x = -34 + i * 7 + hash(i, 5, 19) * 4;
+    const z = 100 + hash(i, 6, 19) * 16;
+    const r = crearRoca({ x, z, escala: 5.5 + hash(i, 7, 19) * 4, alto: 1.15, semilla: i + 180, y: altura(x, z) - 1 });
+    ctx.grupo.add(r);
+  }
+
+  // Tienda del campamento de Ismael.
+  const tienda = crearTienda({ x: 0, z: -74, ancho: 8, fondo: 6, alto: 3.2, rot: 0.2, color: 0x3f3128 });
+  tienda.position.y = altura(0, -74);
+  agregar(ctx, tienda);
+
+  // Un segundo campamento, mas pequeno, donde se detienen las familias.
+  const tienda2 = crearTienda({ x: 9, z: -80, ancho: 7, fondo: 5, alto: 2.9, rot: -0.35, color: 0x453629 });
+  tienda2.position.y = altura(9, -80);
+  agregar(ctx, tienda2);
+  const tienda3 = crearTienda({ x: -8, z: -80, ancho: 7, fondo: 5, alto: 2.9, rot: 0.4, color: 0x40322a });
+  tienda3.position.y = altura(-8, -80);
+  agregar(ctx, tienda3);
+
+  // La Liahona la crea el motor cuando el paso del guion la invoca.
+
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
+// El valle de la vision (capitulo 8). El arbol de la vida se alza en la
+// loma central; al oeste, el vapor de tinieblas con la barra de hierro.
+function construirVision(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(
+    crearTerreno({ ancho: 210, fondo: 210, altura, color: colorVision, segmentos: 120 })
+  );
+  const rio = crearAgua({ ancho: 120, fondo: 24, x: 0, z: 0, y: -0.6, color: 0x2f86a8, segmentos: 46 });
+  ctx.grupo.add(rio);
+  ctx.animados.push(rio.userData.actualizar);
+
+  // El arbol de la vida, en el centro de la loma.
+  const arbol = crearArbolVida({ x: 0, z: -13, y: altura(0, -13) });
+  ctx.grupo.add(arbol);
+  ctx.animados.push(arbol.userData.actualizar);
+  ctx.obstaculos.push(...arbol.userData.obstaculos);
+  ctx.especiales.arbol = arbol;
+
+  // La barra de hierro, a lo largo de la orilla del oeste.
+  const barra = new THREE.Mesh(
+    new THREE.BoxGeometry(50, 0.24, 0.36),
+    new THREE.MeshStandardMaterial({ color: 0x6e6e78, roughness: 0.4, metalness: 0.78 })
+  );
+  barra.position.set(-5, altura(-5, -7) + 0.42, -7);
+  barra.rotation.y = 0.1;
+  barra.castShadow = true;
+  ctx.grupo.add(barra);
+
+  // El vapor de tinieblas, al oeste: una masa de niebla oscura que se mueve.
+  const vapor = new THREE.Group();
+  const matVapor = new THREE.MeshBasicMaterial({
+    color: 0x1b1620,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false
+  });
+  const bolas = [];
+  for (let i = 0; i < 22; i++) {
+    const r = 1.6 + hash(i, 3, 23) * 2.6;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), matVapor);
+    b.position.set(
+      -14 + (hash(i, 4, 23) - 0.5) * 9,
+      0.6 + hash(i, 5, 23) * 2.6,
+      -2 + (hash(i, 6, 23) - 0.5) * 11
+    );
+    vapor.add(b);
+    bolas.push(b);
+  }
+  vapor.position.y = altura(-14, -2);
+  ctx.grupo.add(vapor);
+  ctx.animados.push((t) => {
+    for (let i = 0; i < bolas.length; i++) {
+      bolas[i].position.y = 0.6 + hash(i, 5, 23) * 2.6 + Math.sin(t * 0.5 + i) * 0.5;
+      bolas[i].position.x = -14 + (hash(i, 4, 23) - 0.5) * 9 + Math.sin(t * 0.32 + i * 1.7) * 0.8;
+    }
+  });
+
+  // Tienda del campamento familiar, al norte.
+  const tienda = crearTienda({ x: 12, z: -28, ancho: 9, fondo: 6, alto: 3.4, rot: 0.15, color: 0x3a2e25 });
+  tienda.position.y = altura(12, -28);
+  agregar(ctx, tienda);
+
+  const palmeras = [
+    [-18, -10], [-13, -3], [15, -4], [23, -8], [28, -14], [-26, -16], [4, -8], [34, -6],
+    [-8, 6], [12, 5], [24, 4], [-20, 5], [30, 6], [-30, -6], [18, 10], [-16, 12]
+  ];
+  palmeras.forEach(([x, z], i) => {
+    const p = crearPalmera({ x, z, alto: 5 + (i % 3), semilla: i + 190 });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  });
+  const rocas = [
+    [-32, -22, 2.4], [32, -24, 2.8], [-38, 14, 3.0], [38, 16, 3.2], [16, -34, 1.8], [-18, -36, 2.0],
+    [42, -8, 2.4], [-42, 2, 2.2], [8, 20, 2.4], [-12, 22, 2.0], [44, 24, 3.0], [-44, -8, 2.6]
+  ];
+  rocas.forEach(([x, z, escala], i) => {
+    const r = crearRoca({ x, z, escala, semilla: i + 170, y: altura(x, z) });
+    agregar(ctx, r);
+  });
+
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
 export function construirEscena(clave, opciones = {}) {
   const datos = ESCENAS[clave];
   if (!datos) throw new Error("Escena desconocida: " + clave);
@@ -403,6 +710,9 @@ export function construirEscena(clave, opciones = {}) {
   else if (datos.base === "valle") construirValle(ctx, datos);
   else if (datos.base === "liahona") construirLiahona(ctx, datos);
   else if (datos.base === "arbol") construirArbol(ctx, datos);
+  else if (datos.base === "campamento") construirCampamento(ctx, datos);
+  else if (datos.base === "desiertoSur") construirDesiertoSur(ctx, datos);
+  else if (datos.base === "vision") construirVision(ctx, datos);
   return {
     clave,
     datos,

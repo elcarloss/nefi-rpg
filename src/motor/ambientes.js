@@ -36,7 +36,7 @@ function midiAHz(midi) {
 }
 
 // Ruido blanco reproducible.
-function ruidoBlanco(ctx, segundos, semilla = 1) {
+export function ruidoBlanco(ctx, segundos, semilla = 1) {
   const largo = Math.floor(ctx.sampleRate * segundos);
   const buffer = ctx.createBuffer(1, largo, ctx.sampleRate);
   const datos = buffer.getChannelData(0);
@@ -124,6 +124,75 @@ const TEMAS = {
       [0, 4, 0.11], [null, 2, 0]
     ],
     percusion: { desde: 0, cada: 16, tipo: "suave" }
+  },
+
+  // El campamento del valle: tema de raiz y de voz, con una apertura luminosa.
+  // Se usa en el capitulo 5 (regreso al valle) y en el capitulo 6 (los anales).
+  campamento: {
+    escala: "frigia",
+    base: 3,
+    tempo: 84,
+    notas: [
+      [0, 4, 0.12], [2, 2, 0.09], [4, 2, 0.11],
+      [3, 2, 0.1], [2, 2, 0.09], [0, 4, 0.12], [null, 2, 0],
+      [5, 2, 0.11], [4, 2, 0.1], [3, 2, 0.11], [1, 4, 0.12], [null, 2, 0],
+      [4, 2, 0.1], [5, 2, 0.11], [7, 4, 0.13], [5, 2, 0.1], [3, 2, 0.11], [2, 4, 0.12], [0, 4, 0.12], [null, 2, 0]
+    ],
+    percusion: { desde: 0, cada: 12, tipo: "suave" }
+  },
+  // El capitulo 6: los anales. Tema de lectura, pausado y elevado.
+  anales: {
+    escala: "frigia",
+    base: 5,
+    tempo: 76,
+    notas: [
+      [0, 6, 0.1], [null, 2, 0], [2, 4, 0.09], [1, 4, 0.1],
+      [3, 4, 0.11], [null, 2, 0], [2, 4, 0.09], [0, 6, 0.11], [null, 2, 0],
+      [4, 4, 0.1], [3, 4, 0.1], [2, 6, 0.11], [null, 2, 0],
+      [1, 4, 0.09], [3, 4, 0.1], [4, 4, 0.11], [5, 4, 0.12], [4, 4, 0.1], [0, 6, 0.11], [null, 2, 0]
+    ],
+    percusion: { desde: 4, cada: 16, tipo: "suave" }
+  },
+  // El desierto del sur (capitulo 7): tension creciente, con notas hirientes.
+  // El viaje de la Liahona no tiene motor: la musica arrastra con acordeones.
+  liahona: {
+    escala: "frigia",
+    base: 1,
+    tempo: 104,
+    notas: [
+      [0, 2, 0.11], [1, 2, 0.1], [0, 2, 0.11], [3, 2, 0.12],
+      [2, 2, 0.1], [1, 4, 0.11], [null, 2, 0],
+      [0, 2, 0.11], [2, 2, 0.11], [1, 2, 0.1], [0, 2, 0.11], [4, 4, 0.13],
+      [3, 2, 0.11], [1, 2, 0.1], [0, 4, 0.12], [null, 2, 0],
+      [5, 2, 0.12], [4, 2, 0.11], [3, 2, 0.11], [2, 2, 0.1], [1, 2, 0.1], [0, 4, 0.13], [null, 2, 0]
+    ],
+    percusion: { desde: 0, cada: 8, tipo: "grave" }
+  },
+  // El capitulo 7: la vision del arbol y el fruto. Luminosa y esperanzada.
+  fruto: {
+    escala: "frigia",
+    base: 5,
+    tempo: 84,
+    notas: [
+      [0, 4, 0.12], [2, 2, 0.09], [4, 2, 0.1], [5, 4, 0.12], [null, 2, 0],
+      [4, 2, 0.1], [5, 2, 0.11], [7, 4, 0.13], [null, 2, 0],
+      [5, 2, 0.11], [4, 2, 0.1], [3, 2, 0.1], [2, 4, 0.12], [0, 4, 0.12], [null, 2, 0],
+      [7, 4, 0.13], [5, 2, 0.1], [4, 2, 0.1], [3, 2, 0.1], [2, 4, 0.12], [0, 4, 0.12], [null, 2, 0]
+    ],
+    percusion: { desde: 0, cada: 12, tipo: "suave" }
+  },
+  // La vision del capitulo 8: el desierto obscuro. Grave y anonima.
+  tinieblas: {
+    escala: "frigia",
+    base: 0,
+    tempo: 68,
+    notas: [
+      [0, 6, 0.11], [null, 2, 0], [0, 4, 0.09], [null, 2, 0],
+      [1, 6, 0.1], [null, 2, 0], [0, 4, 0.09], [null, 4, 0],
+      [3, 6, 0.11], [2, 4, 0.09], [null, 2, 0],
+      [0, 6, 0.1], [null, 4, 0], [1, 4, 0.09], [0, 6, 0.11], [null, 2, 0]
+    ],
+    percusion: { desde: 0, cada: 24, tipo: "grave" }
   }
 };
 
@@ -141,7 +210,10 @@ const TIPOS_PAIS = {
   desierto: "desierto",
   liahona: "desierto",
   valle: "valle",
-  arbol: "valle"
+  arbol: "valle",
+  campamento: "valle",
+  desiertoSur: "desierto",
+  vision: "valle"
 };
 
 // Mapa de capitulo -> ambiente. Se elige por la escena del capitulo.
@@ -156,15 +228,17 @@ export function ambienteDeCapitulo(capitulo) {
     case 4:
       return { tema: "tension", paisaje: "ciudad", animales: "ninguno", hora: "noche" };
     case 5:
-      return { tema: "valle", paisaje: "valle", animales: "grillos", hora: "ocaso" };
+      // El regreso al valle: tema del campamento, con los grillos del ocaso.
+      return { tema: "campamento", paisaje: "valle", animales: "grillos", hora: "ocaso" };
     case 6:
-      return { tema: "valle", paisaje: "valle", animales: "grillos", hora: "dia" };
-    case 9:
-      return { tema: "arbol", paisaje: "valle", animales: "grillos", hora: "dia" };
+      // Los anales: tema pausado de lectura, en el valle a plena luz.
+      return { tema: "anales", paisaje: "valle", animales: "grillos", hora: "dia" };
     case 7:
-      return { tema: "desierto", paisaje: "desierto", animales: "vibora", hora: "amanecer" };
+      // El viaje a casa de Ismael: el desierto del sur, tenso y con viboras.
+      return { tema: "liahona", paisaje: "desierto", animales: "vibora", hora: "amanecer" };
     case 8:
-      return { tema: "arbol", paisaje: "valle", animales: "grillos", hora: "dia" };
+      // El árbol de la vida: primero la tiniebla de la visión, luego la luz del fruto.
+      return { tema: "tinieblas", paisaje: "valle", animales: "ninguno", hora: "dia" };
     default:
       return { tema: "valle", paisaje: "valle", animales: "grillos", hora: "dia" };
   }

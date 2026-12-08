@@ -237,9 +237,9 @@ if (pasoLiahona) {
 }
 const cap8 = CAPITULOS.find((c) => c.id === 8);
 comprobar(!!cap8, "Debe existir el capítulo 8");
-comprobar(cap8 && cap8.escena === "arbol", "El capítulo 8 debe transcurrir en el valle del árbol");
+comprobar(cap8 && (cap8.escena === "arbol" || cap8.escena === "vision"), "El capítulo 8 debe transcurrir en el valle del árbol");
 if (cap8) {
-  const mundoArbol = construirEscena("arbol", {});
+  const mundoArbol = construirEscena(cap8.escena, {});
   comprobar(!!mundoArbol.especiales.arbol, "arbol: la escena debe contener el árbol de la vida");
   const mapaArbol = alcanzables(mundoArbol, ESCENAS.arbol.inicio);
   comprobar(!mapaArbol.error, "arbol: " + mapaArbol.error);
@@ -264,6 +264,146 @@ for (const cap of CAPITULOS) {
   }
   if (citas === 0) comprobar(false, "Ningun dialogo cita versiculos");
 }
+
+// ---------- 5. Los mundos nuevos de los capitulos 5 a 8 ----------
+seccion("5. Los mundos nuevos de los capitulos 5 a 8");
+const { ambienteDeCapitulo, TEMAS_DISPONIBLES } = await import("../src/motor/ambientes.js");
+
+// Los capitulos 5 a 8 deben usar las escenas nuevas, no las reusing de antes.
+const escenasPorCapitulo = {};
+for (const cap of CAPITULOS) escenasPorCapitulo[cap.id] = cap.escena;
+comprobar(escenasPorCapitulo[5] === "campamento", "El capitulo 5 debe transcurrir en el campamento");
+comprobar(escenasPorCapitulo[6] === "campamento", "El capitulo 6 debe transcurrir en el campamento");
+comprobar(escenasPorCapitulo[7] === "desiertoSur", "El capitulo 7 debe transcurrir en el desert del sur");
+comprobar(escenasPorCapitulo[8] === "vision", "El capitulo 8 debe transcurrir en el valle de la vision");
+
+// Cada escena nueva debe existir en el mapa y tener sus zonas y personajes.
+for (const clave of ["campamento", "desiertoSur", "vision"]) {
+  comprobar(!!ESCENAS[clave], "La escena " + clave + " debe existir en el mapa");
+  comprobar(Object.keys(ESCENAS[clave].zonas || {}).length >= 4, clave + ": debe tener al menos cuatro zonas");
+  comprobar(Object.keys(ESCENAS[clave].npcs || {}).length >= 6, clave + ": debe tener al menos seis personajes");
+}
+
+// El huerto del campamento: los arboles de fruta no bloquean a los personajes.
+const mundoCampamento = construirEscena("campamento", {});
+comprobar(mundoCampamento.obstaculos.length > 30, "campamento: la escena tiene muy pocos obstaculos");
+const mapaCampamento = alcanzables(mundoCampamento, ESCENAS.campamento.inicio);
+comprobar(!mapaCampamento.error, "campamento: " + mapaCampamento.error);
+if (!mapaCampamento.error) {
+  for (const [id, z] of Object.entries(ESCENAS.campamento.zonas)) {
+    comprobar(mapaCampamento.cerca(z.x, z.z, z.r), "campamento: la zona " + id + " no es alcanzable");
+  }
+}
+
+// El valle de la vision debe tener el arbol de la vida y el vapor de tinieblas.
+const mundoVision = construirEscena("vision", {});
+comprobar(!!mundoVision.especiales.arbol, "vision: la escena debe contener el arbol de la vida");
+comprobar(mundoVision.animados.length >= 2, "vision: la escena debe tener elementos animados");
+
+// La Liahona del capitulo 7 debe recorrer el desert del sur.
+const cap7Desierto = CAPITULOS.find((c) => c.id === 7);
+comprobar(cap7Desierto.escena === "desiertoSur", "El capitulo 7 debe usar el desert del sur");
+const pasoLiahonaDesierto = cap7Desierto.pasos.find((p) => p.liahona);
+comprobar(!!pasoLiahonaDesierto, "El capitulo 7 debe tener un paso con la ruta de la Liahona");
+if (pasoLiahonaDesierto) {
+  const mundoDesiertoSur = construirEscena("desiertoSur", {});
+  const mapaDesiertoSur = alcanzables(mundoDesiertoSur, ESCENAS.desiertoSur.inicio);
+  comprobar(!mapaDesiertoSur.error, "desiertoSur: " + mapaDesiertoSur.error);
+  if (!mapaDesiertoSur.error) {
+    for (const [x, z] of pasoLiahonaDesierto.liahona) {
+      comprobar(mapaDesiertoSur.cerca(x, z, 2), "desiertoSur: la ruta de la Liahona pasa por un punto no alcanzable");
+    }
+  }
+}
+
+// La musica: cada capitulo de la segunda mitad debe tener su propio tema.
+const temasPorCapitulo = {};
+for (const cap of CAPITULOS) {
+  const amb = ambienteDeCapitulo(cap.id);
+  temasPorCapitulo[cap.id] = amb.tema;
+  comprobar(TEMAS_DISPONIBLES.includes(amb.tema), "El capitulo " + cap.id + " usa un tema inexistente: " + amb.tema);
+  comprobar(!!amb.paisaje, "El capitulo " + cap.id + " necesita un paisaje");
+}
+comprobar(temasPorCapitulo[5] === "campamento", "El capitulo 5 debe usar el tema del campamento");
+comprobar(temasPorCapitulo[6] === "anales", "El capitulo 6 debe usar el tema de los anales");
+comprobar(temasPorCapitulo[7] === "liahona", "El capitulo 7 debe usar el tema de la Liahona");
+comprobar(temasPorCapitulo[8] === "tinieblas", "El capitulo 8 debe usar el tema de las tinieblas");
+// Los cuatro capitulos nuevos no deben compartir tema entre si.
+const temasNuevos = [5, 6, 7, 8].map((id) => temasPorCapitulo[id]);
+comprobar(new Set(temasNuevos).size === 4, "Los capitulos 5 a 8 deben tener cuatro temas distintos");
+console.log("   temas por capitulo: " + Object.entries(temasPorCapitulo).map(([k, v]) => k + "=" + v).join(", "));
+
+// Los efectos de sonido citados en el guion deben existir en el motor de audio.
+const efectosUsados = new Set();
+for (const d of Object.values(DIALOGOS)) {
+  const visitar = (lista) => {
+    for (const l of lista) {
+      if (l.eleccion) { for (const op of l.eleccion) visitar(op.sigue || []); continue; }
+      if (l.sonido) efectosUsados.add(l.sonido);
+    }
+  };
+  visitar(d.lineas);
+}
+const { crearAudio } = await import("../src/motor/audio.js");
+const motorAudio = crearAudio();
+for (const efecto of efectosUsados) {
+  comprobar(typeof motorAudio[efecto] === "function", "El efecto de sonido '" + efecto + "' no existe en el motor de audio");
+}
+console.log("   efectos de sonido en el guion: " + [...efectosUsados].sort().join(", "));
+
+// Los capitulos 5 a 8 deben tener al menos cinco pasos cada uno.
+for (const id of [5, 6, 7, 8]) {
+  const cap = CAPITULOS.find((c) => c.id === id);
+  comprobar(cap.pasos.length >= 5, "El capitulo " + id + " necesita al menos cinco pasos");
+}
+
+// ---------- 6. Los modelos 3D de los personajes ----------
+seccion("6. Los modelos 3D de los personajes");
+const { FICHAS: FICHAS_PERSONAJE } = await import("../src/datos/fichas.js");
+const { archivoDe, tieneModelo } = await import("../src/motor/modelos3d.js");
+
+// Cada personaje con modelo debe tener su archivo .glb en la carpeta modelos/.
+import fs from "node:fs";
+import path from "node:path";
+const carpetaModelos = path.resolve("modelos");
+let conModelo = 0;
+for (const [id, f] of Object.entries(FICHAS_PERSONAJE)) {
+  if (!f.modelo) continue;
+  conModelo++;
+  const archivo = archivoDe(id);
+  comprobar(!!archivo, "La ficha " + id + " declara modelo pero no tiene archivo");
+  const completa = path.join(carpetaModelos, archivo);
+  comprobar(fs.existsSync(completa), "Falta el modelo " + completa);
+  comprobar(tieneModelo(id), "El personaje " + id + " deberia tener modelo");
+  // El archivo debe ser un GLB valido.
+  const cab = fs.readFileSync(completa);
+  comprobar(cab.length > 1000, "El modelo " + archivo + " parece vacio");
+  comprobar(cab.toString("ascii", 0, 4) === "glTF", "El modelo " + archivo + " no es un GLB valido");
+}
+comprobar(conModelo === 6, "Deberian tener modelo 6 personajes, hay " + conModelo);
+console.log("   personajes con modelo 3D: " + conModelo);
+
+// Los personajes sin modelo siguen usando las figuras de primitivas.
+for (const id of Object.keys(FICHAS_PERSONAJE)) {
+  if (!FICHAS_PERSONAJE[id].modelo) {
+    comprobar(!tieneModelo(id), "El personaje " + id + " no deberia tener modelo");
+  }
+}
+
+// Los seis modelos principales del grupo familiar.
+for (const id of ["nefi", "lehi", "saria", "laman", "lemuel", "sam"]) {
+  comprobar(tieneModelo(id), "El personaje " + id + " deberia tener modelo 3D");
+}
+
+// El cargador de glTF debe estar vendorizado (el juego no usa CDN).
+comprobar(fs.existsSync(path.resolve("vendor/addons/loaders/GLTFLoader.js")), "Falta vendor/addons/loaders/GLTFLoader.js");
+comprobar(fs.existsSync(path.resolve("vendor/addons/utils/BufferGeometryUtils.js")), "Falta vendor/addons/utils/BufferGeometryUtils.js");
+comprobar(fs.existsSync(path.resolve("vendor/addons/utils/SkeletonUtils.js")), "Falta vendor/addons/utils/SkeletonUtils.js");
+
+// El cargador no debe depender de la red.
+const gltf = fs.readFileSync(path.resolve("vendor/addons/loaders/GLTFLoader.js"), "utf8");
+comprobar(!/from ['"]three['"]/.test(gltf), "El cargador deberia importar three desde vendor/, no desde el paquete");
+comprobar(gltf.includes("../../three.module.js"), "El cargador deberia apuntar al three.js local");
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

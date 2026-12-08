@@ -261,9 +261,9 @@ export const CAPITULOS = [
     id: 5,
     titulo: "El regreso al valle",
     cita: "1 Nefi 5",
-    escena: "valle",
+    escena: "campamento",
     ambiente: "ocaso",
-    inicio: { x: 0, z: -42, yaw: 0 },
+    inicio: { x: 0, z: -44, yaw: 0 },
     intro:
       "Nefi y sus hermanos vuelven al desierto con las planchas de bronce y con Zoram, el siervo de Labán. Su padre y su madre los esperan en el valle.",
     pasos: [
@@ -271,12 +271,18 @@ export const CAPITULOS = [
         id: "llegada",
         objetivo: "Vuelve a la tienda de tu padre con tus hermanos y con Zoram.",
         guia: { zona: "tienda" },
+        mover: {
+          sam: { x: -1.5, z: -44, yaw: 0 },
+          zoram: { x: 1.5, z: -45, yaw: 0 },
+          lemuel: { x: -2.5, z: -46, yaw: 0 },
+          laman: { x: 2.5, z: -47, yaw: 0 }
+        },
         seguir: ["sam", "zoram", "lemuel", "laman"],
         eventos: [{ tipo: "zona", id: "tienda", dialogo: "c5_llegada" }]
       },
       {
         id: "saria",
-        objetivo: "Habla con tu madre.",
+        objetivo: "Habla con tu madre: te ha dado la libertad de volver desde el mar.",
         guia: { npc: "saria" },
         eventos: [{ tipo: "hablar", id: "saria", dialogo: "c5_saria" }]
       },
@@ -287,10 +293,18 @@ export const CAPITULOS = [
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c5_consuelo" }]
       },
       {
+        ambiente: "tarde",
         id: "planchas",
         objetivo: "Reúnete junto al altar: tu padre leerá las planchas de bronce.",
         guia: { zona: "altar" },
         eventos: [{ tipo: "zona", id: "altar", dialogo: "c5_planchas" }]
+      },
+      {
+        ambiente: "ocaso",
+        id: "huerto",
+        objetivo: "Tu padre ha preparado un huerto con semillas de toda especie. Acércate a verlo.",
+        guia: { zona: "arboles" },
+        eventos: [{ tipo: "zona", id: "arboles", dialogo: "c5_huerto" }]
       },
       {
         id: "cierre",
@@ -304,9 +318,9 @@ export const CAPITULOS = [
     id: 6,
     titulo: "Los anales y la promesa",
     cita: "1 Nefi 6",
-    escena: "valle",
+    escena: "campamento",
     ambiente: "dia",
-    inicio: { x: 0, z: -42, yaw: 0 },
+    inicio: { x: 0, z: -44, yaw: 0 },
     intro:
       "Lehi ha terminado de escribir su historia en las planchas de bronce. Antes de cerrar los anales, explica por qué los ha escrito: no para contar su propia gloria, sino para llevar a la gente al Dios de Abraham, de Isaac y de Jacob.",
     pasos: [
@@ -317,16 +331,32 @@ export const CAPITULOS = [
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_proposito" }]
       },
       {
+        ambiente: "amanecer",
         id: "mandato",
         objetivo: "Tu padre te pide que te sientes y escuches sus palabras.",
         guia: { npc: "lehi" },
-        mover: { lehi: { x: 6, z: -16, yaw: 3.14 } },
+        mover: { lehi: { x: 6, z: -14, yaw: 3.14 } },
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_mandato" }]
+      },
+      {
+        id: "genealogia",
+        objetivo: "Tu padre ha hablado de sus antepasados: los planes del Señor no fallan. Pregúntale por la promesa.",
+        guia: { npc: "lehi" },
+        mover: { lehi: { x: 2, z: -8, yaw: 3.0 } },
+        eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_genealogia" }]
+      },
+      {
+        ambiente: "dia",
+        id: "escritura",
+        objetivo: "Tu padre te pide que escribas y que leas en voz alta lo que has puesto.",
+        guia: { zona: "altar" },
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c6_escritura" }]
       },
       {
         id: "silencio",
         objetivo: "Los anales están completos. Habla con tu padre una última vez.",
         guia: { npc: "lehi" },
+        mover: { lehi: { x: 5, z: -12, yaw: 3.14 } },
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_silencio" }]
       }
     ]
@@ -335,9 +365,9 @@ export const CAPITULOS = [
     id: 7,
     titulo: "El viaje a casa de Ismael",
     cita: "1 Nefi 7",
-    escena: "liahona",
+    escena: "desiertoSur",
     ambiente: "amanecer",
-    inicio: { x: 0, z: -84, yaw: 0 },
+    inicio: { x: 0, z: -88, yaw: 0 },
     intro:
       "El Señor le ha hablado a tu padre: no conviene llevar a la familia sola al desierto; sus hijos deben tomar mujeres por esposas para levantar posteridad. Y a ti, Nefi, te manda volver a Jerusalén y llevar allí a Ismael y a su familia.",
     pasos: [
@@ -348,13 +378,21 @@ export const CAPITULOS = [
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c7_mision" }]
       },
       {
-        id: "ismael",
-        objetivo: "Ismael y su familia han llegado al campamento. Háblales.",
+        id: "regreso",
+        objetivo: "Has vuelto a Jerusalén y encontrado a Ismael. Háblale.",
         guia: { npc: "ismael" },
         mover: { ismael: { x: 6, z: -70, yaw: -1.4 }, ismaelHijo: { x: 8, z: -73, yaw: -1.4 }, ismaelEsposa: { x: 9.5, z: -68, yaw: -1.4 } },
         eventos: [{ tipo: "hablar", id: "ismael", dialogo: "c7_ismael" }]
       },
       {
+        id: "partida",
+        objetivo: "Ismael y su familia se han unido a la tuya. Espera junto a la tienda del campamento.",
+        guia: { zona: "tiendaIsmael" },
+        mover: { lehi: { x: -3, z: -68, yaw: 0.6 }, saria: { x: -4.5, z: -71, yaw: 0.6 } },
+        eventos: [{ tipo: "zona", id: "tiendaIsmael", dialogo: "c7_partida" }]
+      },
+      {
+        ambiente: "dia",
         id: "rebelion",
         objetivo: "La Liahona señala el camino. Acércate a ella y oye a Lamán.",
         guia: { zona: "liahona" },
@@ -363,9 +401,10 @@ export const CAPITULOS = [
         eventos: [{ tipo: "zona", id: "liahona", dialogo: "c7_rebelion" }]
       },
       {
+        ambiente: "tarde",
         id: "atado",
         objetivo: "Te han atado con cuerdas. Clama al Señor.",
-        guia: { zona: "manantial" },
+        guia: { zona: "manantial" , sonido: "cadenas" },
         mover: { laman: { x: -4, z: -46, yaw: 1.2 }, lemuel: { x: -6, z: -47, yaw: 1.4 } },
         eventos: [{ tipo: "zona", id: "manantial", dialogo: "c7_atado" }]
       },
@@ -388,7 +427,7 @@ export const CAPITULOS = [
     id: 8,
     titulo: "El árbol de la vida",
     cita: "1 Nefi 8",
-    escena: "arbol",
+    escena: "vision",
     ambiente: "dia",
     inicio: { x: 0, z: -40, yaw: 0 },
     intro:
@@ -407,6 +446,15 @@ export const CAPITULOS = [
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c8_vision" }]
       },
       {
+        ambiente: "noche",
+        id: "desierto",
+        objetivo: "En la visión caminas por un desierto obscuro. Sigue la voz del hombre de manto blanco.",
+        guia: { zona: "vapor" },
+        mover: { lehi: { x: 5, z: -22, yaw: 0.4 } },
+        eventos: [{ tipo: "zona", id: "vapor", dialogo: "c8_desierto" }]
+      },
+      {
+        ambiente: "dia",
         id: "arbol",
         objetivo: "En la visión hay un gran árbol. Acércate a su manantial.",
         guia: { zona: "arbol" },
@@ -442,6 +490,195 @@ export const CAPITULOS = [
 ,];
 
 export const DIALOGOS = {
+  // El huerto de semillas: la familia prepara el futuro en el valle.
+  c5_huerto: {
+    lineas: [
+      { narracion: true, t: "Detrás de las tiendas hay un huerto recién plantado. Tu padre ha abierto surcos en la tierra y sembrado semillas de toda especie: granos, fruits y árboles." },
+      { narracion: true, v: [5, 1], cita: true },
+      { narracion: true, t: "Tu padre se acerca con el Rostro cansado y mira la tierra removida.", ref: "1 Nefi 5:1", gesto: { lehi: "arrodillado" } },
+      { q: "lehi", t: "Hemos recogido toda suerte de semillas de toda especie. Si el Señor nos guarda la vida en el desierto, estas semillas nos darán comida y, con el tiempo, un huerto como el de Jerusalén." },
+      {
+        eleccion: [
+          {
+            t: "Ayudar a tu padre a sembrar.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Te arrodillas junto a él y cavas. Trabaja callado, pero te pone la mano en el hombro antes de seguir." },
+              { q: "lehi", t: "Gracias, hijo mío. El que siembra con otros recoge la misma promesa." }
+            ]
+          },
+          {
+            t: "Preguntarle por qué sembran en el desierto.",
+            ef: { fe: 1 },
+            sigue: [
+              { q: "nefi", t: "Padre, ¿por qué sembramos aquí? Estamos en mitad del desierto." },
+              { q: "lehi", t: "Porque el Señor nos dio una tierra de promisión y me regocijo en estas cosas. Sé que el Señor libra a los que le son fieles, y a sus hijos, y a los hijos de sus hijos." }
+            ]
+          },
+          {
+            t: "Buscar a tu madre y a Sam para que te ayuden.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Vuelves por tu madre y por Sam. Vuelven contigo y se ponen a trabajar sin que tengas que pedírselo dos veces." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Al anochecer, el huerto queda sembrado. Es la primera tierra vuestra en el desierto.", ef: { diario: { ref: "1 Nefi 5:1", texto: "La familia siembra un huerto con semillas de toda especie en el valle de Lemuel." , sonido: "sembrar" } } }
+    ]
+  },
+  // Los antepasados y la promesa: Lehi profetiza sobre sus descendientes.
+  c6_genealogia: {
+    lineas: [
+      { narracion: true, t: "Tu padre se acerca al atril y vuelve la mirada a las planchas de bronce que descansan sobre la madera." },
+      { narracion: true, v: [5, 14], cita: true, enfocar: "lehi" },
+      { narracion: true, t: "Al leer la genealogía, se le llena el rostro de una luz que no habías visto antes." },
+      { q: "lehi", t: "He hallado la genealogía de mis padres. Labán también era descendiente de José." },
+      { narracion: true, v: [5, 17], cita: true, sonido: "campana" },
+      { q: "lehi", t: "El Espíritu me llena. Estas planchas irán a todas las naciones, tribus, lenguas y pueblos que sean de mi simiente." },
+      {
+        eleccion: [
+          {
+            t: "Preguntarle por qué el Señor le ha mostrado esto.",
+            ef: { fe: 1 },
+            sigue: [
+              { q: "nefi", t: "Padre, ¿por qué te ha mostrado el Señor la genealogía?" },
+              { q: "lehi", t: "Para que sepas que la promesa no es de un solo hombre. Viene de muy lejos, y llega hasta muy lejos." }
+            ]
+          },
+          {
+            t: "Recordarle la promesa del Señor a este pueblo.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { q: "nefi", t: "Padre, el Señor nos ha prometido una tierra; y a los que le fueron fieles la ha dado." },
+              { q: "lehi", t: "Y así será con tus hijos, y con los hijos de tus hijos, si guardan los mandamientos." }
+            ]
+          },
+          {
+            t: "Callar y escuchar hasta el final.",
+            ef: { fe: 1, obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Callas. Tu padre sigue leyendo, y el viento mueve las tiendas a tu alrededor." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Guardas en el corazón que la promesa de tu familia no termina en el desierto.", ef: { diario: { ref: "1 Nefi 5:14-19", texto: "Lehi lee la genealogía de sus antepasados en las planchas y profetiza que éstas irán a todas las naciones." } } }
+    ]
+  },
+  // Nefi escribe en las planchas por encargo de su padre.
+  c6_escritura: {
+    lineas: [
+      { narracion: true, t: "Tu padre coloca las planchas de bronce sobre el atril y te hace sitio frente a ellas." },
+      { q: "lehi", t: "Siéntate, hijo mío, y escribe. Y leeré en voz alta lo que tú pongas, para que sepas que lo has escrito bien." },
+      { narracion: true, t: "Mojas la punta del estilo y esperas. Tu padre asiente, mirándote." },
+      {
+        eleccion: [
+          {
+            t: "Escribir la historia tal como la viviste.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Escribes desde el principio: el pilar de fuego, la roca, el libro, la huida. Escribes despacio, para que no se equivoque ninguna palabra." , sonido: "escribir" }
+            ]
+          },
+          {
+            t: "Escribir sobre el amor de Dios hacia tu familia.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Escribes lo que el Señor ha hecho: el pan en el desierto, la Liahona, la mano que te desató las ligaduras. Tu padre te mira y asiente." }
+            ]
+          },
+          {
+            t: "Escribir lo que él te ha pedido: llevar a la gente al Dios de Abraham.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Escribes el propósito que tu padre ha declarado: persuadir a los hombres a que vengan al Dios de Abraham, al Dios de Isaac y al Dios de Jacob." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, v: [6, 4], cita: true },
+      { q: "lehi", t: "Eso es. No escribo lo que agrada al mundo, sino lo que agrada a Dios y a los que no son del mundo." },
+      { narracion: true, t: "Terminas la página. Tu padre la lee en voz alta, despacio, y no cambia ni una palabra." }
+    ]
+  },
+  // La partida del campamento: las dos familias se unen para el viaje.
+  c7_partida: {
+    lineas: [
+      { narracion: true, t: "El campamento se levanta temprano. Las tiendas se desmontan y las cargas se reparten entre las bestias de carga." },
+      { narracion: true, v: [7, 5], cita: true },
+      { narracion: true, t: "Ismael y los suyos se han unido a los tuyos. Doce familias caminan juntas por el desierto." },
+      { q: "ismael", t: "El Señor ha ablandado mi corazón y el de mi casa. Iremos con vosotros hasta la tienda de vuestro padre." },
+      { q: "lehi", t: "Sea así. Y que el Señor vaya delante de nosotros, como ha ido delante de nosotros hasta aquí." },
+      {
+        eleccion: [
+          {
+            t: "Acercarte a las hijas de Ismael y a sus dos hijos.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Los saludas uno por uno. Las dos hijas de Ismael se rien de algo que dice su hermano; los dos hijos llevan las cargas con orgullo." }
+            ]
+          },
+          {
+            t: "Comprobar que las bestias de carga están bien alimentadas.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Repartes el agua y el forraje. Un voyageero te da las gracias." }
+            ]
+          },
+          {
+            t: "Orar por la partida antes de salir.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Pides al Señor que bendiga el camino y proteja a las familias. Tu padre te pone la mano en el hombro." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "El campamento echa a andar. Al sur, la Liahona espera." , sonido: "liahona" },
+      { narracion: true, v: [7, 6], cita: true },
+      { narracion: true, t: "Y he aquí que, mientras vais por el desierto, unos cuantos de entre los tuyos se rebelaron contra ti y contra Sam e Ismael. Alguien ha susurrado que quieren volver a Jerusalén.", ef: { diario: { ref: "1 Nefi 7:5-6", texto: "Ismael y su familia se unen al campamento. En el camino, algunos de los hermanos se rebelan y quieren volver a Jerusalén." } } }
+    ]
+  },
+  // El desierto obscuro de la vision y el hombre de manto blanco.
+  c8_desierto: {
+    lineas: [
+      { narracion: true, t: "Cierras los ojos para escuchar a tu padre, y de pronto te parece estar caminando. El aire cambia: es un aire seco, sin luna y sin camino." },
+      { narracion: true, v: [8, 7], cita: true, fundido: true },
+      { narracion: true, t: "Un hombre vestido con un manto blanco se pone delante de ti y te hace una seña para que lo sigas.", sonido: "voz" },
+      { narracion: true, v: [8, 5, 6], cita: true },
+      { narracion: true, t: "Lo sigues. Caminas muchas horas en la obscuridad y el aire se vuelve pesado, como si algo estuviera delante de ti y no lo vieras.", sonido: "tinieblas" },
+      { narracion: true, v: [8, 8], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Clamar al Señor en la obscuridad.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Imploras al Señor. Y he aquí, después de haber orado, ves un campo grande y espacioso." },
+              { narracion: true, v: [8, 9], cita: true }
+            ]
+          },
+          {
+            t: "Seguir observando la obscuridad, en silencio.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Caminas un rato más. Entonces, delante, el terreno se abre y aparece un campo grande y espacioso.", ref: "1 Nefi 8:9" }
+            ]
+          },
+          {
+            t: "Mirar atrás, para ver si alguien te sigue.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "No hay nadie. Estás solo en la obscuridad. Alargas la mano hacia el hombre del manto blanco y sigues adelante.", ref: "1 Nefi 8:8-9" }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "A lo lejos, algo brilla. No es una luz de ciudad: es un árbol." }
+    ]
+  },
+
   // ---------- Capítulo 1 ----------
   c1_vision: {
     lineas: [
@@ -1155,7 +1392,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "Partís de regreso al desierto con la familia de Ismael.", ef: { diario: { ref: "1 Nefi 7:4-5", texto: "Ismael y su familia aceptan el mandate del Señor y向下con el desierto con Lehi." } } }
+      { narracion: true, t: "Partís de regreso al desierto con la familia de Ismael.", ef: { diario: { ref: "1 Nefi 7:4-5", texto: "Ismael y su familia aceptan el mandato del Señor y parten con el desierto con Lehi." } } }
     ]
   },
   c7_rebelion: {
@@ -1194,7 +1431,7 @@ export const DIALOGOS = {
             ef: { fe: 2 },
             sigue: [
               { narracion: true, v: [7, 18], cita: true },
-              { narracion: true, t: "Las ligaduras de tus manos y de tus pies caen al suelo." }
+              { narracion: true, t: "Las ligaduras de tus manos y de tus pies caen al suelo." , sonido: "desatado" }
             ]
           },
           {
@@ -1207,7 +1444,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "Tus hermanos vuelven a enfurecerse y se lanzan sobre ti.", ef: { diario: { ref: "1 Nefi 7:17-18", texto: "Nefi ora al Señor y las ligaduras de sus manos y pies son sueltas; los束缚 de sus hermanos se rompen." } } }
+      { narracion: true, t: "Tus hermanos vuelven a enfurecerse y se lanzan sobre ti.", ef: { diario: { ref: "1 Nefi 7:17-18", texto: "Nefi ora al Señor y las ligaduras de sus manos y pies son sueltas; los programas de sus hermanos se rompen." } } }
     ]
   },
   c7_perdono: {
@@ -1273,7 +1510,7 @@ export const DIALOGOS = {
   },
   c8_vision: {
     lineas: [
-      { q: "lehi", t: "Vi a un hombre vestido con un manto blanco. Se puso delante de mí y me mandó que lo siguiera.", ref: "1 Nefi 8:5-6" },
+      { q: "lehi", t: "Vi a un hombre vestido con un manto blanco. Se puso delante de mí y me mandó que lo siguiera.", ref: "1 Nefi 8:5-6" , sonido: "amanecer" },
       { narracion: true, v: [8, 7], cita: true },
       { narracion: true, v: [8, 8], cita: true },
       { narracion: true, v: [8, 9], cita: true },
@@ -1329,7 +1566,7 @@ export const DIALOGOS = {
   },
   c8_fruto: {
     lineas: [
-      { narracion: true, t: "El manantial es claro y fresco. En la orilla, como en la visión, alguien ha estado esperando." },
+      { narracion: true, t: "El manantial es claro y fresco. En la orilla, como en la visión, alguien ha estado esperando." , sonido: "agua" },
       { narracion: true, v: [8, 14], cita: true },
       { narracion: true, v: [8, 16], cita: true },
       {
@@ -1352,7 +1589,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "Tu madre y Sam comen del fruto. Tu padre, en la tienda, sonríe sin saberlo.", ef: { diario: { ref: "1 Nefi 8:14-16", texto: "En el manantial de la visión, Saríah, Sam y Nefi comen del fruto del árbol." } } }
+      { narracion: true, t: "Tu madre y Sam comen del fruto. Tu padre, en la tienda, sonríe sin saberlo.", ef: { diario: { ref: "1 Nefi 8:14-16", texto: "En el manantial de la visión, Saríah, Sam y Nefi comen del fruto del árbol." , sonido: "fruto" } } }
     ]
   },
   c8_laman: {

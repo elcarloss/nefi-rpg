@@ -1,7 +1,13 @@
-// Personajes hechos con primitivas: túnica, manto, cabeza y brazos animados.
+// Personajes del juego: figuras de primitivas y modelos 3D (.glb).
+//
+// Las figuras de primitivas estan siempre disponibles, de modo que el juego
+// arranca al instante. Si el personaje tiene un modelo 3D, este se carga en
+// segundo plano y sustituye a la figura cuando llega. Los dos casos comparten
+// la misma interfaz (userData), asi que el resto del motor no cambia.
 import * as THREE from "../../vendor/three.module.js";
 import { crearEtiqueta, crearBrillo } from "./mundo.js";
 import { FICHAS } from "../datos/fichas.js";
+import { cargarModelo, crearPersonajeModelo, animacionPara, tieneModelo } from "./modelos3d.js";
 
 export { FICHAS };
 
@@ -24,12 +30,10 @@ function material(color, brillante, opciones = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...opciones });
 }
 
-export function crearPersonaje(id, opciones = {}) {
-  const f = { ...(FICHAS[id] || FICHAS.vecino), ...opciones };
-  const grupo = new THREE.Group();
+// Construye la figura de primitivas (el respaldo siempre disponible).
+function figuraPrimitiva(f) {
   const cuerpo = new THREE.Group();
   cuerpo.scale.setScalar(f.escala || 1);
-  grupo.add(cuerpo);
 
   const matTunica = material(f.tunica, f.brillante);
   const matManto = material(f.manto, f.brillante);
@@ -121,18 +125,36 @@ export function crearPersonaje(id, opciones = {}) {
     }
   });
 
+  return {
+    cuerpo,
+    cabeza,
+    brazoIzq,
+    brazoDer,
+    materiales: { tunica: matTunica, manto: matManto, piel: matPiel }
+  };
+}
+
+export function crearPersonaje(id, opciones = {}) {
+  const f = { ...(FICHAS[id] || FICHAS.vecino), ...opciones };
+  const grupo = new THREE.Group();
+  const fig = figuraPrimitiva(f);
+  grupo.add(fig.cuerpo);
+
   if (f.brillante) {
     const halo = crearBrillo(0xfff6d8, 5.5, 0.75);
     halo.position.y = 1.1;
-    cuerpo.add(halo);
+    fig.cuerpo.add(halo);
     const luz = new THREE.PointLight(0xfff0c8, 60, 34, 1.6);
     luz.position.y = 1.6;
-    cuerpo.add(luz);
+    fig.cuerpo.add(luz);
   }
 
   let etiqueta = null;
   if (!f.sinEtiqueta) {
     etiqueta = crearEtiqueta(f.nombre);
+    // La etiqueta se coloca un poco por encima de la cabeza. Los modelos 3D
+    // son mas altos que las figuras de primitivas, asi que la altura se
+    // reajusta cuando el modelo carga.
     etiqueta.position.y = 2.05 * (f.escala || 1);
     grupo.add(etiqueta);
   }
@@ -140,12 +162,13 @@ export function crearPersonaje(id, opciones = {}) {
   const u = {
     id,
     ficha: f,
-    materiales: { tunica: matTunica, manto: matManto, piel: matPiel },
-    cuerpo,
-    cabeza,
-    brazoIzq,
-    brazoDer,
+    materiales: fig.materiales,
+    cuerpo: fig.cuerpo,
+    cabeza: fig.cabeza,
+    brazoIzq: fig.brazoIzq,
+    brazoDer: fig.brazoDer,
     etiqueta,
+    modelo3d: false,
     gesto: "quieto",
     pose: { ...POSES.quieto },
     paso: 0,
@@ -156,7 +179,8 @@ export function crearPersonaje(id, opciones = {}) {
   };
   grupo.userData = u;
 
-  grupo.userData.actualizar = (dt, t) => {
+  // Actualizacion de la figura de primitivas.
+  u.actualizarPrimitiva = (dt, t) => {
     const objetivo = POSES[u.gesto] || POSES.quieto;
     const k = Math.min(1, dt * 9);
     for (const clave of Object.keys(objetivo)) {
@@ -166,16 +190,65 @@ export function crearPersonaje(id, opciones = {}) {
     u.fase += dt * (u.velocidad > 5 ? 11.5 : 8) * u.paso;
     const s = Math.sin(u.fase);
     const p = u.pose;
-    cuerpo.position.y = p.cy + Math.abs(s) * 0.05 * u.paso + (u.flota ? 0.25 + Math.sin(t * 2) * 0.08 : 0);
-    cuerpo.position.x = p.dx !== 0 ? Math.sin(t * 38) * p.dx : 0;
-    cuerpo.rotation.x = p.cx + 0.07 * u.paso;
-    cabeza.rotation.x = p.cab;
-    brazoIzq.rotation.x = p.bi + s * 0.55 * u.paso;
-    brazoDer.rotation.x = p.bd - s * 0.55 * u.paso;
+    fig.cuerpo.position.y = p.cy + Math.abs(s) * 0.05 * u.paso + (u.flota ? 0.25 + Math.sin(t * 2) * 0.08 : 0);
+    fig.cuerpo.position.x = p.dx !== 0 ? Math.sin(t * 38) * p.dx : 0;
+    fig.cuerpo.rotation.x = p.cx + 0.07 * u.paso;
+    fig.cabeza.rotation.x = p.cab;
+    fig.brazoIzq.rotation.x = p.bi + s * 0.55 * u.paso;
+    fig.brazoDer.rotation.x = p.bd - s * 0.55 * u.paso;
     if (etiqueta) {
       etiqueta.material.opacity = 1;
     }
   };
+
+  u.actualizar = (dt, t) => {
+    u.actualizarPrimitiva(dt, t);
+  };
+
+  // Si el personaje tiene modelo 3D, se carga en segundo plano y sustituye
+  // a la figura de primitivas cuando este disponible.
+  if (tieneModelo(id) && !f.brillante) {
+    cargarModelo(id).then((gltf) => {
+      if (!gltf) return;
+      const creado = crearPersonajeModelo(id, f, gltf);
+      if (!creado) return;
+      const m = creado.grupo;
+      // Se retira la figura de primitivas y se deja el modelo en su lugar.
+      grupo.remove(fig.cuerpo);
+      grupo.add(m);
+      u.modelo3d = true;
+      u.raiz = m;
+      u.mixer = creado.datos.mixer;
+      u.acciones = creado.datos.acciones;
+      u.animacionActual = creado.datos.animacionActual;
+      // El estado de la animacion vive en el jugador, no en el modelo: por eso
+      // se reenvia el cambio al userData del personaje.
+      u.activar = (nombre) => {
+        const antes = u.animacionActual;
+        creado.datos.activar(nombre);
+        u.animacionActual = creado.datos.animacionActual;
+        if (u.animacionActual !== antes && u.onAnimacion) {
+          u.onAnimacion(u.animacionActual, antes);
+        }
+      };
+      u.puedeAnimar = creado.datos.puedeAnimar;
+      u.animacionActual = creado.datos.animacionActual;
+      // Los materiales del modelo permiten cambiar el aspecto del personaje.
+      u.materiales = creado.datos.materiales;
+      // La etiqueta sube para quedar sobre la cabeza del modelo.
+      if (etiqueta) etiqueta.position.y = 1.95;
+      u.actualizar = (dt, t) => {
+        const anim = animacionPara(u, {
+          gesto: u.gesto,
+          moviendose: u.moviendose,
+          velocidad: u.velocidad
+        });
+        u.activar(anim);
+        u.mixer.update(dt);
+      };
+    });
+  }
+
   return grupo;
 }
 

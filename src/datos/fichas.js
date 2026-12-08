@@ -1,11 +1,11 @@
 // Fichas de los personajes (datos puros, sin three.js).
 export const FICHAS = {
-  nefi: { nombre: "Nefi", tunica: 0x2f6f9e, manto: 0xe8dcc0, piel: 0xd9a577, escala: 1.0, joven: true },
-  lehi: { nombre: "Lehi", tunica: 0x7a4a2a, manto: 0xa89c84, piel: 0xc99868, barba: true, baculo: true, escala: 1.03 },
-  saria: { nombre: "Saríah", tunica: 0x8a4a6a, manto: 0xdccdb4, piel: 0xd9a577, mujer: true, escala: 0.95 },
-  laman: { nombre: "Lamán", tunica: 0x6a2f2a, manto: 0x3a2a24, piel: 0xc99868, barba: true, escala: 1.05 },
-  lemuel: { nombre: "Lemuel", tunica: 0x4a5a34, manto: 0x2f2a22, piel: 0xc99868, barba: true, escala: 1.04 },
-  sam: { nombre: "Sam", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.98 },
+  nefi: { nombre: "Nefi", tunica: 0x2f6f9e, manto: 0xe8dcc0, piel: 0xd9a577, escala: 1.0, joven: true , modelo: "nefi"},
+  lehi: { nombre: "Lehi", tunica: 0x7a4a2a, manto: 0xa89c84, piel: 0xc99868, barba: true, baculo: true, escala: 1.03 , modelo: "lehi"},
+  saria: { nombre: "Saríah", tunica: 0x8a4a6a, manto: 0xdccdb4, piel: 0xd9a577, mujer: true, escala: 0.95 , modelo: "sariah"},
+  laman: { nombre: "Lamán", tunica: 0x6a2f2a, manto: 0x3a2a24, piel: 0xc99868, barba: true, escala: 1.05 , modelo: "laman"},
+  lemuel: { nombre: "Lemuel", tunica: 0x4a5a34, manto: 0x2f2a22, piel: 0xc99868, barba: true, escala: 1.04 , modelo: "lemuel"},
+  sam: { nombre: "Sam", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.98 , modelo: "sam"},
   zoram: { nombre: "Zoram", tunica: 0x5a5a66, manto: 0x8a8478, piel: 0xc99868, escala: 1.0 },
   laban: { nombre: "Labán", tunica: 0x4a2a5a, manto: 0x8a2f3a, piel: 0xc48f60, barba: true, escala: 1.1, rico: true },
   angel: { nombre: "Ángel", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true },

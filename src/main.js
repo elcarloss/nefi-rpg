@@ -5,6 +5,7 @@ import { crearAudio } from "./motor/audio.js";
 import { cargarGuardado, guardar, borrarGuardado } from "./motor/guardado.js";
 import { crearInterfaz } from "./motor/ui.js";
 import { crearPersonaje, FICHAS } from "./motor/personajes.js";
+import { precargarModelos } from "./motor/modelos3d.js";
 import { AMBIENTES, mezclarAmbiente, crearCielo, crearLuces, crearNiebla, crearMarcador, crearOrbe, crearLiahona, crearArbolVida } from "./motor/mundo.js";
 import { construirEscena, liberarEscena } from "./escenas.js";
 import { CAPITULOS, TEXTO_FINAL } from "./datos/guion.js";
@@ -268,6 +269,25 @@ function aplicarPaso() {
     if (G.seguidores.includes(id)) continue;
     const p = (ESCENAS[G.claveEscena].npcs || {})[id];
     if (p && G.npcs[id]) moverNpc(id, { x: p.x, z: p.z, yaw: p.yaw });
+  }
+  // Al iniciar un paso con seguidores, si vienen de otra escena los acercamos al jugador.
+  if (G.seguidores.length) {
+    const px = G.jugador.position.x;
+    const pz = G.jugador.position.z;
+    for (let i = 0; i < G.seguidores.length; i++) {
+      const n = G.npcs[G.seguidores[i]];
+      if (!n) continue;
+      const d = Math.hypot(n.position.x - px, n.position.z - pz);
+      if (d > 18) {
+        const ang = G.jugador.rotation.y + Math.PI + (i - (G.seguidores.length - 1) / 2) * 0.45;
+        const r = 1.8 + i * 0.45;
+        const nx = px + Math.sin(ang) * r;
+        const nz = pz + Math.cos(ang) * r;
+        n.position.set(nx, altura(nx, nz), nz);
+        n.rotation.y = G.jugador.rotation.y;
+        n.userData.ruta = null;
+      }
+    }
   }
 
   G.persecucion = paso.persecucion
@@ -992,6 +1012,12 @@ window.__juegoApi = {
 
 const parametros = new URLSearchParams(window.location.search);
 const capParam = Number(parametros.get("cap"));
+
+// Se empiezan a cargar los modelos 3D de los personajes para que, cuando el
+// jugador entre en un capitulo, ya esten listos y no se vea el cambio desde
+// la figura de primitivas al modelo.
+precargarModelos();
+
 if (capParam >= 1 && capParam <= CAPITULOS.length) {
   iniciarCapitulo(capParam, null);
 } else {

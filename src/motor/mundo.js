@@ -859,6 +859,83 @@ export function crearLiahona({ x = 0, z = 0, y = 0 } = {}) {
 }
 
 // ---------- El árbol de la vida ----------
+
+// Un arbol de fruta: el huerto que la familia planta en el valle.
+// Copas redondeadas,tronco corto y frutos maduros entre las hojas.
+export function crearArbolFruta({ x = 0, z = 0, y = 0, semilla = 1 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+
+  const tonoTronco = 0x6f4f30 + (hash(semilla, 1, 7) * 0x12) | 0;
+  const matTronco = new THREE.MeshStandardMaterial({ color: tonoTronco, roughness: 0.93, flatShading: true });
+  const matHoja = new THREE.MeshStandardMaterial({
+    color: 0x5c8f3f,
+    roughness: 0.82,
+    flatShading: true,
+    side: THREE.DoubleSide
+  });
+  const matFruto = new THREE.MeshStandardMaterial({
+    color: 0xc4552f,
+    roughness: 0.45,
+    emissive: 0x3a1206,
+    emissiveIntensity: 0.3
+  });
+
+  // Tronco corto y con ramas.
+  const altoTronco = 1.5 + hash(semilla, 2, 7) * 0.7;
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.42, altoTronco, 8), matTronco);
+  tronco.position.y = altoTronco / 2;
+  tronco.castShadow = true;
+  tronco.receiveShadow = true;
+  grupo.add(tronco);
+
+  const ramas = 4;
+  for (let i = 0; i < ramas; i++) {
+    const ang = (i / ramas) * Math.PI * 2 + hash(semilla, i, 9) * 0.5;
+    const largo = 1.1 + hash(semilla, i + 3, 11) * 0.7;
+    const rama = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, largo, 6), matTronco);
+    rama.position.set(Math.cos(ang) * largo * 0.3, altoTronco * 0.82, Math.sin(ang) * largo * 0.3);
+    rama.rotation.set(Math.sin(ang) * 0.75, 0, -Math.cos(ang) * 0.75);
+    rama.castShadow = true;
+    grupo.add(rama);
+  }
+
+  // Copa: varias esferas superpuestas forman un follaje redondeado.
+  const copa = new THREE.Group();
+  copa.position.y = altoTronco + 0.5;
+  const capas = 3;
+  for (let nivel = 0; nivel < capas; nivel++) {
+    const partes = 4 + nivel * 2;
+    const radio = 1.5 - nivel * 0.34;
+    for (let i = 0; i < partes; i++) {
+      const ang = (i / partes) * Math.PI * 2 + nivel * 0.8;
+      const r = radio * (0.55 + hash(semilla, nivel * 9 + i, 13) * 0.4);
+      const hoja = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), matHoja);
+      hoja.position.set(Math.cos(ang) * radio * 0.72, nivel * 0.62, Math.sin(ang) * radio * 0.72);
+      hoja.castShadow = true;
+      copa.add(hoja);
+    }
+  }
+  grupo.add(copa);
+
+  // Frutos maduros entre las hojas.
+  const frutos = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const ang = hash(semilla, i, 17) * Math.PI * 2;
+    const rad = 0.9 + hash(semilla, i + 5, 19) * 1.1;
+    const fruto = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), matFruto);
+    fruto.position.set(Math.cos(ang) * rad, altoTronco + 0.25 + hash(semilla, i + 2, 23) * 0.9, Math.sin(ang) * rad);
+    frutos.add(fruto);
+  }
+  grupo.add(frutos);
+
+  grupo.userData.actualizar = (t) => {
+    frutos.rotation.y = t * 0.1 + semilla;
+  };
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.55 }];
+  return grupo;
+}
+
 export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
   const grupo = new THREE.Group();
   grupo.position.set(x, y, z);

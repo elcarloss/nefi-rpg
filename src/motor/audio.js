@@ -1,5 +1,5 @@
 // Sonido del juego: avisos cortos, ambiente continuo y musica por capitulo.
-import { crearAmbientes, ambienteDeCapitulo } from "./ambientes.js";
+import { crearAmbientes, ambienteDeCapitulo, ruidoBlanco } from "./ambientes.js";
 
 export function crearAudio() {
   let ctx = null;
@@ -120,11 +120,6 @@ export function crearAudio() {
       tono(110, 0.9, "sawtooth", 0.05);
       tono(104, 0.9, "sawtooth", 0.04, 0.05);
     },
-    ambiente(noche) {
-      if (viento && ctx) {
-        viento.filtro.frequency.setTargetAtTime(noche ? 260 : 420, ctx.currentTime, 1.5);
-      }
-    },
     // Ajusta el paisaje a la hora y a la escena del paso actual,
     // sin cambiar la musica si el capitulo sigue siendo el mismo.
     ambiente(hora, escena) {
@@ -144,6 +139,125 @@ export function crearAudio() {
       } catch (e) {
         /* sin ambientes */
       }
+    },
+
+    // --- Efectos de sonido de los capitulos 5 a 8 ---
+    // Un arpegio ascendente: la aparicion de la Liahona.
+    liahona() {
+      const base = 440;
+      [0, 4, 7, 12, 16].forEach((semi, i) => {
+        tono(base * Math.pow(2, semi / 12), 0.5, "sine", 0.07, i * 0.11);
+      });
+      tono(base * 0.5, 1.6, "triangle", 0.05, 0.02);
+    },
+    // El agua que corre: el manantial y el río de la visión.
+    agua() {
+      if (!ctx || !activo) return;
+      try {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = ruidoBlanco(ctx, 1.6, 7723);
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "bandpass";
+        filtro.frequency.setValueAtTime(900, ctx.currentTime);
+        filtro.frequency.exponentialRampToValueAtTime(1700, ctx.currentTime + 0.6);
+        filtro.frequency.exponentialRampToValueAtTime(700, ctx.currentTime + 1.5);
+        filtro.Q.value = 1.1;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.18);
+        g.gain.setValueAtTime(0.05, ctx.currentTime + 1.1);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.55);
+        fuente.connect(filtro);
+        filtro.connect(g);
+        g.connect(maestro);
+        fuente.start();
+        fuente.stop(ctx.currentTime + 1.6);
+      } catch (e) {
+        /* sin sonido */
+      }
+    },
+    // El fruto de la vida: una nota dulce y un brillo.
+    fruto() {
+      tono(784, 0.4, "sine", 0.08);
+      tono(1046, 0.6, "sine", 0.06, 0.1);
+      tono(1318, 0.8, "triangle", 0.04, 0.22);
+    },
+    // La escritura sobre las planchas: el roce del estilo.
+    escribir() {
+      for (let i = 0; i < 6; i++) {
+        tono(1200 + i * 90, 0.05, "triangle", 0.035, i * 0.13);
+      }
+    },
+    // El sol que sale sobre las dunas.
+    amanecer() {
+      [392, 494, 587, 784].forEach((f, i) => {
+        tono(f, 1.2, "sine", 0.06, i * 0.22);
+      });
+    },
+    // Las cadenas que te atan y el crujido de la madera.
+    cadenas() {
+      if (!ctx || !activo) return;
+      try {
+        for (let i = 0; i < 7; i++) {
+          const g = ctx.createGain();
+          const ini = ctx.currentTime + i * 0.09;
+          g.gain.setValueAtTime(0.0001, ini);
+          g.gain.exponentialRampToValueAtTime(0.06, ini + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, ini + 0.11);
+          g.connect(maestro);
+          for (let k = 0; k < 3; k++) {
+            const osc = ctx.createOscillator();
+            osc.type = "square";
+            osc.frequency.value = 620 + k * 340 + i * 45;
+            osc.connect(g);
+            osc.start(ini);
+            osc.stop(ini + 0.12);
+          }
+        }
+      } catch (e) {
+        /* sin sonido */
+      }
+    },
+    // La mano del Señor que te desata las ligaduras: un acorde que se abre.
+    desatado() {
+      [261, 329, 392, 523].forEach((f, i) => {
+        tono(f, 1.5, "sine", 0.06, i * 0.08);
+      });
+      tono(1046, 2.0, "sine", 0.04, 0.4);
+    },
+    // El vapor de tinieblas: un zumbido grave que ahoga los armónicos.
+    tinieblas() {
+      tono(72, 1.6, "sawtooth", 0.045);
+      tono(68, 1.6, "sawtooth", 0.035, 0.05);
+      tono(96, 1.2, "triangle", 0.025, 0.2);
+    },
+    // La tierra removida al sembrar.
+    sembrar() {
+      if (!ctx || !activo) return;
+      try {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = ruidoBlanco(ctx, 0.7, 5150);
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.value = 700;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.1);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.65);
+        fuente.connect(filtro);
+        filtro.connect(g);
+        g.connect(maestro);
+        fuente.start();
+        fuente.stop(ctx.currentTime + 0.7);
+      } catch (e) {
+        /* sin sonido */
+      }
+    },
+    // La voz del Señor en la visión.
+    voz() {
+      [330, 330, 392, 392, 440, 330].forEach((f, i) => {
+        tono(f, 0.32, "sine", 0.055, i * 0.2);
+      });
     },
     silenciarAmbientes() {
       if (ambientes) ambientes.silenciar();

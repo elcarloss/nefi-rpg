@@ -37,6 +37,49 @@ export function alturaLiahona(x, z) {
   return dunas + surco + mar;
 }
 
+// El campamento del valle de Lemuel, ampliado para los capitulos 5 y 6.
+// Tiene una explanada llana junto al rio para el altar y las tiendas, y una
+// zona deeacute;rboles de fruta al este (capitulo 8).
+export function alturaCampamento(x, z) {
+  const zRio = 3.2 * Math.sin(x * 0.055);
+  const d = Math.abs(z - zRio);
+  const canal = -1.4 * Math.exp(-(d * d) / (2 * 3.3 * 3.3));
+  const subida = Math.min(1, Math.max(0, (d - 8) / 24));
+  const colinas = subida * (ruidoFbm(x * 0.034, z * 0.034, 91, 3) * 5.8 + Math.max(0, d - 24) * 0.17);
+  // Explanada llana donde se levanta el campamento: centro del valle.
+  const explanada = Math.exp(-((x * x) / (2 * 13 * 13) + ((z + 15) * (z + 15)) / (2 * 11 * 11)));
+  const plano = canal + colinas * (1 - explanada * 0.82);
+  const mar = Math.max(0, -42 - x) * 0.12;
+  return plano + mar;
+}
+
+// El desierto del sur, en el trayecto hacia la tienda de Ismael.
+// Dunas mas suaves y un camino marcado entre las primeras colinas.
+export function alturaDesiertoSur(x, z) {
+  const base = ruidoFbm(x * 0.032, z * 0.032, 101, 3) - 0.45;
+  const camino = Math.exp(-(x * x) / (2 * 5.2 * 5.2));
+  const dunas = base * 3.1 * (0.25 + 0.75 * (1 - camino));
+  const surco = -1.15 * Math.exp(-Math.pow(x - 1.5, 2) / (2 * 4 * 4));
+  const mar = Math.max(0, -17 - x) * 0.16;
+  const sierra = Math.max(0, x - 16) * 0.11;
+  return dunas + surco + mar + sierra;
+}
+
+// El valle de la vision, donde Nefi ve el arbol de la vida y el rio.
+// El arbol se alza en una loma central y el rio lo rodea.
+export function alturaVision(x, z) {
+  const zRio = 3.6 * Math.sin(x * 0.052);
+  const d = Math.abs(z - zRio);
+  const canal = -1.6 * Math.exp(-(d * d) / (2 * 3.5 * 3.5));
+  const subida = Math.min(1, Math.max(0, (d - 7) / 22));
+  const colinas = subida * (ruidoFbm(x * 0.03, z * 0.03, 111, 3) * 6.4 + Math.max(0, d - 24) * 0.18);
+  // Loma donde crece el arbol de la vida.
+  const loma = 2.2 * Math.exp(-((x * x) / (2 * 10 * 10) + ((z + 13) * (z + 13)) / (2 * 10 * 10)));
+  // Sendero estrecho que cruza el vapor de tinieblas, al oeste.
+  const sendero = -0.5 * Math.exp(-Math.pow(x + 13, 2) / (2 * 3.2 * 3.2));
+  return canal + colinas + loma + sendero;
+}
+
 export function alturaArbol(x, z) {
   const zRio = 3.4 * Math.sin(x * 0.055);
   const d = Math.abs(z - zRio);
@@ -202,5 +245,85 @@ export const ESCENAS = {
       zoram: { x: -2, z: -30, yaw: 0.6 }
     },
     oraciones: [{ id: "oracion_arbol", x: -6, z: -20, dialogo: "oracion_2" }]
+  },
+  // El campamento del valle de Lemuel, tras el regreso con las planchas de bronce.
+  // Capitulos 5 y 6.
+  campamento: {
+    nombre: "El valle de Lemuel, el campamento",
+    base: "campamento",
+    altura: alturaCampamento,
+    limites: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 },
+    inicio: { x: 0, z: -44, yaw: 0 },
+    zonas: {
+      tienda: { x: 12, z: -18, r: 5 },
+      altar: { x: 3, z: -10, r: 3.4 },
+      rio: { x: -10, z: -6, r: 3.6 },
+      arboles: { x: 22, z: -14, r: 5 },
+      manantial: { x: -18, z: -18, r: 4 }
+    },
+    npcs: {
+      lehi: { x: 4, z: -12, yaw: 0 },
+      saria: { x: 11, z: -13, yaw: -0.5 },
+      sam: { x: 17, z: -13, yaw: -1.2 },
+      laman: { x: -10, z: -7, yaw: 2.4 },
+      lemuel: { x: -13, z: -9.5, yaw: 2.2 },
+      zoram: { x: -5, z: -16, yaw: 0.6 },
+      ismael: { x: 11, z: -23, yaw: -1.4 },
+      ismaelHijo: { x: 8.5, z: -25.5, yaw: -1.4 },
+      ismaelEsposa: { x: 14, z: -25, yaw: -1.4 }
+    },
+    oraciones: [{ id: "oracion_campamento", x: -7, z: -18, dialogo: "oracion_1" }]
+  },
+  // El desierto del sur, en el trayecto a la tienda de Ismael.
+  // Capitulo 7.
+  desiertoSur: {
+    nombre: "El desierto del sur",
+    base: "desiertoSur",
+    altura: alturaDesiertoSur,
+    limites: { minX: -22, maxX: 28, minZ: -96, maxZ: 96 },
+    inicio: { x: 0, z: -88, yaw: 0 },
+    zonas: {
+      tiendaIsmael: { x: 0, z: -74, r: 5 },
+      liahona: { x: 1.5, z: -60, r: 6 },
+      manantial: { x: 4, z: -20, r: 5 },
+      camino: { x: 0, z: -40, r: 6 },
+      colinas: { x: -14, z: 44, r: 6 }
+    },
+    npcs: {
+      lehi: { x: -4, z: -70, yaw: 0.6 },
+      saria: { x: -5.5, z: -73, yaw: 0.6 },
+      laman: { x: 4.5, z: -70, yaw: -0.6 },
+      lemuel: { x: 5.5, z: -73, yaw: -0.6 },
+      sam: { x: -2, z: -77, yaw: 0.9 },
+      ismael: { x: 12, z: -73, yaw: -1.4 },
+      ismaelHijo: { x: 16.5, z: -70, yaw: -1.4 },
+      ismaelEsposa: { x: 17, z: -76, yaw: -1.4 }
+    },
+    oraciones: [{ id: "oracion_desiertoSur", x: -7, z: -66, dialogo: "oracion_1" }]
+  },
+  // El valle de la vision, con el arbol de la vida y el rio de agua.
+  // Capitulo 8.
+  vision: {
+    nombre: "El valle de la vision",
+    base: "vision",
+    altura: alturaVision,
+    limites: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 },
+    inicio: { x: 0, z: -38, yaw: 0 },
+    zonas: {
+      tienda: { x: 12, z: -26, r: 4.5 },
+      arbol: { x: 0, z: -13, r: 7 },
+      fuente: { x: 8, z: -7, r: 4 },
+      ribera: { x: -11, z: -6, r: 4 },
+      vapor: { x: -14, z: -2, r: 4.5 }
+    },
+    npcs: {
+      lehi: { x: 7, z: -24, yaw: 0.4 },
+      saria: { x: 15, z: -25, yaw: -0.5 },
+      laman: { x: 4, z: -25.5, yaw: 0.4 },
+      lemuel: { x: 16.5, z: -31, yaw: -0.4 },
+      sam: { x: 5, z: -21, yaw: 0.6 },
+      zoram: { x: -3, z: -32, yaw: 0.6 }
+    },
+    oraciones: [{ id: "oracion_vision", x: -7, z: -22, dialogo: "oracion_2" }]
   }
 };
