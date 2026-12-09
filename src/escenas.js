@@ -29,6 +29,10 @@ import {
   crearFardo,
   crearEscalera,
   crearCamello,
+  crearBarco,
+  crearEdificio,
+  crearCielos,
+  crearTormenta,
   ruidoFbm,
   hash
 } from "./motor/mundo.js";
@@ -1348,6 +1352,314 @@ function construirVision(ctx, datos) {
   }
 }
 
+// Color de la tierra de Abundancia (capitulo 17): arena clara en la playa,
+// verde hacia el interior y el monte.
+function colorCosta(x, z, h, c) {
+  const n = ruidoFbm(x * 0.1, z * 0.1, 161, 3);
+  c.copy(ARENA).lerp(MAR_ARENA, Math.min(1, Math.max(0, (2 - x) / 12)));
+  const verde = Math.min(1, Math.max(0, (x - 8) / 16));
+  c.lerp(VERDE, verde * 0.75);
+  if (h < -0.3) c.lerp(MAR_ARENA, Math.min(1, (-0.3 - h) * 1.5));
+  c.multiplyScalar(0.88 + n * 0.24);
+}
+
+// ---------- Capitulos 9 a 18 ----------
+
+// La vision de Nefi (capitulos 11 a 14): el mismo valle del arbol, con la
+// montana donde es arrebatado, el edificio grande y espacioso al otro lado
+// del rio y, al sur, el mar desde donde se ve la tierra de promision.
+function construirVisionNefi(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 210, fondo: 210, altura, color: colorVision, segmentos: 120 }));
+  const rio = crearAgua({ ancho: 120, fondo: 24, x: 0, z: 0, y: -0.6, color: 0x2f86a8, segmentos: 46 });
+  ctx.grupo.add(rio);
+  ctx.animados.push(rio.userData.actualizar);
+
+  // El mar del sur y, al otro lado, la tierra de promision.
+  const mar = crearAgua({ ancho: 280, fondo: 130, x: 0, z: 96, y: -0.62, color: 0x1f6f8f, segmentos: 40 });
+  ctx.grupo.add(mar);
+  ctx.animados.push(mar.userData.actualizar);
+  for (let i = 0; i < 9; i++) {
+    const x = -62 + i * 15 + hash(i, 1, 91) * 6;
+    const z = 118 + hash(i, 2, 91) * 10;
+    ctx.grupo.add(crearRoca({ x, z, escala: 9 + hash(i, 3, 91) * 6, alto: 0.5, semilla: i + 210, y: -1.3, color: 0x5f8a4a }));
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = -52 + hash(i, 4, 91) * 104;
+    const z = 112 + hash(i, 5, 91) * 8;
+    const p = crearPalmera({ x, z, alto: 5 + hash(i, 6, 91) * 3, semilla: i + 220 });
+    p.position.y = -0.3;
+    ctx.grupo.add(p);
+  }
+
+  // El arbol de la vida, en la loma.
+  const arbol = crearArbolVida({ x: 0, z: -13, y: altura(0, -13) });
+  ctx.grupo.add(arbol);
+  ctx.animados.push(arbol.userData.actualizar);
+  ctx.obstaculos.push(...arbol.userData.obstaculos);
+  ctx.especiales.arbol = arbol;
+
+  // La barra de hierro, a lo largo de la orilla del oeste.
+  const barra = new THREE.Mesh(
+    new THREE.BoxGeometry(50, 0.24, 0.36),
+    new THREE.MeshStandardMaterial({ color: 0x6e6e78, roughness: 0.4, metalness: 0.78 })
+  );
+  barra.position.set(-5, altura(-5, -7) + 0.42, -7);
+  barra.rotation.y = 0.1;
+  barra.castShadow = true;
+  ctx.grupo.add(barra);
+
+  // El vapor de tinieblas, al oeste.
+  const vapor = new THREE.Group();
+  const matVapor = new THREE.MeshBasicMaterial({ color: 0x1b1620, transparent: true, opacity: 0.82, depthWrite: false });
+  const bolas = [];
+  for (let i = 0; i < 22; i++) {
+    const r = 1.6 + hash(i, 3, 23) * 2.6;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), matVapor);
+    b.position.set(-14 + (hash(i, 4, 23) - 0.5) * 9, 0.6 + hash(i, 5, 23) * 2.6, -2 + (hash(i, 6, 23) - 0.5) * 11);
+    vapor.add(b);
+    bolas.push(b);
+  }
+  vapor.position.y = altura(-14, -2);
+  ctx.grupo.add(vapor);
+  ctx.animados.push((t) => {
+    for (let i = 0; i < bolas.length; i++) {
+      bolas[i].position.y = 0.6 + hash(i, 5, 23) * 2.6 + Math.sin(t * 0.5 + i) * 0.5;
+      bolas[i].position.x = -14 + (hash(i, 4, 23) - 0.5) * 9 + Math.sin(t * 0.32 + i * 1.7) * 0.8;
+    }
+  });
+
+  // La montana donde Nefi es arrebatado la da el terreno; estas rocas la rematan.
+  for (let i = 0; i < 6; i++) {
+    // A los lados de la cima: el centro queda libre para que Nefi pueda estar en la montana.
+    const lado = i % 2 === 0 ? -1 : 1;
+    const x = lado * (6 + hash(i, 1, 61) * 6);
+    const z = -47 + hash(i, 2, 61) * 4;
+    const r = crearRoca({ x, z, escala: 2 + hash(i, 3, 61) * 2.4, alto: 1.3, semilla: i + 260, y: altura(x, z) - 0.6 });
+    ctx.grupo.add(r);
+  }
+
+  // El edificio grande y espacioso: flota en el aire y empieza oculto.
+  const edificio = crearEdificio({ x: 2, z: 18, y: altura(2, 18), rot: 0.15 });
+  edificio.visible = false;
+  ctx.grupo.add(edificio);
+  ctx.especiales.edificio = edificio;
+
+  // Los cielos que se abren sobre la virgen.
+  const cielos = crearCielos({ x: 12, z: -21, y: altura(12, -21) });
+  cielos.visible = false;
+  ctx.grupo.add(cielos);
+  ctx.especiales.cielos = cielos;
+
+  // La cruz donde es levantado el Cordero.
+  const cruz = new THREE.Group();
+  const matMadera = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.9 });
+  const poste = new THREE.Mesh(new THREE.BoxGeometry(0.34, 5.2, 0.34), matMadera);
+  poste.position.y = 2.6;
+  poste.castShadow = true;
+  const travesano = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 0.32), matMadera);
+  travesano.position.y = 3.9;
+  cruz.add(poste, travesano);
+  cruz.position.set(-16, altura(-16, -15), -15);
+  cruz.visible = false;
+  ctx.grupo.add(cruz);
+  ctx.especiales.cruz = cruz;
+  ctx.obstaculos.push({ tipo: "circulo", x: -16, z: -15, r: 0.5 });
+
+  // El libro que Nefi ve entre los gentiles.
+  const atril = new THREE.Group();
+  const matPiedra = new THREE.MeshStandardMaterial({ color: 0xd6c2a0, roughness: 0.9 });
+  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.66, 1.1, 10), matPiedra);
+  pedestal.position.y = 0.55;
+  pedestal.castShadow = true;
+  const libro = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.18, 0.7),
+    new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.35, metalness: 0.5, emissive: 0x6a4a10, emissiveIntensity: 0.5 })
+  );
+  libro.position.y = 1.2;
+  libro.rotation.x = 0.35;
+  const haloLibro = crearBrillo(0xffe9a8, 3.4, 0.6);
+  haloLibro.position.y = 1.5;
+  atril.add(pedestal, libro, haloLibro);
+  atril.position.set(16, altura(16, 14), 14);
+  ctx.grupo.add(atril);
+  ctx.obstaculos.push({ tipo: "circulo", x: 16, z: 14, r: 0.75 });
+  ctx.animados.push((t) => {
+    libro.rotation.y = Math.sin(t * 0.6) * 0.2;
+  });
+
+  const palmeras = [
+    [-18, -10], [-13, -3], [15, -4], [23, -8], [28, -14], [-26, -16], [4, -8], [34, -6],
+    [-8, 6], [12, 5], [24, 4], [-20, 5], [30, 6], [-30, -6], [18, 10], [-16, 12]
+  ];
+  palmeras.forEach(([x, z], i) => {
+    const p = crearPalmera({ x, z, alto: 5 + (i % 3), semilla: i + 190 });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  });
+  const rocas = [
+    [-32, -22, 2.4], [32, -24, 2.8], [-38, 14, 3.0], [38, 16, 3.2], [16, -34, 1.8], [-18, -36, 2.0],
+    [42, -8, 2.4], [-42, 2, 2.2], [8, 20, 2.4], [-12, 22, 2.0], [44, 24, 3.0], [-44, -8, 2.6]
+  ];
+  rocas.forEach(([x, z, escala], i) => {
+    const r = crearRoca({ x, z, escala, semilla: i + 170, y: altura(x, z) });
+    agregar(ctx, r);
+  });
+
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
+// El desierto de la Liahona (capitulo 16): el desierto del sur con la
+// montana a la que Nefi sube a cazar y el lugar donde entierran a Ismael.
+function construirDesiertoLiahona(ctx, datos) {
+  construirLiahona(ctx, datos);
+  const altura = datos.altura;
+  for (let i = 0; i < 7; i++) {
+    const x = 19 + (hash(i, 1, 45) - 0.5) * 12;
+    const z = 9 + (hash(i, 2, 45) - 0.5) * 12;
+    const r = crearRoca({ x, z, escala: 1.6 + hash(i, 3, 45) * 2.4, alto: 1.1, semilla: i + 240, y: altura(x, z) - 0.3 });
+    agregar(ctx, r);
+  }
+  // Nahom: la tumba de Ismael, con su losa.
+  const sepulcro = crearRoca({ x: -6, z: 43, escala: 1.2, alto: 0.9, semilla: 77, y: altura(-6, 43) });
+  agregar(ctx, sepulcro);
+  const losa = crearRoca({ x: -6, z: 45.4, escala: 0.8, alto: 0.5, semilla: 78, y: altura(-6, 45.4) });
+  agregar(ctx, losa);
+}
+
+// La tierra de Abundancia (capitulo 17): la playa donde se construye el
+// barco, con la mina de mineral, la fragua y el monte donde Nefi ora.
+function construirCosta(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 170, fondo: 210, altura, color: colorCosta, segmentos: 110 }));
+  const mar = crearAgua({ ancho: 240, fondo: 270, x: -128, z: 0, y: -0.55, color: 0x1f6f8f, segmentos: 34 });
+  ctx.grupo.add(mar);
+  ctx.animados.push(mar.userData.actualizar);
+
+  // El barco en construccion, en la orilla.
+  const barco = crearBarco({ x: -4, z: 14, y: altura(-4, 14) - 0.2, rot: 0.12, terminado: false, bloquear: true });
+  agregar(ctx, barco);
+
+  // Las tiendas de las dos familias.
+  const tienda = crearTienda({ x: 14, z: -16, ancho: 8, fondo: 6, alto: 3.2, rot: 0.2, color: 0x3f3128 });
+  tienda.position.y = altura(14, -16);
+  agregar(ctx, tienda);
+  const tienda2 = crearTienda({ x: 22, z: -10, ancho: 7, fondo: 5, alto: 2.9, rot: -0.3, color: 0x453629 });
+  tienda2.position.y = altura(22, -10);
+  agregar(ctx, tienda2);
+
+  // La mina: la roca de donde Nefi saca el mineral, y la fragua con su fuelle.
+  const veta = crearRoca({ x: 21.5, z: 15.5, escala: 2.6, alto: 1.2, semilla: 301, y: altura(21.5, 15.5) });
+  agregar(ctx, veta);
+  const fragua = new THREE.Group();
+  const matPiedra = new THREE.MeshStandardMaterial({ color: 0x8a7a66, roughness: 0.95, flatShading: true });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1, 0.5, 10), matPiedra);
+  base.position.y = 0.25;
+  base.castShadow = true;
+  const fuego = crearBrillo(0xff8a3c, 3, 0.8);
+  fuego.position.y = 0.9;
+  fragua.add(base, fuego);
+  fragua.position.set(19, altura(19, 12.5), 12.5);
+  ctx.grupo.add(fragua);
+  ctx.obstaculos.push({ tipo: "circulo", x: 19, z: 12.5, r: 0.9 });
+  const fuelle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.7, 0.4, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 0.9 })
+  );
+  fuelle.position.set(17.6, altura(17.6, 13) + 0.25, 13);
+  fuelle.castShadow = true;
+  ctx.grupo.add(fuelle);
+
+  const palmeras = [
+    [8, -24], [16, -26], [22, -20], [26, -4], [24, 8], [20, 24], [8, 26], [10, 36], [18, 38], [26, 32],
+    [28, 16], [6, -34], [14, -36], [22, -32], [28, -24], [24, 38]
+  ];
+  palmeras.forEach(([x, z], i) => {
+    const p = crearPalmera({ x, z, alto: 5 + (i % 3), semilla: i + 280 });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  });
+  const rocas = [
+    [-6, -20, 1.8], [2, -30, 1.6], [26, -14, 2.4], [28, 6, 2.0], [4, 36, 1.8], [22, 34, 2.6], [-6, 34, 1.4], [12, 12, 1.2]
+  ];
+  rocas.forEach(([x, z, escala], i) => {
+    const r = crearRoca({ x, z, escala, semilla: i + 290, y: altura(x, z) });
+    agregar(ctx, r);
+  });
+
+  // Los enseres del campamento y las bestias de carga.
+  const fardos = [[16, -12, 1], [18, -14, 0.9], [24, -6, 1], [20, -8, 0.85]];
+  for (const f of fardos) {
+    ctx.grupo.add(crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) }));
+  }
+  const cestos = [[12, -12, 1], [15, -10, 0.9], [21, -13, 0.95]];
+  for (const c of cestos) {
+    ctx.grupo.add(crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] }));
+  }
+  const camellos = [[10, -20], [24, -16], [20, -4]];
+  for (const c of camellos) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
+// La travesia (capitulo 18): el barco terminado en mitad del mar. El jugador
+// camina por la cubierta; la tempestad empieza oculta y el guion la desata.
+function construirMar(ctx, datos) {
+  const mar = crearAgua({ ancho: 420, fondo: 420, x: 0, z: 0, y: -0.6, color: 0x1f5f7f, segmentos: 44 });
+  ctx.grupo.add(mar);
+  ctx.animados.push(mar.userData.actualizar);
+
+  const barco = crearBarco({ x: 0, z: 0, y: 0, rot: 0, terminado: true, alturaCubierta: 1.3 });
+  agregar(ctx, barco);
+
+  // La carga del barco: fardos y barriles sobre la cubierta.
+  const matCarga = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 });
+  const carga = [[-3.4, -3.5], [3.4, -5], [-3.5, 0.2], [3.4, 3.5], [0, -12.6], [0, 12.6]];
+  carga.forEach(([x, z], i) => {
+    const caja = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.9), matCarga);
+    caja.position.set(x, 1.3 + 0.35, z);
+    caja.rotation.y = hash(i, 1, 88) * Math.PI;
+    caja.castShadow = true;
+    ctx.grupo.add(caja);
+    ctx.obstaculos.push({ tipo: "circulo", x, z, r: 0.62 });
+  });
+
+  // La tierra prometida, al fondo, hacia la proa.
+  for (let i = 0; i < 11; i++) {
+    const x = -80 + i * 16 + hash(i, 1, 95) * 6;
+    const z = 100 + hash(i, 2, 95) * 14;
+    ctx.grupo.add(crearRoca({ x, z, escala: 10 + hash(i, 3, 95) * 8, alto: 0.55, semilla: i + 320, y: -1.4, color: 0x5f8a4a }));
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = -52 + hash(i, 4, 95) * 104;
+    const z = 92 + hash(i, 5, 95) * 10;
+    const p = crearPalmera({ x, z, alto: 5 + hash(i, 6, 95) * 3, semilla: i + 330 });
+    p.position.y = -0.4;
+    ctx.grupo.add(p);
+  }
+
+  const tormenta = crearTormenta({ y: 0 });
+  tormenta.visible = false;
+  ctx.grupo.add(tormenta);
+  ctx.animados.push(tormenta.userData.actualizar);
+  ctx.especiales.tormenta = tormenta;
+}
+
 export function construirEscena(clave, opciones = {}) {
   const datos = ESCENAS[clave];
   if (!datos) throw new Error("Escena desconocida: " + clave);
@@ -1360,6 +1672,10 @@ export function construirEscena(clave, opciones = {}) {
   else if (datos.base === "campamento") construirCampamento(ctx, datos);
   else if (datos.base === "desiertoSur") construirDesiertoSur(ctx, datos);
   else if (datos.base === "vision") construirVision(ctx, datos);
+  else if (datos.base === "visionNefi") construirVisionNefi(ctx, datos);
+  else if (datos.base === "desiertoLiahona") construirDesiertoLiahona(ctx, datos);
+  else if (datos.base === "costa") construirCosta(ctx, datos);
+  else if (datos.base === "mar") construirMar(ctx, datos);
   return {
     clave,
     datos,

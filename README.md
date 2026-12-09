@@ -1,14 +1,15 @@
 # El viaje de Nefi
 
-Juego de rol 3D en el navegador basado en **1 Nefi, capítulos 1 a 8** del Libro de Mormón.
+Juego de rol 3D en el navegador basado en **1 Nefi, capítulos 1 a 18** del Libro de Mormón.
 
 Navegas un mundo tridimensional mientras recorres la historia de Nefi: las visiones de Lehi,
 la partida al desierto, las planchas de bronce, la casa de Labán, la persecución, el regreso al
-valle con las planchas, los anales, el viaje a casa de Ismael y el árbol de la vida. Las decisiones
-que tomas no cambian las Escrituras, pero sí lo que aprendes en el camino.
+valle con las planchas, los anales, el viaje a casa de Ismael, el árbol de la vida, la visión de
+Nefi, la Liahona y el arco de madera, el barco y la travesía hasta la tierra prometida. Las
+decisiones que tomas no cambian las Escrituras, pero sí lo que aprendes en el camino.
 
-La partida completa cubre los ocho capítulos. Cada uno tiene su propio mundo, su propia música de
-fondo y sus efectos de sonido.
+La partida completa cubre los dieciocho capítulos. Cada uno tiene su propio mundo, su propia
+música de fondo y sus efectos de sonido.
 
 Todo el texto citado procede de 1 Nefi.
 
@@ -45,14 +46,14 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **1547 comprobaciones, 0 fallos**.
+Estado actual: **4524 comprobaciones, 0 fallos**.
 
-La suite tiene siete secciones:
+La suite tiene once secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
 | 1. Validación del guion | Que cada capítulo, paso y diálogo esté bien formado y que las citas sean de 1 Nefi |
-| 2. Recorrido simulado | Que los ocho capítulos se puedan jugar de principio a fin |
+| 2. Recorrido simulado | Que los dieciocho capítulos se puedan jugar de principio a fin |
 | 3. Geometría | Que los personajes, las zonas y las salidas sean alcanzables a pie |
 | 4. La Liahona y el árbol de la vida | El surco de la Liahona, el árbol, la barra y el río |
 | 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
@@ -60,6 +61,8 @@ La suite tiene siete secciones:
 | 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
 | 8. La decoración de los escenarios | Que cada escena tenga sus props, que la ciudad de noche se quede sin mercado y que ningún personaje quede dentro de un obstáculo |
 | 9. Las elecciones del diálogo | Que el diálogo del Espíritu ofrezca sus dos opciones y que ningún fundido deje la pantalla a oscuras para siempre |
+| 10. Las texturas de detalle de los personajes | Que cada pieza lleve la textura de su rol, que las UVs no crucen la costura y que el cambio de ropas se vea en el modelo |
+| 11. Los capítulos 9 a 18 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -76,6 +79,7 @@ src/
   escenas.js          Construcción y liberación de las escenas 3D
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
+                      texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
 tools/
   servidor.py         Servidor local de desarrollo, sin caché
@@ -93,15 +97,16 @@ vendor/
 Todos los personajes con los que interactúa la familia tienen su propio modelo 3D en
 `modelos/`. Son archivos `.glb` con una jerarquia de articulaciones, y el motor elige la
 animación segun lo que hace el personaje. **Ninguno queda con la figura de primitivas**:
-las 26 fichas de `src/datos/fichas.js` declaran su modelo.
+las 33 fichas de `src/datos/fichas.js` declaran su modelo.
 
 | Modelo | Quién | Animaciones |
 | --- | --- | --- |
-| `nefi`, `lehi`, `sariah`, `laman`, `lemuel`, `sam` | La familia | idle, caminar, correr, saltar, saludar |
+| `nefi`, `lehi`, `sariah`, `laman`, `lemuel`, `sam` | La familia (y María, la virgen de Nazaret) | idle, caminar, correr, saltar, saludar |
 | `zoram` | Zoram, el que libera a Nefi | idle, caminar, correr, saltar, saludar |
 | `laban` | Labán, y Labán dormido | las anteriores, más `dormido` |
-| `angel` | El ángel | las anteriores, más `flotar` y `aparecer` |
-| `nino`, `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad | idle, caminar, correr, saltar, saludar |
+| `angel` | El ángel, y Juan, el apóstol del Cordero | las anteriores, más `flotar` y `aparecer` |
+| `nino` | Los niños: los de la ciudad, Ismael y su hijo, Jacob, José y el Cordero de Dios | idle, caminar, correr, saltar, saludar |
+| `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad, la familia de Ismael, el escriba y los siervos de Labán | idle, caminar, correr, saltar, saludar |
 | `perro` | El perro | idle, caminar, correr, `ladrar` |
 | `vaca` | La vaca | idle, caminar, correr, `pastar` |
 | `cuervo`, `paloma` | Las aves | idle, caminar, `volar`, `picotear` |
@@ -109,6 +114,9 @@ las 26 fichas de `src/datos/fichas.js` declaran su modelo.
 El motor reconoce tres tipos de esqueleto —humanoide, cuadrúpedo y ave— y reproduce la animación
 que corresponde a cada uno. Los animales tienen sus gestos propios (`picotear`, `pastar`,
 `ladrar`), y el ángel flota sobre el suelo mientras está en escena.
+
+Las fichas de la visión llevan `repintar`: el mismo modelo cambia de túnica y de manto, y así
+María va de blanco y azul, el Cordero de blanco y Juan de blanco.
 
 Labán Dormido no es un modelo aparte: es el mismo `laban.glb` reproducido con la animación
 `dormido`, que se activa con el gesto `acostado` del capítulo 4.
@@ -135,15 +143,39 @@ reutilizan el mismo camino de carga y de animación que los personajes:
 | Escenario | NPCs | Animales |
 | --- | --- | --- |
 | `ciudad1` — Jerusalén | 17 | paloma, paloma, cuervo, perro |
-| `ciudad3` — Jerusalén | 9 | nino, perro, cuervo |
-| `ciudad4` — Jerusalén de noche | 7 | nino, paloma |
+| `ciudad3` — Jerusalén | 9 | perro, cuervo |
+| `ciudad4` — Jerusalén de noche | 7 | paloma |
 | `desierto` | 5 | — |
-| `valle` | 10 | nino, aguadora, paloma, cuervo |
+| `valle` | 9 | paloma, cuervo |
 | `liahona` | 8 | — |
 | `arbol` | 6 | — |
 | `campamento` | 9 | — |
-| `desiertoSur` | 14 | nino, panadera, pastor, vaca, perro, paloma |
-| `vision` | 12 | nino, panadera, pastor, vaca, paloma, cuervo |
+| `desiertoSur` | 14 | vaca, perro, paloma |
+| `vision` | 12 | vaca, paloma, cuervo |
+| `visionNefi` | 3 | — |
+| `desiertoLiahona` | 10 | — |
+| `costa` | 10 | — |
+| `travesia` | 12 | — |
+
+### Las texturas de detalle de los personajes
+
+Los `.glb` son marionetas de piezas rígidas sin UVs ni texturas. `src/motor/texturas.js` las
+viste por código: genera en un lienzo texturas de 256×256, repetibles y con su mapa de normales,
+y las reparte según el papel de cada pieza.
+
+| Rol | Qué lleva | Dónde |
+| --- | --- | --- |
+| `tela` | Trama de hilos y pliegues suaves | Túnicas, mantos y bandas |
+| `piel` | Poro muy fino | Caras, manos y pies |
+| `pelo` | Mechones direccionales | Pelo, barba y plumas |
+| `pelaje` | Motas isótropas, sin dirección | Perro, vaca y camellos |
+| `cuero` | Grano irregular | Sandalias, correas y fardos |
+| `madera` | Veta alargada | Báculos y remos |
+| `neutro` | Sin trama | Ojos, dientes y piezas sueltas |
+
+Las UVs se proyectan de forma cilíndrica, duplicando los vértices de la costura para que ningún
+triángulo cruce de un extremo a otro de la textura. Los materiales se clonan una vez por material
+de origen, así que el cambio de ropas de Nefi (`aspecto`) repinta también el modelo 3D.
 
 ### Los mundos del juego
 
@@ -159,12 +191,28 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 | 6 | `campamento` — el valle de Lemuel | El propósito de los anales y la genealogía de los antepasados |
 | 7 | `desiertoSur` — el desierto del sur | La partida con la familia de Ismael, la rebelión y la Liahona |
 | 8 | `vision` — el valle de la visión | El árbol de la vida, el fruto, el río y el vapor de tinieblas |
+| 9 | `campamento` — el valle de Lemuel | Las dos planchas que Nefi debe grabar |
+| 10 | `campamento` — el valle de Lemuel | El Mesías que ha de venir, el bautismo y el olivo |
+| 11 | `visionNefi` — la visión de Nefi | La montaña, el árbol, la virgen y el Cordero, la barra y la cruz |
+| 12 | `visionNefi` — la visión de Nefi | La tierra de promisión, el vapor de tinieblas y las guerras |
+| 13 | `visionNefi` — la visión de Nefi | La gran iglesia, las muchas aguas y el libro de los gentiles |
+| 14 | `visionNefi` — la visión de Nefi | Las dos iglesias, la ira de Dios y el apóstol Juan |
+| 15 | `campamento` — el valle de Lemuel | El olivo, la barra de hierro y el abismo |
+| 16 | `campamento` y `desiertoLiahona` | Las bodas, la esfera de bronce, el arco de madera y Nahom |
+| 17 | `costa` — la tierra de Abundancia | La mina, la fragua, el barco en construcción y la mano extendida |
+| 18 | `travesia` — el barco en el mar | El embarque, la rebelión, la tempestad y la llegada |
 
-Los tres últimos mundos son propios de esta segunda mitad de la historia: el **campamento** incluye
+Los mundos de la segunda mitad son propios de esta parte de la historia: el **campamento** incluye
 el altar de las planchas, un atril y un huerto de árboles de fruta; el **desierto del sur** tiene el
 campamento de Ismael y el surco por donde avanza la Liahona; el **valle de la visión** reúne el árbol
-de la vida, la barra de hierro y la masa de tinieblas del oeste.
-El guion vive en `src/datos/guion.js`: **8 capítulos, 54 pasos y 59 diálogos**. Cada capítulo
+de la vida, la barra de hierro y la masa de tinieblas del oeste; la **visión de Nefi** añade la
+montaña donde es arrebatado, los cielos que se abren, la cruz, el edificio flotante y el mar del sur
+con la tierra de promisión al fondo; el **desierto de la Liahona** tiene la montaña de la caza y el
+sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a medio hacer; y la
+**travesía** es el barco terminado, con la cubierta por donde camina el jugador y la tempestad
+oculta hasta que el guion la desata.
+
+El guion vive en `src/datos/guion.js`: **18 capítulos, 113 pasos y 118 diálogos**. Cada capítulo
 tiene su escena, su ambiente musical y su texto de entrada; cada paso indica un objetivo y el
 evento que lo completa.
 
@@ -172,12 +220,22 @@ evento que lo completa.
 | --- | --- |
 | 1. Las visiones de Lehi | 6 (`vision`, `predica`, `mercader`, `sueno`, `familia`, `salida`) |
 | 2. El desierto y el valle de Lemuel | 9 |
-| 3. Las suertes y la huida | 8 |
-| 4. El tesoro de Labán | 5 |
+| 3. Las planchas de bronce | 8 |
+| 4. La casa de Labán | 5 |
 | 5. El regreso al valle | 6 |
-| 6. El propósito de los anales | 5 |
-| 7. La partida con la familia de Ismael | 7 |
+| 6. Los anales y la promesa | 5 |
+| 7. El viaje a casa de Ismael | 7 |
 | 8. El árbol de la vida | 8 |
+| 9. Las dos planchas | 5 |
+| 10. El Mesías que ha de venir | 5 |
+| 11. La visión de Nefi | 6 |
+| 12. La tierra de promisión | 6 |
+| 13. La gran iglesia y el libro | 6 |
+| 14. Las dos iglesias | 6 |
+| 15. El olivo y la barra | 5 |
+| 16. La Liahona y el arco | 7 |
+| 17. El barco | 6 |
+| 18. La travesía | 7 |
 
 ### La decoración de los escenarios
 
@@ -197,6 +255,10 @@ Cada mundo está poblado, no vacío. `src/escenas.js` coloca los props de cada l
 | `crearFarol` | Un farol de aceite para las calles de noche |
 | `crearCamello` | Un camello con sus jorobas y sus cargas |
 | `crearHierba` / `crearArbusto` | Matas de hierba y arbustos que rompen el suelo liso |
+| `crearBarco` | El casco con su cubierta, el mástil y, si está terminado, la vela; en el astillero se ve con las cuadernas |
+| `crearEdificio` | El edificio grande y espacioso, que flota en el aire |
+| `crearCielos` | Los cielos que se abren sobre la virgen |
+| `crearTormenta` | Lluvia, velo oscuro sobre el mar y relámpago |
 
 El reparto:
 
@@ -211,6 +273,10 @@ El reparto:
 | `campamento` | Fardos de grano, cestas, jarras, un puesto de guardia, bancos, alfombras y el letrero del campamento |
 | `desiertoSur` | El campamento de Ismael con sus enseres, camellos, un puesto de guardia y la vegetación rala de la arena |
 | `vision` | El huerto de semillas con sus fardos y cestas, un puesto junto a la tienda y la vegetación luminosa del valle |
+| `visionNefi` | El árbol de la vida, la barra de hierro, el vapor de tinieblas, la cruz, el atril del libro, el edificio oculto y, al sur, el mar con la tierra de promisión |
+| `desiertoLiahona` | El campamento de la caravana, la Liahona, la montaña con sus rocas y el sepulcro de Nahom |
+| `costa` | Las tiendas de las dos familias, la mina, la fragua con su fuelle, el barco en construcción, palmeras, camellos, fardos y cestos |
+| `travesia` | El barco terminado con su vela, la carga sobre la cubierta y la tierra prometida al fondo |
 
 La luz importa tanto como los objetos: los ambientes `ocaso` y `atardecer` tienen el sol bajo,
 y con el filtro de cine de three.js el suelo se leía casi negro. El sol está más alto y menos
@@ -220,21 +286,29 @@ para que la noche sea una sucesión de charcos de luz y no un baño de color.
 ### La música y los efectos
 
 Todo el sonido se sintetiza con WebAudio, sin ficheros de audio externos. `src/motor/ambientes.js`
-define diez temas musicales y el motor los elige por capítulo:
+define trece temas musicales y el motor los elige por capítulo:
 
 | Tema | Capítulo | Carácter |
 | --- | --- | --- |
 | `jerusalen` | 1 y 3 | Modo frigio, solemne y antiguo |
 | `desierto` | 2 | Pentatónica menor, árida y solitaria |
 | `tension` | 4 | Frigio acelerado, con pulso marcado |
-| `campamento` | 5 | Apertura luminosa al regresar al valle |
-| `anales` | 6 | Tema pausado de lectura |
-| `liahona` | 7 | Arpegio tenso, con acento grave |
+| `campamento` | 5 y 10 | Apertura luminosa al regresar al valle |
+| `anales` | 6 y 9 | Tema pausado de lectura |
+| `liahona` | 7 y 16 | Arpegio tenso, con acento grave |
 | `tinieblas` | 8 | Grave y anónima, para la obscuridad de la visión |
+| `revelacion` | 11 a 14 | Amplio y luminoso, para la visión de Nefi |
+| `valle` | 15 | Sereno, para la conversación en la tienda |
+| `astillero` | 17 | Ritmo de trabajo, con golpes de madera |
+| `travesia` | 18 | Balanceo de mar abierto |
+
+Los temas `arbol` y `fruto` están en el motor pero ningún capítulo los usa: se guardan para
+acompañar la visión del árbol cuando el guion quiera cambiar de música a mitad de capítulo.
 
 Sobre la música se superpone el paisaje continuo (viento, polvo y animales según la hora y el
 lugar) y los efectos puntuales: `campana`, `tension`, `liahona`, `agua`, `fruto`, `escribir`,
-`amanecer`, `cadenas`, `desatado`, `tinieblas`, `sembrar` y `voz`.
+`amanecer`, `cadenas`, `desatado`, `tinieblas`, `sembrar`, `voz`, `madera`, `olas` y
+`tormenta`.
 
 ### La tentación: el mercader de la plaza
 
@@ -272,6 +346,11 @@ lo que la ciudad ofrece— compite con el propósito de Nefi.
   reparten los 19 `.glb`; quien comparte modelo comparte también escala. La escala de cada
   modelo se midió en el navegador para que los seis personajes de la familia midieran lo
   mismo (1.75) y los demás conservaran las proporciones de su propio cuerpo.
+- **Texturas por código, no por archivos.** Las texturas de detalle se generan en un lienzo al
+  arrancar: no hay imágenes que descargar ni licencias de terceros que respetar, y el juego
+  sigue funcionando sin red.
+- **Zoram aparece cuando le toca.** Está en la casa de Labán (capítulo 4), donde se le presenta,
+  y de ahí en adelante acompaña a la familia; no aparece en los capítulos anteriores.
 
 ## Licencia
 

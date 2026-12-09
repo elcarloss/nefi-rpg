@@ -11,8 +11,8 @@ globalThis.document = { createElement: () => ({ width: 64, height: 64, getContex
 globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: false }), addEventListener() {} };
 
 const J = await import("../src/juego.js");
-const { CAPITULOS, DIALOGOS } = await import("../src/datos/guion.js");
-const { ESCENAS } = await import("../src/datos/mapa.js");
+const { CAPITULOS, DIALOGOS, OBJETOS, TEXTO_FINAL } = await import("../src/datos/guion.js");
+const { ESCENAS, alturaMar } = await import("../src/datos/mapa.js");
 const { VERSICULOS } = await import("../src/datos/versiculos.js");
 const { construirEscena } = await import("../src/escenas.js");
 const { resolverColision, estaLibre } = await import("../src/motor/colisiones.js");
@@ -602,6 +602,263 @@ comprobar(
   zDialogo !== null && zFundido !== null && zDialogo > zFundido,
   "El dialogo debe quedar por encima del fundido (dialogo " + zDialogo + ", fundido " + zFundido + ")"
 );
+
+// La pantalla final se enciende con el fundido puesto: si el panel queda por
+// debajo, el jugador ve la pantalla en negro y no puede pulsar nada.
+const zFinal = zIndiceDe("#final");
+comprobar(zFinal !== null, "La pantalla final deberia declarar su z-index en estilos.css");
+comprobar(
+  zFinal !== null && zFundido !== null && zFinal > zFundido,
+  "La pantalla final debe quedar por encima del fundido (final " + zFinal + ", fundido " + zFundido + ")"
+);
+
+// ---------- 10. Las texturas de detalle de los personajes ----------
+seccion("10. Las texturas de detalle de los personajes");
+
+const T = await import("../src/motor/texturas.js");
+const THREE = await import("../vendor/three.module.js");
+
+// En las pruebas no hay lienzo de verdad: el modulo tiene que darse cuenta y
+// dejar los personajes sin textura, sin romper.
+let texturasPrueba = "rompio";
+try {
+  texturasPrueba = T.obtenerTexturas();
+} catch (e) {
+  texturasPrueba = "rompio";
+}
+comprobar(texturasPrueba === null || typeof texturasPrueba === "object", "obtenerTexturas no debe romper sin lienzo");
+
+// La proyeccion de UVs deja una uv por vertice, con valores finitos.
+const caja = new THREE.BoxGeometry(0.6, 1.2, 0.4);
+comprobar(T.proyectarUV(caja, 0.3), "proyectarUV deberia funcionar en una caja");
+comprobar(!!caja.attributes.uv, "La caja deberia quedar con UVs");
+comprobar(caja.attributes.uv.count === caja.attributes.position.count, "Las UVs van una por vertice");
+let finitas = true;
+for (let i = 0; i < caja.attributes.uv.count * 2; i++) {
+  if (!Number.isFinite(caja.attributes.uv.array[i])) finitas = false;
+}
+comprobar(finitas, "Las UVs deberian ser finitas");
+
+// Un anillo completo de un cilindro: la costura de la textura cae en los 180
+// grados. Si no se arregla, las UVs de los triangulos que la cruzan saltan de
+// un extremo a otro y la textura se aplasta en esa franja.
+const costura = new THREE.BufferGeometry();
+const radio = 0.15;
+const punto = (grados, y) => [Math.sin((grados * Math.PI) / 180) * radio, y, Math.cos((grados * Math.PI) / 180) * radio];
+const columnas = [0, 45, 90, 135, 180, 225, 270, 315];
+const posiciones = [];
+for (const y of [0, 0.4]) for (const g of columnas) posiciones.push(...punto(g, y));
+const indicesCostura = [];
+for (let c = 0; c < columnas.length - 1; c++) {
+  const a = c;
+  const b = c + 1;
+  const a2 = c + columnas.length;
+  const b2 = b + columnas.length;
+  indicesCostura.push(a, b, a2, b, b2, a2);
+}
+costura.setAttribute("position", new THREE.BufferAttribute(new Float32Array(posiciones), 3));
+costura.setIndex(indicesCostura);
+comprobar(T.proyectarUV(costura, 0.3), "proyectarUV deberia aceptar una geometria propia");
+const uvCostura = costura.attributes.uv;
+let saltoCostura = 0;
+for (let t = 0; t + 2 < indicesCostura.length; t += 3) {
+  const us = [0, 1, 2].map((k) => uvCostura.getX(costura.index.getX(t + k)));
+  saltoCostura = Math.max(saltoCostura, Math.max(...us) - Math.min(...us));
+}
+comprobar(saltoCostura < 1, "Ningun triangulo deberia cruzar la costura de la textura (salto " + saltoCostura.toFixed(3) + ")");
+
+// Cada pieza lleva la textura que le corresponde por su nombre y su color.
+const ctxTela = { piel: "b98260", tunica: "e8dcc0", manto: "2f5f8f", tipo: "humanoide" };
+comprobar(T.rolDePieza("torso", "e8dcc0", ctxTela) === "tela", "La tunica deberia llevar trama de tela");
+comprobar(T.rolDePieza("brazo_izq", "2f5f8f", ctxTela) === "tela", "El manto deberia llevar trama de tela");
+comprobar(T.rolDePieza("cabeza", "b98260", ctxTela) === "piel", "La cara deberia llevar piel");
+comprobar(T.rolDePieza("pie_izq", "321104", ctxTela) === "cuero", "Las sandalias deberian llevar cuero");
+comprobar(T.rolDePieza("cabeza", "060301", ctxTela) === "pelo", "El pelo deberia llevar su textura");
+comprobar(T.rolDePieza("mano_der", "281105", ctxTela) === "madera", "El baculo deberia llevar veta de madera");
+comprobar(T.rolDePieza("torso", "061b57", ctxTela) === "tela", "Las bandas del sacerdote deberian llevar tela");
+comprobar(T.rolDePieza("cuerpo", "76370d", { tipo: "cuadrupedo" }) === "pelaje", "El perro deberia llevar pelaje sin direccion");
+comprobar(T.rolDePieza("cabeza", "76370d", { tipo: "cuadrupedo" }) === "pelaje", "La cabeza del perro tambien");
+comprobar(T.ESCALA.pelaje > 0, "El pelaje necesita su propia escala");
+comprobar(!!T.ESCALA.tela && !!T.ESCALA.pelo && !!T.ESCALA.cuero && !!T.ESCALA.madera && !!T.ESCALA.neutro && !!T.ESCALA.piel, "Todos los roles tienen escala");
+comprobar(T.rolDePieza("mandibula", "ceb17a", { tipo: "cuadrupedo" }) === "neutro", "La mandibula del perro sin trama");
+comprobar(T.rolDePieza("ala_izq", "05060a", { tipo: "ave" }) === "pelo", "Las alas del cuervo deberian llevar plumas");
+comprobar(T.rolDePieza("pata_izq", "060608", { tipo: "ave" }) === "neutro", "Las patas del cuervo sin trama");
+
+// El nombre de la pieza: el cargador deja las piezas con varios materiales como
+// un grupo con el nombre del nodo.
+comprobar(T.nombrePieza({ name: "torso", parent: { name: "Nefi" } }) === "torso", "Una malla suelta se llama como su nodo");
+comprobar(T.nombrePieza({ name: "malla_0", parent: { name: "cabeza" } }) === "cabeza", "Una pieza con varios materiales toma el nombre del grupo");
+
+// texturizarModelo devuelve los materiales que se dibujan agrupados por color:
+// de ahi salen la tunica y el manto que el motor repinta.
+const raizPrueba = new THREE.Group();
+const matTunicaPrueba = new THREE.MeshStandardMaterial({ color: 0xe8dcc0 });
+const mallaPrueba = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1, 12), matTunicaPrueba);
+mallaPrueba.name = "torso";
+raizPrueba.add(mallaPrueba);
+const porColorPrueba = T.texturizarModelo(raizPrueba, { tunica: "e8dcc0", manto: "2f5f8f", tipo: "humanoide" });
+comprobar(!!porColorPrueba, "texturizarModelo deberia devolver los materiales por color");
+comprobar(!!porColorPrueba && porColorPrueba.get("e8dcc0").includes(matTunicaPrueba), "La tunica deberia ser el material que se dibuja");
+
+// ---------- 11. Los capitulos 9 a 18 ----------
+seccion("11. Los capitulos 9 a 18: escenas, versiculos y Zoram");
+
+// Cada capitulo nuevo existe, con su cita, su introduccion y al menos cinco pasos.
+const escenasDeCapitulo = {
+  9: "campamento",
+  10: "campamento",
+  11: "visionNefi",
+  12: "visionNefi",
+  13: "visionNefi",
+  14: "visionNefi",
+  15: "campamento",
+  16: "campamento",
+  17: "costa",
+  18: "travesia"
+};
+for (const [id, escena] of Object.entries(escenasDeCapitulo)) {
+  const cap = CAPITULOS.find((c) => c.id === Number(id));
+  comprobar(!!cap, "Falta el capitulo " + id);
+  if (!cap) continue;
+  comprobar(cap.escena === escena, "El capitulo " + id + " debe transcurrir en " + escena + ", no en " + cap.escena);
+  comprobar(cap.pasos.length >= 5, "El capitulo " + id + " necesita al menos cinco pasos");
+  comprobar(!!cap.intro && cap.intro.length > 60, "El capitulo " + id + " necesita una introduccion");
+  comprobar(cap.cita === "1 Nefi " + id, "El capitulo " + id + " debe citar 1 Nefi " + id);
+}
+comprobar(CAPITULOS.length === 18, "El juego debe tener los 18 capitulos de 1 Nefi, hay " + CAPITULOS.length);
+
+// Ningun capitulo puede empezar dentro de la zona de su primer evento: si no,
+// el dialogo se dispara antes de que el jugador haya visto la escena.
+for (const cap of CAPITULOS) {
+  const datos = ESCENAS[cap.escena];
+  const ini = (datos && datos.inicio) || cap.inicio;
+  for (const ev of cap.pasos[0].eventos || []) {
+    if (ev.tipo !== "zona") continue;
+    const z = (datos.zonas || {})[ev.id];
+    if (!z) continue;
+    const d = Math.hypot(ini.x - z.x, ini.z - z.z);
+    comprobar(d > z.r + 0.4, "El capitulo " + cap.id + " empieza dentro de la zona " + ev.id + " de su primer paso");
+  }
+}
+comprobar(TEXTO_FINAL.join(" ").includes("capítulos 1 a 18"), "El texto final debe hablar de los capitulos 1 a 18");
+comprobar(!TEXTO_FINAL.join(" ").includes("capítulos 1 a 8"), "El texto final no puede quedarse en los capitulos 1 a 8");
+
+// Los ambientes de cada paso tienen que existir.
+const { AMBIENTES } = await import("../src/motor/mundo.js");
+for (const cap of CAPITULOS) {
+  for (const paso of cap.pasos) {
+    const nombre = paso.ambiente || cap.ambiente;
+    comprobar(!!AMBIENTES[nombre], "El capitulo " + cap.id + ", paso " + paso.id + ", usa un ambiente inexistente: " + nombre);
+  }
+}
+
+// La escena cambia a mitad de capitulo: el capitulo 16 sale del valle hacia el
+// desierto de la Liahona, y la ruta de la esfera tiene que poder seguirse.
+const cap16 = CAPITULOS.find((c) => c.id === 16);
+const pasoPartida = cap16 && cap16.pasos.find((p) => p.escena);
+comprobar(!!pasoPartida && pasoPartida.escena === "desiertoLiahona", "El capitulo 16 debe pasar al desierto de la Liahona");
+if (pasoPartida) {
+  const mundoDesiertoLiahona = construirEscena("desiertoLiahona", {});
+  const mapaDesiertoLiahona = alcanzables(mundoDesiertoLiahona, ESCENAS.desiertoLiahona.inicio);
+  comprobar(!mapaDesiertoLiahona.error, "desiertoLiahona: " + mapaDesiertoLiahona.error);
+  if (!mapaDesiertoLiahona.error) {
+    for (const [x, z] of pasoPartida.liahona || []) {
+      comprobar(mapaDesiertoLiahona.cerca(x, z, 2), "desiertoLiahona: la ruta de la Liahona pasa por un punto no alcanzable");
+    }
+  }
+}
+
+// Los versiculos de 1 Nefi 9 a 18: todos, ni uno menos.
+const versiculosPorCapitulo = { 9: 6, 10: 22, 11: 36, 12: 23, 13: 42, 14: 30, 15: 36, 16: 39, 17: 55, 18: 25 };
+for (const [cap, cuantos] of Object.entries(versiculosPorCapitulo)) {
+  const hay = Object.keys(VERSICULOS[cap] || {}).length;
+  comprobar(hay === cuantos, "1 Nefi " + cap + " deberia tener " + cuantos + " versiculos, hay " + hay);
+}
+
+// Zoram no puede aparecer antes de que se le presente junto a Laban (capitulo 4).
+for (const cap of CAPITULOS.filter((c) => c.id < 4)) {
+  for (let i = 0; i < cap.pasos.length; i++) {
+    const clave = J.escenaDePaso(cap, i);
+    comprobar(!(ESCENAS[clave].npcs || {}).zoram, "Zoram no debe aparecer en " + clave + " (capitulo " + cap.id + ")");
+  }
+}
+comprobar(!!ESCENAS.ciudad4.npcs.zoram, "Zoram debe presentarse en la casa de Laban (capitulo 4)");
+for (const clave of ["campamento", "vision", "desiertoLiahona", "costa", "travesia"]) {
+  comprobar(!!ESCENAS[clave].npcs.zoram, "Zoram debe acompanhar a la familia en " + clave);
+}
+
+// Las escenas nuevas traen lo que el guion les pide.
+const mundoVisionNefi = construirEscena("visionNefi", {});
+for (const esp of ["arbol", "cielos", "edificio", "cruz"]) {
+  comprobar(!!mundoVisionNefi.especiales[esp], "visionNefi: falta el especial " + esp);
+}
+for (const id of ["maria", "cordero", "juan"]) {
+  comprobar(!!ESCENAS.visionNefi.npcs[id].oculto, "visionNefi: " + id + " debe empezar oculto");
+}
+const mundoCosta = construirEscena("costa", {});
+const cascoCosta = mundoCosta.obstaculos.find((o) => o.minX !== undefined && o.maxZ - o.minZ > 20);
+comprobar(!!cascoCosta, "costa: el barco en construccion debe ocupar sitio en la playa");
+const mundoMar = construirEscena("travesia", {});
+comprobar(!!mundoMar.especiales.tormenta, "travesia: falta la tormenta");
+comprobar(!!mundoMar.especiales.tormenta && mundoMar.especiales.tormenta.visible === false, "travesia: la tormenta debe empezar oculta");
+comprobar(alturaMar(0, 0) === 1.3, "En el barco se camina por la cubierta");
+comprobar(alturaMar(30, 0) < 0, "Fuera del barco esta el mar");
+
+// Todo lo que el guion muestra tiene que mostrarse y volver a ocultarse.
+const mostrados = new Set();
+const ocultados = new Set();
+for (const cap of CAPITULOS) {
+  for (const paso of cap.pasos) {
+    for (const id of paso.mostrar || []) mostrados.add(id);
+    for (const id of paso.ocultar || []) ocultados.add(id);
+  }
+}
+for (const d of Object.values(DIALOGOS)) {
+  const visitar = (lista) => {
+    for (const l of lista) {
+      for (const id of l.mostrar || []) mostrados.add(id);
+      for (const id of l.ocultar || []) ocultados.add(id);
+      if (l.eleccion) for (const op of l.eleccion) visitar(op.sigue || []);
+    }
+  };
+  visitar(d.lineas);
+}
+for (const id of ["maria", "cordero", "juan", "cielos", "edificio", "cruz", "tormenta"]) {
+  comprobar(mostrados.has(id), "Ningun paso ni dialogo muestra a " + id);
+  comprobar(ocultados.has(id), "Ningun paso ni dialogo oculta a " + id);
+}
+
+// Los objetos que se ganan en esta parte de la historia.
+for (const objeto of ["liahona", "arco", "barco"]) {
+  comprobar(!!OBJETOS[objeto], "Falta el objeto " + objeto + " en el inventario");
+}
+
+// El texto del guion no puede llevar palabras pegadas ni letras de otro alfabeto.
+const textoProhibido = /[\u0400-\u04ff\u0370-\u03ff\u4e00-\u9fff\u3040-\u30ff]/;
+const palabraPegada = /[a-záéíóúüñ][A-ZÁÉÍÓÚÜÑ]/;
+let textosVistos = 0;
+for (const [id, d] of Object.entries(DIALOGOS)) {
+  const visitar = (lista) => {
+    for (const l of lista) {
+      if (l.eleccion) {
+        for (const op of l.eleccion) {
+          if (op.t) revisarTexto(op.t, id);
+          visitar(op.sigue || []);
+        }
+        continue;
+      }
+      if (l.t) revisarTexto(l.t, id);
+      if (l.ef && l.ef.diario && l.ef.diario.texto) revisarTexto(l.ef.diario.texto, id);
+    }
+  };
+  visitar(d.lineas);
+}
+function revisarTexto(texto, id) {
+  textosVistos++;
+  comprobar(!textoProhibido.test(texto), "El dialogo " + id + " tiene letras de otro alfabeto: " + texto.slice(0, 60));
+  comprobar(!palabraPegada.test(texto), "El dialogo " + id + " tiene una palabra pegada: " + texto.slice(0, 60));
+}
+console.log("   textos revisados: " + textosVistos);
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

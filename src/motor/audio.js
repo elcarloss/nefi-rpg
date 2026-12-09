@@ -259,6 +259,62 @@ export function crearAudio() {
         tono(f, 0.32, "sine", 0.055, i * 0.2);
       });
     },
+    // El mar en calma: el oleaje que llega a la orilla.
+    olas() {
+      if (!ctx || !activo) return;
+      try {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = ruidoBlanco(ctx, 2.4, 3311);
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.setValueAtTime(300, ctx.currentTime);
+        filtro.frequency.exponentialRampToValueAtTime(900, ctx.currentTime + 1.1);
+        filtro.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 2.3);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.07, ctx.currentTime + 0.9);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.35);
+        fuente.connect(filtro);
+        filtro.connect(g);
+        g.connect(maestro);
+        fuente.start();
+        fuente.stop(ctx.currentTime + 2.4);
+      } catch (e) {
+        /* sin sonido */
+      }
+    },
+    // La tempestad: el trueno y el viento que la desata.
+    tormenta() {
+      if (!ctx || !activo) return;
+      try {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = ruidoBlanco(ctx, 3.2, 8821);
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.setValueAtTime(1400, ctx.currentTime);
+        filtro.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 2.8);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 1.2);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 3.1);
+        fuente.connect(filtro);
+        filtro.connect(g);
+        g.connect(maestro);
+        fuente.start();
+        fuente.stop(ctx.currentTime + 3.2);
+      } catch (e) {
+        /* sin sonido */
+      }
+      tono(58, 2.2, "sawtooth", 0.05, 0.05);
+    },
+    // El mazo sobre la madera: el trabajo del astillero.
+    madera() {
+      for (let i = 0; i < 4; i++) {
+        tono(180 + (i % 2) * 40, 0.09, "square", 0.06, i * 0.32);
+        tono(90, 0.12, "triangle", 0.07, i * 0.32);
+      }
+    },
     silenciarAmbientes() {
       if (ambientes) ambientes.silenciar();
     }

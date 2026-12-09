@@ -113,8 +113,16 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 @keyframes latido { 50% { opacity: 0.45; } }
 
 /* Capas centradas */
-#intro, #titulo, #menu, #diario, #final {
+#intro, #titulo, #menu, #diario {
   position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
+}
+/* El panel final va por encima del fundido (z-index 40) a proposito: la pantalla
+   final se enciende con el fundido puesto para tapar el mundo, y si el panel
+   quedara por debajo el jugador veria la pantalla en negro y no podria pulsar
+   nada. */
+#final {
+  position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
 }
 #titulo { background: linear-gradient(180deg, rgba(8,6,4,0.25), rgba(8,6,4,0.7)); }

@@ -217,11 +217,12 @@ export function validarGuion(versiculos) {
           }
         }
       }
+      const conocidos = new Set(["angel", "pilar", ...(datos.especiales || []), ...Object.keys(datos.npcs || {})]);
       for (const id of paso.mostrar || []) {
-        if (id !== "angel" && id !== "pilar" && !(datos.npcs || {})[id]) aviso(`Paso ${paso.id}: mostrar npc inexistente ${id}`);
+        if (!conocidos.has(id)) aviso(`Paso ${paso.id}: mostrar npc inexistente ${id}`);
       }
       for (const id of paso.ocultar || []) {
-        if (id !== "angel" && id !== "pilar" && !(datos.npcs || {})[id]) aviso(`Paso ${paso.id}: ocultar npc inexistente ${id}`);
+        if (!conocidos.has(id)) aviso(`Paso ${paso.id}: ocultar npc inexistente ${id}`);
       }
     }
   }

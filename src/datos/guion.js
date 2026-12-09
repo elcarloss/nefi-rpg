@@ -4,7 +4,10 @@ export const OBJETOS = {
   bienes: "Oro, plata y objetos preciosos",
   espada: "Espada de Labán",
   ropas: "Ropas de Labán",
-  planchas: "Planchas de bronce"
+  planchas: "Planchas de bronce",
+  liahona: "Liahona",
+  arco: "Arco de madera",
+  barco: "Barco"
 };
 
 export const CAPITULOS = [
@@ -493,8 +496,497 @@ export const CAPITULOS = [
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c8_preocupacion" }]
       }
     ]
+  },
+  {
+    id: 9,
+    titulo: "Las dos planchas",
+    cita: "1 Nefi 9",
+    escena: "campamento",
+    ambiente: "dia",
+    inicio: { x: 0, z: -44, yaw: 0 },
+    intro:
+      "Tu padre ha terminado de contar su sueño y de exhortar a la familia. Nefi, el menor, ha escuchado más que nadie. Ahora le toca escribir: el Señor le manda hacer dos juegos de planchas, y él no sabe todavía para qué.",
+    pasos: [
+      {
+        id: "escucha",
+        objetivo: "Tu padre sigue hablando en la tienda. Escúchalo.",
+        guia: { npc: "lehi" },
+        eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c9_escucha" }]
+      },
+      {
+        id: "mandato",
+        objetivo: "El Señor te ha mandado hacer tus propias planchas. Ve junto al altar, donde están los anales.",
+        guia: { zona: "altar" },
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c9_mandato" }]
+      },
+      {
+        id: "proposito",
+        objetivo: "Escribe en las planchas menores: el ministerio de tu pueblo.",
+        guia: { zona: "altar" },
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c9_proposito" }]
+      },
+      {
+        id: "sabio",
+        objetivo: "El Señor tiene un sabio propósito que tú no conoces. Habla con tu madre.",
+        guia: { npc: "saria" },
+        eventos: [{ tipo: "hablar", id: "saria", dialogo: "c9_sabio" }]
+      },
+      {
+        id: "cierre",
+        objetivo: "Guarda las planchas y vuelve junto a tu padre.",
+        guia: { npc: "lehi" },
+        eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c9_cierre" }]
+      }
+    ]
+  },
+  {
+    id: 10,
+    titulo: "El Mesías que ha de venir",
+    cita: "1 Nefi 10",
+    escena: "campamento",
+    ambiente: "tarde",
+    inicio: { x: 0, z: -44, yaw: 0 },
+    intro:
+      "Lehi habla a sus hijos de lo que ha de venir: la destrucción de Jerusalén, el cautiverio en Babilonia y, seiscientos años después, un Profeta que será el Salvador del mundo.",
+    pasos: [
+      {
+        id: "profeta",
+        objetivo: "Tu padre va a hablaros a todos. Escúchalo.",
+        guia: { npc: "lehi" },
+        eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c10_profeta" }]
+      },
+      {
+        id: "bautismo",
+        objetivo: "Tu padre habla de un profeta que preparará el camino del Señor. Ve junto al altar.",
+        guia: { zona: "altar" },
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c10_bautismo" }]
+      },
+      {
+        id: "olivo",
+        objetivo: "Tu padre compara la casa de Israel con un olivo. Acércate al río.",
+        guia: { zona: "rio" },
+        eventos: [{ tipo: "zona", id: "rio", dialogo: "c10_olivo" }]
+      },
+      {
+        id: "deseo",
+        objetivo: "Deseas ver lo que tu padre vio. Clama al Señor junto al manantial.",
+        guia: { zona: "manantial" },
+        eventos: [{ tipo: "zona", id: "manantial", dialogo: "c10_deseo" }]
+      },
+      {
+        id: "cierre",
+        objetivo: "Tu padre ha terminado de hablar. Vuelve a la tienda.",
+        guia: { zona: "tienda" },
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c10_cierre" }]
+      }
+    ]
+  },
+  {
+    id: 11,
+    titulo: "La visión de Nefi",
+    cita: "1 Nefi 11",
+    escena: "visionNefi",
+    ambiente: "dia",
+    inicio: { x: 0, z: -46, yaw: 0 },
+    intro:
+      "Deseando conocer las cosas que su padre había visto, y creyendo que el Señor podía hacérselas saber, Nefi fue arrebatado en el Espíritu hasta una montaña extremadamente alta.",
+    pasos: [
+      {
+        id: "montana",
+        objetivo: "El Espíritu te ha llevado a una montaña muy alta. Mira a tu alrededor.",
+        guia: { zona: "montana" },
+        eventos: [{ tipo: "zona", id: "montana", dialogo: "c11_montana" }]
+      },
+      {
+        id: "arbol",
+        objetivo: "El Espíritu te muestra un árbol. Acércate a él.",
+        guia: { zona: "arbol" },
+        mostrar: ["angel"],
+        eventos: [{ tipo: "zona", id: "arbol", dialogo: "c11_arbol" }]
+      },
+      {
+        id: "virgen",
+        objetivo: "Los cielos se abren. Mira hacia donde está la virgen de Nazaret.",
+        guia: { zona: "virgen" },
+        eventos: [{ tipo: "zona", id: "virgen", dialogo: "c11_virgen" }]
+      },
+      {
+        id: "barra",
+        objetivo: "Una barra de hierro conduce al árbol. Mírala.",
+        guia: { zona: "barra" },
+        eventos: [{ tipo: "zona", id: "barra", dialogo: "c11_barra" }]
+      },
+      {
+        id: "ministerio",
+        objetivo: "El Redentor va entre los hijos de los hombres. Mira hacia el oriente.",
+        guia: { zona: "ministerio" },
+        eventos: [{ tipo: "zona", id: "ministerio", dialogo: "c11_ministerio" }]
+      },
+      {
+        id: "cruz",
+        objetivo: "El Cordero es levantado sobre la cruz. Mira hacia el occidente.",
+        guia: { zona: "cruz" },
+        eventos: [{ tipo: "zona", id: "cruz", dialogo: "c11_cruz" }]
+      }
+    ]
+  },
+  {
+    id: 12,
+    titulo: "La tierra de promisión",
+    cita: "1 Nefi 12",
+    escena: "visionNefi",
+    ambiente: "dia",
+    inicio: { x: 0, z: -30, yaw: 0 },
+    intro:
+      "El ángel te muestra la tierra de promisión y lo que ocurrirá en ella: las guerras, el vapor de tinieblas, la venida del Cordero, la división de la posteridad y, al final, la incredulidad.",
+    pasos: [
+      {
+        id: "posteridad",
+        objetivo: "El ángel te muestra la tierra de promisión. Mira hacia el mar del sur.",
+        guia: { zona: "tierra" },
+        mostrar: ["angel"],
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c12_posteridad" }]
+      },
+      {
+        id: "tinieblas",
+        ambiente: "noche",
+        objetivo: "Un vapor de tinieblas cubre la tierra. Acércate a la obscuridad.",
+        guia: { zona: "vapor" },
+        eventos: [{ tipo: "zona", id: "vapor", dialogo: "c12_tinieblas" }]
+      },
+      {
+        id: "cordero",
+        ambiente: "dia",
+        objetivo: "El Cordero desciende del cielo. Mira hacia la virgen.",
+        guia: { zona: "virgen" },
+        eventos: [{ tipo: "zona", id: "virgen", dialogo: "c12_cordero" }]
+      },
+      {
+        id: "guerras",
+        objetivo: "Las generaciones pasan en guerras. Mira de nuevo hacia la tierra de promisión.",
+        guia: { zona: "tierra" },
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c12_guerras" }]
+      },
+      {
+        id: "edificio",
+        objetivo: "El ángel te explica el río y el edificio. Mira al otro lado del río.",
+        guia: { zona: "edificio" },
+        eventos: [{ tipo: "zona", id: "edificio", dialogo: "c12_edificio" }]
+      },
+      {
+        id: "degeneracion",
+        objetivo: "La posteridad de tus hermanos vence a la tuya. Mira hacia el mar.",
+        guia: { zona: "tierra" },
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c12_degeneracion" }]
+      }
+    ]
+  },
+  {
+    id: 13,
+    titulo: "La gran iglesia y el libro",
+    cita: "1 Nefi 13",
+    escena: "visionNefi",
+    ambiente: "dia",
+    inicio: { x: 0, z: -30, yaw: 0 },
+    intro:
+      "El ángel te muestra las naciones de los gentiles, la formación de una iglesia grande y abominable, las muchas aguas que separan a los pueblos y un libro que sale de la boca de un judío.",
+    pasos: [
+      {
+        id: "naciones",
+        objetivo: "El ángel te muestra las naciones y los reinos de los gentiles.",
+        guia: { zona: "tierra" },
+        mostrar: ["angel"],
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c13_naciones" }]
+      },
+      {
+        id: "iglesia",
+        objetivo: "Entre los gentiles se forma una grande iglesia. Mira al otro lado del río.",
+        guia: { zona: "edificio" },
+        eventos: [{ tipo: "zona", id: "edificio", dialogo: "c13_iglesia" }]
+      },
+      {
+        id: "aguas",
+        objetivo: "Unas aguas separan a los gentiles de la posteridad de tus hermanos.",
+        guia: { zona: "vapor" },
+        eventos: [{ tipo: "zona", id: "vapor", dialogo: "c13_aguas" }]
+      },
+      {
+        id: "libro",
+        objetivo: "Entre los gentiles llevan un libro. Acércate a él.",
+        guia: { zona: "libro" },
+        eventos: [{ tipo: "zona", id: "libro", dialogo: "c13_libro" }]
+      },
+      {
+        id: "plenitud",
+        objetivo: "Del libro se han quitado cosas claras y de gran valor. Míralo de nuevo.",
+        guia: { zona: "libro" },
+        eventos: [{ tipo: "zona", id: "libro", dialogo: "c13_plenitud" }]
+      },
+      {
+        id: "restauracion",
+        objetivo: "El Cordero será misericordioso con los gentiles. Vuelve junto al libro.",
+        guia: { zona: "libro" },
+        eventos: [{ tipo: "zona", id: "libro", dialogo: "c13_restauracion" }]
+      }
+    ]
+  },
+  {
+    id: 14,
+    titulo: "Las dos iglesias",
+    cita: "1 Nefi 14",
+    escena: "visionNefi",
+    ambiente: "dia",
+    inicio: { x: 0, z: -30, yaw: 0 },
+    intro:
+      "El ángel te muestra que no hay más que dos iglesias: la del Cordero de Dios y la del diablo. Y que el Señor hará una obra grande y maravillosa entre los hijos de los hombres.",
+    pasos: [
+      {
+        id: "gentiles",
+        objetivo: "El ángel te habla de los gentiles y del Cordero. Mira hacia la tierra de promisión.",
+        guia: { zona: "tierra" },
+        mostrar: ["angel"],
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c14_gentiles" }]
+      },
+      {
+        id: "obra",
+        objetivo: "Viene una obra grande y maravillosa. Acércate al libro.",
+        guia: { zona: "libro" },
+        eventos: [{ tipo: "zona", id: "libro", dialogo: "c14_obra" }]
+      },
+      {
+        id: "dosiglesias",
+        objetivo: "No hay más que dos iglesias. Mira al otro lado del río.",
+        guia: { zona: "edificio" },
+        eventos: [{ tipo: "zona", id: "edificio", dialogo: "c14_dosiglesias" }]
+      },
+      {
+        id: "ira",
+        objetivo: "La ira de Dios se derrama sobre la gran iglesia. Mira el edificio.",
+        guia: { zona: "edificio" },
+        eventos: [{ tipo: "zona", id: "edificio", dialogo: "c14_ira" }]
+      },
+      {
+        id: "juan",
+        objetivo: "Un hombre vestido con un manto blanco se te acerca. Míralo.",
+        guia: { zona: "virgen" },
+        eventos: [{ tipo: "zona", id: "virgen", dialogo: "c14_juan" }]
+      },
+      {
+        id: "testimonio",
+        objetivo: "Se te prohíbe escribir el resto de lo que has visto. Vuelve a la montaña.",
+        guia: { zona: "montana" },
+        eventos: [{ tipo: "zona", id: "montana", dialogo: "c14_testimonio" }]
+      }
+    ]
+  },
+  {
+    id: 15,
+    titulo: "El olivo y la barra",
+    cita: "1 Nefi 15",
+    escena: "campamento",
+    ambiente: "tarde",
+    inicio: { x: 0, z: -44, yaw: 0 },
+    intro:
+      "Vuelves a la tienda de tu padre después de la visión. Tus hermanos disputan entre sí sobre las cosas que Lehi les ha hablado, y a ti te toca explicárselas.",
+    pasos: [
+      {
+        id: "vuelta",
+        objetivo: "Vuelves a la tienda de tu padre.",
+        guia: { zona: "tienda" },
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c15_vuelta" }]
+      },
+      {
+        id: "disputa",
+        objetivo: "Tus hermanos disputan. Pregúntales por qué.",
+        guia: { npc: "laman" },
+        eventos: [{ tipo: "hablar", id: "laman", dialogo: "c15_disputa" }]
+      },
+      {
+        id: "olivo",
+        objetivo: "Explícales el olivo: las ramas naturales y el injerto. Ve junto al altar.",
+        guia: { zona: "altar" },
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c15_olivo" }]
+      },
+      {
+        id: "barra",
+        objetivo: "Tus hermanos preguntan por la barra de hierro y por el río. Acércate al río.",
+        guia: { zona: "rio" },
+        eventos: [{ tipo: "zona", id: "rio", dialogo: "c15_barra" }]
+      },
+      {
+        id: "abismo",
+        objetivo: "El abismo separa a los inicuos del árbol de la vida. Ve al manantial.",
+        guia: { zona: "manantial" },
+        eventos: [{ tipo: "zona", id: "manantial", dialogo: "c15_abismo" }]
+      }
+    ]
+  },
+  {
+    id: 16,
+    titulo: "La Liahona y el arco",
+    cita: "1 Nefi 16",
+    escena: "campamento",
+    ambiente: "amanecer",
+    inicio: { x: 0, z: -44, yaw: 0 },
+    intro:
+      "Tus hermanos se humillan y se casan con las hijas de Ismael. El Señor habla a tu padre de noche y, a la mañana siguiente, aparece en la entrada de la tienda una esfera de bronce.",
+    pasos: [
+      {
+        id: "bodas",
+        objetivo: "Tus hermanos se han humillado. Ve a la tienda de tu padre.",
+        guia: { zona: "tienda" },
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c16_bodas" }]
+      },
+      {
+        id: "esfera",
+        objetivo: "Tu padre ha encontrado una esfera a la entrada de la tienda. Mírala junto al altar.",
+        guia: { zona: "altar" },
+        liahona: [[3, -10], [8, -16]],
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c16_esfera" }]
+      },
+      {
+        id: "partida",
+        escena: "desiertoLiahona",
+        ambiente: "dia",
+        dia: "Más allá del río Lamán",
+        objetivo: "La esfera señala el camino. Sigue a la Liahona.",
+        guia: { zona: "liahona" },
+        liahona: [[1.5, -60], [2, -48], [3, -34], [4, -22]],
+        eventos: [{ tipo: "zona", id: "liahona", dialogo: "c16_partida" }]
+      },
+      {
+        id: "arco",
+        objetivo: "Sal a cazar para dar de comer a las familias.",
+        guia: { zona: "caza" },
+        eventos: [{ tipo: "zona", id: "caza", dialogo: "c16_arco" }]
+      },
+      {
+        id: "arconuevo",
+        objetivo: "Tu arco de acero se ha roto. Haz uno de madera y una flecha de un palo recto.",
+        guia: { zona: "camino" },
+        eventos: [{ tipo: "zona", id: "camino", dialogo: "c16_arconuevo" }]
+      },
+      {
+        id: "cima",
+        objetivo: "La esfera te indica que subas a la cima de la montaña.",
+        guia: { zona: "cima" },
+        eventos: [{ tipo: "zona", id: "cima", dialogo: "c16_cima" }]
+      },
+      {
+        id: "nahom",
+        objetivo: "El viaje sigue. Ve al lugar donde se detiene la caravana.",
+        guia: { zona: "nahom" },
+        eventos: [{ tipo: "zona", id: "nahom", dialogo: "c16_nahom" }]
+      }
+    ]
+  },
+  {
+    id: 17,
+    titulo: "El barco",
+    cita: "1 Nefi 17",
+    escena: "costa",
+    ambiente: "dia",
+    inicio: { x: 22, z: 2, yaw: -1.57 },
+    intro:
+      "Después de ocho años en el desierto, llegáis a la tierra de Abundancia, a orillas del mar. Y el Señor te dice a ti, Nefi, que construyas un barco.",
+    pasos: [
+      {
+        id: "abundancia",
+        objetivo: "Habéis llegado a la tierra de Abundancia. Ve junto a las tiendas.",
+        guia: { zona: "tienda" },
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c17_abundancia" }]
+      },
+      {
+        id: "mandato",
+        objetivo: "La voz del Señor te habla. Acércate a la playa.",
+        guia: { zona: "playa" },
+        eventos: [{ tipo: "zona", id: "playa", dialogo: "c17_mandato" }]
+      },
+      {
+        id: "fuelle",
+        objetivo: "Necesitas mineral para hacer herramientas. Ve a la mina.",
+        guia: { zona: "mina" },
+        eventos: [{ tipo: "zona", id: "mina", dialogo: "c17_fuelle" }]
+      },
+      {
+        id: "murmuracion",
+        objetivo: "Tus hermanos murmuran contra ti. Habla con Lamán.",
+        guia: { npc: "laman" },
+        eventos: [{ tipo: "hablar", id: "laman", dialogo: "c17_murmuracion" }]
+      },
+      {
+        id: "moises",
+        objetivo: "Habla a tus hermanos del poder de Dios. Ve al astillero.",
+        guia: { zona: "astillero" },
+        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_moises" }]
+      },
+      {
+        id: "mano",
+        objetivo: "Tus hermanos quieren arrojarte al mar. Extiende tu mano hacia ellos.",
+        guia: { zona: "astillero" },
+        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_mano" }]
+      }
+    ]
+  },
+  {
+    id: 18,
+    titulo: "La travesía",
+    cita: "1 Nefi 18",
+    escena: "travesia",
+    ambiente: "dia",
+    inicio: { x: -1.5, z: -2, yaw: 0 },
+    intro:
+      "El barco está terminado. El Señor os manda levantaros y entrar en él, y el viento os lleva mar adentro. Pero en el camino tus hermanos se rebelan.",
+    pasos: [
+      {
+        id: "construccion",
+        objetivo: "El barco está acabado. Tus hermanos lo miran desde la cubierta.",
+        guia: { zona: "cubierta" },
+        eventos: [{ tipo: "zona", id: "cubierta", dialogo: "c18_construccion" }]
+      },
+      {
+        id: "embarque",
+        objetivo: "La voz del Señor os manda entrar en el barco. Ve hacia la proa.",
+        guia: { zona: "proa" },
+        eventos: [{ tipo: "zona", id: "proa", dialogo: "c18_embarque" }]
+      },
+      {
+        id: "rebelion",
+        objetivo: "Tus hermanos y los hijos de Ismael se han rebelado. Habla con Lamán.",
+        guia: { npc: "laman" },
+        eventos: [{ tipo: "hablar", id: "laman", dialogo: "c18_rebelion" }]
+      },
+      {
+        id: "tempestad",
+        ambiente: "tormenta",
+        mostrar: ["tormenta"],
+        objetivo: "La brújula ha dejado de funcionar y se desata una tempestad. Ve a popa.",
+        guia: { zona: "tempestad" },
+        eventos: [{ tipo: "zona", id: "tempestad", dialogo: "c18_tempestad" }]
+      },
+      {
+        id: "oracion",
+        objetivo: "Atado, acude a tu Dios y alábalo todo el día. Ve junto al mástil.",
+        guia: { zona: "palo" },
+        eventos: [{ tipo: "zona", id: "palo", dialogo: "c18_oracion" }]
+      },
+      {
+        id: "liberacion",
+        ambiente: "dia",
+        ocultar: ["tormenta"],
+        objetivo: "Te han soltado. Toma la brújula y dirige el barco.",
+        guia: { zona: "cubierta" },
+        eventos: [{ tipo: "zona", id: "cubierta", dialogo: "c18_liberacion" }]
+      },
+      {
+        id: "llegada",
+        objetivo: "Después de muchos días de navegación, se ve la tierra prometida. Ve a la proa.",
+        guia: { zona: "tierra" },
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c18_llegada" }]
+      }
+    ]
   }
-,];
+];
 
 export const DIALOGOS = {
   // El huerto de semillas: la familia prepara el futuro en el valle.
@@ -1728,6 +2220,1581 @@ export const DIALOGOS = {
     ]
   },
 
+  // ---------- Capítulo 9: las dos planchas ----------
+  c9_escucha: {
+    lineas: [
+      { narracion: true, t: "Tu padre habla en la tienda y la familia escucha en silencio. Tú, el menor, no pierdes palabra." },
+      { narracion: true, v: [9, 1], cita: true, enfocar: "lehi" },
+      { q: "lehi", t: "Hijo mío, el Señor me ha mostrado cosas que no caben en estas planchas. Algún día tendrás que escribirlas tú." },
+      { narracion: true, t: "Tu padre te mira de un modo que no habías visto antes: como si te entregara algo." }
+    ]
+  },
+  c9_mandato: {
+    lineas: [
+      { narracion: true, t: "Sobre el atril están las planchas de bronce que trajisteis de Jerusalén. A su lado hay dos juegos de planchas nuevas, sin grabar." },
+      { narracion: true, v: [9, 2], cita: true, sonido: "escribir" },
+      { narracion: true, v: [9, 3], cita: true },
+      { q: "nefi", t: "Un mandato del Señor: hacer estas planchas para que se grabe en ellas el ministerio de mi pueblo." },
+      { narracion: true, t: "Pasas la mano por el metal liso. No sabes para qué, pero sabes quién lo ha mandado." }
+    ]
+  },
+  c9_proposito: {
+    lineas: [
+      { narracion: true, t: "Mojas el estilo y grabas las primeras líneas. Un juego de planchas es para el ministerio; el otro, para la historia de los reyes y las guerras." },
+      { narracion: true, v: [9, 4], cita: true, sonido: "escribir" },
+      {
+        eleccion: [
+          {
+            t: "Escribir primero lo que el Señor ha hecho por tu familia.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Empiezas por las misericordias: el libro, la huida, las planchas de bronce, la mano que te desató las ligaduras." }]
+          },
+          {
+            t: "Escribir lo que tu padre te ha enseñado.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Escribes las palabras de tu padre tal como las oíste, sin añadir ni quitar nada." }]
+          },
+          {
+            t: "Escribir para que tus hermanos lo lean algún día.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en Lamán y en Lemuel mientras grabas. Escribes para que ellos también puedan entender." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Terminas la primera página de las planchas menores.",
+        ef: { diario: { ref: "1 Nefi 9:2-4", texto: "Nefi recibe el mandato de hacer dos juegos de planchas: uno para el ministerio de su pueblo y otro para la historia de los reyes y las guerras." } }
+      }
+    ]
+  },
+  c9_sabio: {
+    lineas: [
+      { narracion: true, v: [9, 5], cita: true },
+      { narracion: true, t: "Tu madre te ve con las planchas en las manos y se acerca." },
+      { q: "saria", t: "¿Qué escribes, hijo mío? Tu padre dice que el Señor no te ha dicho para qué." },
+      {
+        eleccion: [
+          {
+            t: "«No sé el propósito, pero sé quién lo manda.»",
+            ef: { fe: 1 },
+            sigue: [
+              { q: "nefi", t: "No sé para qué son, madre. Pero sé quién me las ha mandado hacer." },
+              { q: "saria", t: "Entonces escribe con confianza. El Señor no te pedirá nada que no pueda cumplir." }
+            ]
+          },
+          {
+            t: "Preguntarle si ella también guarda la historia.",
+            ef: { amor: 1 },
+            sigue: [{ q: "saria", t: "Yo la guardo en el corazón, que es donde no se pierde. Pero tú tienes manos para grabarla." }]
+          },
+          {
+            t: "Callar y seguir escribiendo.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Bajas la cabeza y sigues grabando. Tu madre se queda a tu lado un momento, en silencio." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        v: [9, 6],
+        cita: true,
+        ef: { diario: { ref: "1 Nefi 9:5-6", texto: "El Señor manda a Nefi hacer las planchas para un sabio propósito que él desconoce; el Señor sabe todas las cosas desde el principio." } }
+      }
+    ]
+  },
+  c9_cierre: {
+    lineas: [
+      { narracion: true, t: "Guardas las planchas junto a las de bronce y vuelves a la tienda de tu padre." },
+      { q: "lehi", t: "Has escrito bien, hijo mío. Ahora escucha: el Señor me ha hablado de lo que ha de venir, y quiero que lo oigáis todos." },
+      { narracion: true, t: "Tu padre se pone en pie. La tienda queda en silencio." },
+      {
+        narracion: true,
+        t: "Sabes que lo que viene es más grande que el desierto.",
+        ef: { diario: { ref: "1 Nefi 9:1-6", texto: "Nefi hace dos juegos de planchas por mandato del Señor, sin conocer su propósito." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 10: el Mesías que ha de venir ----------
+  c10_profeta: {
+    lineas: [
+      { narracion: true, t: "Tu padre se sienta en el suelo de la tienda y habla con la voz serena de quien ha visto." },
+      { narracion: true, v: [10, 2, 3], cita: true, enfocar: "lehi" },
+      { narracion: true, v: [10, 4], cita: true, sonido: "campana" },
+      { q: "lehi", t: "Seiscientos años después de nuestra partida de Jerusalén, el Señor levantará un Profeta entre los-judíos: un Mesías, un Salvador del mundo." },
+      { narracion: true, t: "Nadie habla. La promesa es más grande que el desierto." }
+    ]
+  },
+  c10_bautismo: {
+    lineas: [
+      { narracion: true, v: [10, 5, 6], cita: true },
+      { narracion: true, v: [10, 7, 8], cita: true },
+      { narracion: true, v: [10, 9, 10], cita: true, sonido: "agua" },
+      { q: "nefi", t: "Un Profeta que bautizará en Betábara, del otro lado del Jordán... y bautizará al Mesías con agua." },
+      {
+        eleccion: [
+          {
+            t: "Preguntar quién es el Cordero de Dios.",
+            ef: { fe: 1 },
+            sigue: [{ q: "lehi", t: "El que quita los pecados del mundo, hijo mío. Todo el género humano está perdido y caído, y solo él puede redimirlo." }]
+          },
+          {
+            t: "Guardar las palabras en el corazón.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Callas y guardas cada palabra. Tu padre asiente, como si supiera lo que piensas." }]
+          },
+          {
+            t: "Pensar en tus hermanos, que no han creído.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Miras a Lamán y a Lemuel, que miran hacia otro lado. Querrías que ellos también lo oyeran." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Tu padre sigue hablando del evangelio que se predicará entre los-judíos.",
+        ef: { diario: { ref: "1 Nefi 10:7-10", texto: "Lehi profetiza de un Profeta que preparará el camino del Señor y bautizará al Mesías en Betábara." } }
+      }
+    ]
+  },
+  c10_olivo: {
+    lineas: [
+      { narracion: true, v: [10, 11, 12], cita: true },
+      { narracion: true, v: [10, 13], cita: true },
+      { narracion: true, v: [10, 14, 15], cita: true, sonido: "campana" },
+      { q: "lehi", t: "La casa de Israel es como un olivo: sus ramas serán desgajadas y esparcidas, y después serán injertadas de nuevo. Por eso el Señor nos lleva a una tierra de promisión." },
+      {
+        eleccion: [
+          {
+            t: "Preguntar qué es la plenitud del evangelio.",
+            ef: { fe: 1 },
+            sigue: [{ q: "lehi", t: "Lo que los profetas han hablado desde el principio, hijo mío. Los gentiles lo recibirán, y entonces Israel será recogido." }]
+          },
+          {
+            t: "Preguntar por qué el Señor los lleva a todos juntos.",
+            ef: { obediencia: 1 },
+            sigue: [{ q: "lehi", t: "Para que se cumpla su palabra: que seríamos conducidos unánimemente a la tierra de promisión." }]
+          },
+          {
+            t: "Mirar a tu familia y pensar en el viaje.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Miras a tu madre, a tus hermanos, a Ismael y a los suyos. Todos caben en la misma promesa." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El olivo sigue en pie junto al río, como un recordatorio.",
+        ef: { diario: { ref: "1 Nefi 10:11-15", texto: "Lehi compara la casa de Israel con un olivo y profetiza que será esparcida y recogida de nuevo, y que la familia será conducida a la tierra de promisión." } }
+      }
+    ]
+  },
+  c10_deseo: {
+    lineas: [
+      { narracion: true, t: "Al terminar, tu padre te mira. Y en tu corazón nace un deseo que no sabes explicar." },
+      { narracion: true, v: [10, 17], cita: true, enfocar: "lehi" },
+      { narracion: true, v: [10, 18], cita: true },
+      { narracion: true, v: [10, 19], cita: true, sonido: "voz" },
+      {
+        eleccion: [
+          {
+            t: "Pedir al Señor ver lo que tu padre vio.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Cierras los ojos y pides con toda tu alma. Sabes que el que busca con diligencia, hallará." }]
+          },
+          {
+            t: "Escribir todo lo que has oído antes de que se te olvide.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Vuelves junto a las planchas y escribes de un tirón, para que no se pierda ni una palabra." }]
+          },
+          {
+            t: "Pedir que tus hermanos entiendan algún día.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Pides por Lamán y por Lemuel, que oyeron lo mismo y no lo creyeron." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        v: [10, 20, 22],
+        cita: true,
+        ef: { diario: { ref: "1 Nefi 10:17-22", texto: "Nefi desea conocer las cosas que su padre vio; el que con diligencia busca, hallará, y los misterios de Dios le serán descubiertos por el poder del Espíritu Santo." } }
+      }
+    ]
+  },
+  c10_cierre: {
+    lineas: [
+      { narracion: true, v: [10, 16], cita: true },
+      { narracion: true, t: "Todo esto ocurrió mientras tu padre vivía en una tienda en el valle de Lemuel." },
+      { narracion: true, t: "Te retiras a un lado, con el corazón lleno, y deseas conocer las cosas que tu padre vio." },
+      {
+        narracion: true,
+        t: "El Señor es el mismo ayer, hoy y para siempre.",
+        ef: { diario: { ref: "1 Nefi 10:16-19", texto: "Lehi termina de profetizar en el valle de Lemuel y Nefi desea ver las cosas que su padre ha visto." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 11: la visión de Nefi ----------
+  c11_montana: {
+    lineas: [
+      { narracion: true, t: "Estás sentado, reflexionando, cuando el Espíritu del Señor te arrebata. El valle desaparece: estás en una montaña que nunca habías visto y que nadie ha pisado.", fundido: true },
+      { narracion: true, v: [11, 1], cita: true, sonido: "voz" },
+      { narracion: true, v: [11, 2, 3], cita: true },
+      { narracion: true, v: [11, 4, 5], cita: true },
+      { narracion: true, v: [11, 6], cita: true, sonido: "campana" },
+      {
+        narracion: true,
+        t: "Una voz exclama desde lo alto: «¡Hosanna al Señor, el Más Alto Dios!» Y sabes que vas a ver lo que has deseado.",
+        ef: { diario: { ref: "1 Nefi 11:1-6", texto: "Nefi es arrebatado en el Espíritu a una montaña muy alta, donde el Espíritu le pregunta qué desea y él pide ver lo que vio su padre." } }
+      }
+    ]
+  },
+  c11_arbol: {
+    lineas: [
+      { narracion: true, v: [11, 7], cita: true, enfocar: "angel" },
+      { narracion: true, t: "Miras, y ves un árbol. Es semejante al que tu padre vio, pero su belleza es muy superior." },
+      { narracion: true, v: [11, 8], cita: true, sonido: "fruto" },
+      { narracion: true, v: [11, 9, 11], cita: true },
+      { narracion: true, v: [11, 12], cita: true, ocultar: ["angel"] },
+      {
+        eleccion: [
+          {
+            t: "Seguir preguntando por el significado del árbol.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El Espíritu ya no está, pero la pregunta sigue en tu corazón. Y sabes que la respuesta llegará." }]
+          },
+          {
+            t: "Guardar silencio y mirar el árbol.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Miras el árbol sin decir nada. Su fruto es deseable, y su belleza no se parece a nada que hayas visto." }]
+          },
+          {
+            t: "Pensar en tu padre, que lo vio antes que tú.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en tu padre, que vio este mismo árbol y no supo explicarlo. Ahora entiendes su silencio." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El Espíritu se ha retirado de tu presencia.",
+        ef: { diario: { ref: "1 Nefi 11:7-12", texto: "Nefi ve el árbol que su padre vio, más hermoso que todos, y el Espíritu se retira de su presencia." } }
+      }
+    ]
+  },
+  c11_virgen: {
+    lineas: [
+      { narracion: true, t: "Miras de nuevo, y ves la gran ciudad de Jerusalén y otras ciudades. Ves Nazaret, y en ella a una virgen.", mostrar: ["maria"], enfocar: "maria" },
+      { narracion: true, v: [11, 13], cita: true },
+      { narracion: true, v: [11, 14], cita: true, mostrar: ["cielos", "angel"], sonido: "campana" },
+      { narracion: true, v: [11, 15, 18], cita: true },
+      { narracion: true, v: [11, 19, 20], cita: true, mostrar: ["cordero"], enfocar: "cordero" },
+      { narracion: true, v: [11, 21], cita: true },
+      { narracion: true, v: [11, 22, 23], cita: true, sonido: "fruto" },
+      {
+        eleccion: [
+          {
+            t: "«Es el amor de Dios que se derrama en el corazón de los hombres.»",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Lo dices en voz alta, y al decirlo lo entiendes: el árbol es el amor de Dios, y ese amor es el Cordero." }]
+          },
+          {
+            t: "Aferrarte a la barra de hierro y seguir mirando.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Te aferras a la barra y miras. La visión no se aparta de ti." }]
+          },
+          {
+            t: "Guardar el fruto en el corazón para tu familia.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en tu madre, en Sam, en tu padre. Querrías que todos comieran de este fruto." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El árbol que tu padre vio era el amor de Dios, que se derrama en el corazón de los hijos de los hombres.",
+        ocultar: ["cielos"],
+        ef: { diario: { ref: "1 Nefi 11:13-23", texto: "Nefi ve a la virgen de Nazaret y al Cordero de Dios, y aprende que el árbol de la vida representa el amor de Dios." } }
+      }
+    ]
+  },
+  c11_barra: {
+    lineas: [
+      { narracion: true, v: [11, 24], cita: true },
+      { narracion: true, v: [11, 25], cita: true, enfocar: "angel" },
+      {
+        eleccion: [
+          {
+            t: "Aferrarte a la barra con las dos manos.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "La barra es fría y firme. Quien la escucha y se aferra a ella no perece." }]
+          },
+          {
+            t: "Preguntar cómo se aferra uno a la palabra de Dios.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Sabes la respuesta: leyéndola, escuchándola y viviéndola. No hay otro camino." }]
+          },
+          {
+            t: "Pensar en tus hermanos, que no se aferran.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en Lamán y en Lemuel, que están al otro lado del río y no quieren cruzar." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "La barra de hierro es la palabra de Dios, que conduce a la fuente de aguas vivas.",
+        ef: { diario: { ref: "1 Nefi 11:24-25", texto: "Nefi ve al Hijo de Dios entre los hombres y aprende que la barra de hierro representa la palabra de Dios." } }
+      }
+    ]
+  },
+  c11_ministerio: {
+    lineas: [
+      { narracion: true, v: [11, 26, 27], cita: true, mostrar: ["angel"], enfocar: "angel" },
+      { narracion: true, v: [11, 28, 29], cita: true },
+      { narracion: true, v: [11, 30, 31], cita: true, sonido: "campana" },
+      {
+        eleccion: [
+          {
+            t: "Escuchar al Cordero con todo el corazón.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Las multitudes se reúnen para escucharlo. Tú también te detienes a oír." }]
+          },
+          {
+            t: "Recordar que tú también eres un testigo.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Sabes que lo que ves tendrás que escribirlo, para que otros lo crean." }]
+          },
+          {
+            t: "Desear que tu familia lo viera contigo.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Deseas que tu padre, tu madre y tus hermanos estuvieran aquí, a tu lado." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El Cordero de Dios va entre los hijos de los hombres, y las multitudes se acercan a él.",
+        ef: { diario: { ref: "1 Nefi 11:26-31", texto: "Nefi ve al Redentor ministrar entre el pueblo con poder y gran gloria, y a doce que lo siguen." } }
+      }
+    ]
+  },
+  c11_cruz: {
+    lineas: [
+      { narracion: true, v: [11, 32], cita: true, mostrar: ["cruz"], enfocar: "cruz" },
+      { narracion: true, v: [11, 33], cita: true, sonido: "tension" },
+      { narracion: true, v: [11, 34, 35], cita: true, mostrar: ["edificio"] },
+      { narracion: true, v: [11, 36], cita: true, ocultar: ["cruz", "edificio", "maria", "cordero", "cielos"] },
+      {
+        narracion: true,
+        t: "El grande y espacioso edificio era el orgullo del mundo. Y cayó, y su caída fue grande en extremo.",
+        ef: { diario: { ref: "1 Nefi 11:32-36", texto: "Nefi ve al Cordero levantado sobre la cruz y a las multitudes reunidas en el edificio grande y espacioso, que representa el orgullo del mundo y cae." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 12: la tierra de promisión ----------
+  c12_posteridad: {
+    lineas: [
+      { narracion: true, v: [12, 1], cita: true, enfocar: "angel" },
+      { narracion: true, t: "Miras hacia el mar, y al otro lado se ve la tierra de promisión: un país que no has pisado y que el Señor ha preparado para tu familia." },
+      { narracion: true, v: [12, 2, 3], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "Aferrarte a la promesa del Señor.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Sabes que el Señor cumple sus promesas, aunque el camino sea largo." }]
+          },
+          {
+            t: "Preguntar cuánto durará el viaje.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "La respuesta no llega en palabras: llega en la certeza de que el Señor va delante." }]
+          },
+          {
+            t: "Pensar en los hijos que aún no han nacido.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en tus hijos, y en los hijos de tus hijos, que vivirán en esa tierra." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "La tierra de promisión está al otro lado del mar.",
+        ef: { diario: { ref: "1 Nefi 12:1-3", texto: "Nefi ve la tierra de promisión y las guerras y contiendas que habrá en ella." } }
+      }
+    ]
+  },
+  c12_tinieblas: {
+    lineas: [
+      { narracion: true, t: "Un vapor de tinieblas cubre la faz de la tierra. Hay relámpagos, truenos y terremotos, y todo se sacude.", sonido: "tinieblas" },
+      { narracion: true, v: [12, 4], cita: true },
+      { narracion: true, v: [12, 5], cita: true, sonido: "campana" },
+      {
+        eleccion: [
+          {
+            t: "Aguantar en la obscuridad hasta que pase.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Aguantas. Y el vapor de tinieblas desaparece de sobre la faz de la tierra." }]
+          },
+          {
+            t: "Clamar al Señor en medio de la tempestad.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Clamas, y la obscuridad se abre como una cortina." }]
+          },
+          {
+            t: "Buscar a los tuyos en la obscuridad.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Buscas a tu familia entre las sombras, y la obscuridad no te vence." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El vapor de tinieblas desapareció de sobre la faz de la tierra.",
+        ef: { diario: { ref: "1 Nefi 12:4-5", texto: "Nefi ve un vapor de tinieblas sobre la tierra de promisión, con relámpagos, truenos y terremotos, y ve que después desaparece." } }
+      }
+    ]
+  },
+  c12_cordero: {
+    lineas: [
+      { narracion: true, v: [12, 6], cita: true, mostrar: ["cielos"], sonido: "campana" },
+      { narracion: true, v: [12, 7, 8], cita: true },
+      { narracion: true, v: [12, 9, 10], cita: true, enfocar: "angel" },
+      {
+        narracion: true,
+        t: "Los doce discípulos del Cordero juzgarán a tu posteridad, y son justos para siempre a causa de su fe.",
+        ocultar: ["cielos"],
+        ef: { diario: { ref: "1 Nefi 12:6-10", texto: "Nefi ve al Cordero de Dios descender del cielo y a doce discípulos escogidos para ministrar a los de su descendencia." } }
+      }
+    ]
+  },
+  c12_guerras: {
+    lineas: [
+      { narracion: true, v: [12, 11, 12], cita: true },
+      { narracion: true, v: [12, 13, 15], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "Preguntar por qué permite el Señor que haya guerra.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Sabes que el Señor no quita la libertad: deja que los hombres elijan, y ellos eligen la guerra." }]
+          },
+          {
+            t: "Aceptar lo que el ángel te muestra.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Asientes en silencio. Lo que ves es lo que será." }]
+          },
+          {
+            t: "Llorar por los que sufren.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Lloras por los que caen, y tu llanto es una oración." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Las generaciones pasan en guerras y contiendas en la tierra de promisión.",
+        ef: { diario: { ref: "1 Nefi 12:11-15", texto: "Nefi ve morir en rectitud a tres generaciones y a la posteridad de sus hermanos contender contra la suya." } }
+      }
+    ]
+  },
+  c12_edificio: {
+    lineas: [
+      { narracion: true, v: [12, 16], cita: true },
+      { narracion: true, v: [12, 17], cita: true, sonido: "tinieblas" },
+      { narracion: true, v: [12, 18], cita: true, mostrar: ["edificio"], enfocar: "edificio" },
+      {
+        eleccion: [
+          {
+            t: "Apartar la vista del edificio y mirar al árbol.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "Apartas la vista. El edificio se queda atrás, con su ruido." }]
+          },
+          {
+            t: "Preguntar cómo se vence el orgullo.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "La respuesta es la barra de hierro: la palabra de Dios, aferrada con firmeza." }]
+          },
+          {
+            t: "Recordar a tus hermanos, que miran el edificio.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en Lamán y en Lemuel, que siempre miran hacia donde no deben." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El río de aguas sucias, los vapores de tinieblas y el edificio: todo lo has entendido.",
+        ocultar: ["edificio"],
+        ef: { diario: { ref: "1 Nefi 12:16-18", texto: "El ángel explica a Nefi que la fuente de aguas sucias es la inmundicia, los vapores son las tentaciones del diablo y el edificio las vanas ilusiones y el orgullo de los hombres." } }
+      }
+    ]
+  },
+  c12_degeneracion: {
+    lineas: [
+      { narracion: true, v: [12, 19, 21], cita: true },
+      { narracion: true, v: [12, 22, 23], cita: true, sonido: "tension" },
+      {
+        narracion: true,
+        t: "Los de la posteridad de tus hermanos vencen a los tuyos, y degeneran en la incredulidad.",
+        ef: { diario: { ref: "1 Nefi 12:19-23", texto: "Nefi ve que la posteridad de sus hermanos vence a la suya y que, después, degeneran en la incredulidad." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 13: la gran iglesia y el libro ----------
+  c13_naciones: {
+    lineas: [
+      { narracion: true, v: [13, 1, 3], cita: true, enfocar: "angel" },
+      { narracion: true, v: [13, 4], cita: true },
+      { narracion: true, t: "Entre las naciones de los gentiles ves formarse una iglesia que no es la del Cordero." },
+      {
+        eleccion: [
+          {
+            t: "Preguntar cómo se reconoce esa iglesia.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El ángel te lo dirá: por sus obras." }]
+          },
+          {
+            t: "Escuchar sin interrumpir.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Callas y miras. El ángel sigue hablando." }]
+          },
+          {
+            t: "Pensar en los que serán engañados.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en los que creerán en ella, y en cómo advertirlos." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Las naciones y los reinos de los gentiles se levantan sobre la tierra.",
+        ef: { diario: { ref: "1 Nefi 13:1-4", texto: "Nefi ve muchas naciones y reinos de los gentiles, y entre ellos la formación de una grande iglesia." } }
+      }
+    ]
+  },
+  c13_iglesia: {
+    lineas: [
+      { narracion: true, v: [13, 5, 6], cita: true, mostrar: ["edificio"], enfocar: "edificio" },
+      { narracion: true, v: [13, 7, 9], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "Reconocer el oro y la plata como su fuerza.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Lo entiendes: no es la fe lo que la sostiene, sino las alabanzas del mundo." }]
+          },
+          {
+            t: "Apartarte de sus puertas.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Te apartas del edificio y de su música." }]
+          },
+          {
+            t: "Recordar a los santos que mata.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en los que mueren por su fe, y tu corazón se entristece." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El diablo es el fundador de esa iglesia.",
+        ocultar: ["edificio"],
+        ef: { diario: { ref: "1 Nefi 13:5-9", texto: "Nefi ve la grande y abominable iglesia, fundada por el diablo, que mata a los santos de Dios y se gloría del oro, la plata y las sedas del mundo." } }
+      }
+    ]
+  },
+  c13_aguas: {
+    lineas: [
+      { narracion: true, v: [13, 10, 12], cita: true, sonido: "agua" },
+      { narracion: true, v: [13, 13, 15], cita: true },
+      { narracion: true, v: [13, 16, 19], cita: true, sonido: "campana" },
+      {
+        narracion: true,
+        t: "Un hombre cruza las muchas aguas, y el Espíritu de Dios obra sobre los gentiles.",
+        ef: { diario: { ref: "1 Nefi 13:10-19", texto: "Nefi ve las muchas aguas que separan a los gentiles de la posteridad de sus hermanos, y a un hombre que cruza esas aguas con el Espíritu de Dios." } }
+      }
+    ]
+  },
+  c13_libro: {
+    lineas: [
+      { narracion: true, v: [13, 20, 22], cita: true, enfocar: "libro" },
+      { narracion: true, v: [13, 23, 25], cita: true, sonido: "escribir" },
+      {
+        eleccion: [
+          {
+            t: "Preguntar de dónde viene el libro.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El ángel te lo dice: proviene de la boca de un judío, y contiene el evangelio." }]
+          },
+          {
+            t: "Leer el libro con atención.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Te inclinas sobre el libro y lees. Es la historia de un pueblo, escrita con la mano de Dios." }]
+          },
+          {
+            t: "Desear que tu familia lo leyera.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en tu padre, que daría su vida por estas palabras." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El libro que ves entre los gentiles salió de la boca de un judío.",
+        ef: { diario: { ref: "1 Nefi 13:20-25", texto: "Nefi ve un libro entre los gentiles, que proviene de la boca de un judío y contiene la historia de la creación y de los profetas." } }
+      }
+    ]
+  },
+  c13_plenitud: {
+    lineas: [
+      { narracion: true, v: [13, 26, 28], cita: true },
+      { narracion: true, v: [13, 29, 32], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "Preguntar si el libro se ha perdido para siempre.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El ángel te dice que no: el Señor no permitirá que los gentiles permanezcan para siempre en esa ceguedad." }]
+          },
+          {
+            t: "Guardar la promesa del Señor.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Guardas la promesa: el Cordero será misericordioso con los gentiles." }]
+          },
+          {
+            t: "Sentir el dolor de los que no conocen el evangelio.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Sientes el dolor de los que caminan a ciegas, y deseas que vean." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Del libro se han quitado cosas claras y de gran valor, pero el Señor no abandonará a los gentiles.",
+        ef: { diario: { ref: "1 Nefi 13:26-32", texto: "Nefi ve que la grande y abominable iglesia quita del libro cosas claras y de gran valor, y que el Señor no permitirá que los gentiles permanezcan siempre en esa ceguedad." } }
+      }
+    ]
+  },
+  c13_restauracion: {
+    lineas: [
+      { narracion: true, v: [13, 33, 36], cita: true, sonido: "campana" },
+      { narracion: true, v: [13, 37, 39], cita: true },
+      { narracion: true, v: [13, 40, 42], cita: true, sonido: "voz" },
+      {
+        narracion: true,
+        t: "El Cordero se manifestará a todas las naciones, y los últimos anales establecerán la verdad de los primeros.",
+        ef: { diario: { ref: "1 Nefi 13:33-42", texto: "Nefi ve que el Cordero se manifestará a la posteridad de sus hermanos, que se escribirá su evangelio y que los últimos anales establecerán la verdad de los primeros." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 14: las dos iglesias ----------
+  c14_gentiles: {
+    lineas: [
+      { narracion: true, v: [14, 1, 2], cita: true, enfocar: "angel" },
+      { narracion: true, v: [14, 3, 4], cita: true },
+      { narracion: true, v: [14, 5, 6], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "Pedir que los gentiles se arrepientan.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Lo pides en tu corazón: que ablanden el corazón y no rechacen al Cordero." }]
+          },
+          {
+            t: "Aferrarte a la promesa del Señor.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Si escuchan al Cordero, serán contados entre la posteridad de tu padre." }]
+          },
+          {
+            t: "Escribir la advertencia para los tuyos.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Sabes que tendrás que escribirla: «¡Ay de los gentiles, si endurecen sus corazones!»" }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Si los gentiles escuchan al Cordero, serán contados entre la posteridad de tu padre.",
+        ef: { diario: { ref: "1 Nefi 14:1-6", texto: "Nefi ve que si los gentiles escuchan al Cordero serán contados entre la posteridad de su padre, y que si endurecen sus corazones les sobrevendrá el mal." } }
+      }
+    ]
+  },
+  c14_obra: {
+    lineas: [
+      { narracion: true, v: [14, 7], cita: true, sonido: "campana" },
+      { narracion: true, v: [14, 8], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Preguntar cómo será esa obra.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El ángel te dice que será una obra grande y maravillosa, y que nadie la podrá destruir." }]
+          },
+          {
+            t: "Escribir lo que has visto.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Escribes: el Señor hará una obra grande y maravillosa entre los hijos de los hombres." }]
+          },
+          {
+            t: "Deseas que tus hijos la vean.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en los hijos que tendrás, que vivirán cuando esa obra se cumpla." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El Señor hará una obra grande y maravillosa entre los hijos de los hombres.",
+        ef: { diario: { ref: "1 Nefi 14:7-8", texto: "Nefi ve que el Señor hará una obra grande y maravillosa entre los hijos de los hombres, y que el Padre se acordará de los convenios con la casa de Israel." } }
+      }
+    ]
+  },
+  c14_dosiglesias: {
+    lineas: [
+      { narracion: true, v: [14, 9], cita: true },
+      { narracion: true, v: [14, 10], cita: true, mostrar: ["edificio"], enfocar: "edificio" },
+      { narracion: true, v: [14, 11, 13], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "Preguntar cuál es la iglesia del Cordero.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Es la que guarda los mandamientos y no tiene por fuerza el número, sino la fe." }]
+          },
+          {
+            t: "Apartarte de la ramera de toda la tierra.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Te apartas de ella y de sus muchas aguas." }]
+          },
+          {
+            t: "Compadecer a los que siguen el engaño.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Sientes compasión por los que siguen el engaño, y deseas que se arrepientan." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "No hay más que dos iglesias: la del Cordero de Dios y la del diablo.",
+        ocultar: ["edificio"],
+        ef: { diario: { ref: "1 Nefi 14:9-13", texto: "Nefi ve que no hay más que dos iglesias, la del Cordero de Dios y la del diablo, y que la ramera de toda la tierra se asienta sobre muchas aguas." } }
+      }
+    ]
+  },
+  c14_ira: {
+    lineas: [
+      { narracion: true, v: [14, 14, 15], cita: true },
+      { narracion: true, v: [14, 16, 17], cita: true, sonido: "tension" },
+      {
+        narracion: true,
+        t: "La ira de Dios se derrama sobre la grande y abominable iglesia.",
+        ef: { diario: { ref: "1 Nefi 14:14-17", texto: "Nefi ve que el poder del Cordero desciende sobre los santos y que la ira de Dios se derrama sobre la grande y abominable iglesia, con guerras y rumores de guerras." } }
+      }
+    ]
+  },
+  c14_juan: {
+    lineas: [
+      { narracion: true, v: [14, 18, 20], cita: true, mostrar: ["juan"], enfocar: "juan" },
+      { narracion: true, v: [14, 21, 23], cita: true },
+      { narracion: true, v: [14, 24, 27], cita: true, sonido: "escribir" },
+      {
+        narracion: true,
+        t: "El nombre del apóstol del Cordero era Juan.",
+        ocultar: ["juan"],
+        ef: { diario: { ref: "1 Nefi 14:18-27", texto: "Nefi ve a un hombre vestido con un manto blanco, uno de los doce apóstoles del Cordero, cuyo nombre era Juan, que escribirá el resto de estas cosas." } }
+      }
+    ]
+  },
+  c14_testimonio: {
+    lineas: [
+      { narracion: true, v: [14, 28], cita: true },
+      { narracion: true, v: [14, 29], cita: true, sonido: "campana" },
+      { narracion: true, v: [14, 30], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Dar testimonio de lo que has visto.",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Lo dices en voz alta: viste las cosas que tu padre vio, y el ángel del Señor te las hizo saber." }]
+          },
+          {
+            t: "Escribir solo lo que se te permite.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "Escribes lo que se te ha mandado, y callas lo que se te ha prohibido." }]
+          },
+          {
+            t: "Agradecer que tu padre lo vio antes que tú.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Agradeces que tu padre haya visto lo mismo, y que no estés solo en esto." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Cesas de hablar de las cosas que viste cuando fuiste llevado en el Espíritu.",
+        ef: { diario: { ref: "1 Nefi 14:28-30", texto: "Nefi da testimonio de que vio las cosas que su padre vio, y que se le prohíbe escribir el resto." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 15: el olivo y la barra ----------
+  c15_vuelta: {
+    lineas: [
+      { narracion: true, t: "Vuelves a la tienda de tu padre. Todo sigue igual, pero tú ya no eres el mismo.", fundido: true },
+      { narracion: true, v: [15, 1], cita: true },
+      { narracion: true, v: [15, 2, 3], cita: true },
+      { narracion: true, v: [15, 4, 5], cita: true, sonido: "tension" },
+      {
+        narracion: true,
+        t: "Tus hermanos disputan entre sí. A ti te toca escucharlos.",
+        ef: { diario: { ref: "1 Nefi 15:1-5", texto: "Nefi vuelve a la tienda de su padre, apesadumbrado por la dureza de sus hermanos, que disputan sobre las cosas que Lehi les ha hablado." } }
+      }
+    ]
+  },
+  c15_disputa: {
+    lineas: [
+      { narracion: true, v: [15, 6, 7], cita: true, enfocar: "laman" },
+      { q: "laman", t: "No podemos comprender las palabras de nuestro padre sobre las ramas naturales del olivo." },
+      { narracion: true, v: [15, 8, 9], cita: true },
+      { narracion: true, v: [15, 10, 11], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "«¿Habéis preguntado al Señor?»",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Se lo preguntas, y ellos callan. No han orado, porque no creen que el Señor les hable." }]
+          },
+          {
+            t: "Explicarles con paciencia.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Les hablas despacio, como a un niño que no entiende. Algunos escuchan." }]
+          },
+          {
+            t: "Advertirles del peligro de endurecer el corazón.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Les adviertes: si endurecen el corazón, el Señor no les dará a conocer sus misterios." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Tus hermanos no han perguntado al Señor, y por eso no comprenden.",
+        ef: { diario: { ref: "1 Nefi 15:6-11", texto: "Nefi pregunta a sus hermanos si han consultado al Señor, y les recuerda que si no endurecen el corazón y piden con fe, el Espíritu Santo les Manifestará la verdad." } }
+      }
+    ]
+  },
+  c15_olivo: {
+    lineas: [
+      { narracion: true, v: [15, 12, 13], cita: true },
+      { narracion: true, v: [15, 14, 16], cita: true, sonido: "campana" },
+      { narracion: true, v: [15, 17, 20], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Explicar el injerto con una rama de olivo.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Lo explicas con las manos: la rama natural, el injerto, el fruto. Es la obra de Dios, no la de los hombres." }]
+          },
+          {
+            t: "Repetirles las palabras de Isaías.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Les repites las palabras de Isaías sobre la restauración de los-judíos, y ellos escuchan en silencio." }]
+          },
+          {
+            t: "Decirles que la promesa es también para ellos.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Les dices que la promesa no es solo para ti: es para toda la casa de Israel, y también para ellos." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "La casa de Israel fue comparada a un olivo, y sus ramas serán injertadas de nuevo.",
+        ef: { diario: { ref: "1 Nefi 15:12-20", texto: "Nefi explica a sus hermanos el olivo: las ramas naturales serán injertadas por medio de la plenitud del evangelio, y el resto de la posteridad sabrá que es de la casa de Israel." } }
+      }
+    ]
+  },
+  c15_barra: {
+    lineas: [
+      { narracion: true, v: [15, 21, 22], cita: true },
+      { narracion: true, v: [15, 23, 25], cita: true, sonido: "campana" },
+      { narracion: true, v: [15, 26, 30], cita: true, sonido: "agua" },
+      {
+        eleccion: [
+          {
+            t: "«La barra de hierro es la palabra de Dios.»",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "Se lo dices con toda la energía de tu alma: quien escucha la palabra de Dios y se aferra a ella no perece." }]
+          },
+          {
+            t: "Explicarles qué es el río.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El agua que tu padre vio es la inmundicia, y el abismo que separa a los inicuos del árbol de la vida." }]
+          },
+          {
+            t: "Pedirles que se aferren a la barra.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Les pides, con el corazón partido, que se aferren a la barra y no se suelten." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "La barra de hierro es la palabra de Dios, y el río es la inmundicia que separa a los inicuos del árbol.",
+        ef: { diario: { ref: "1 Nefi 15:21-30", texto: "Nefi explica a sus hermanos que la barra de hierro es la palabra de Dios, y que el río de agua representa la inmundicia y el abismo que separa a los inicuos del árbol de la vida." } }
+      }
+    ]
+  },
+  c15_abismo: {
+    lineas: [
+      { narracion: true, v: [15, 31, 33], cita: true },
+      { narracion: true, v: [15, 34, 36], cita: true, sonido: "tinieblas" },
+      {
+        eleccion: [
+          {
+            t: "Advertirles del infierno.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Les adviertes: el reino de Dios no es inmundo, y ninguna cosa impura puede entrar en él." }]
+          },
+          {
+            t: "Pedir al Señor que ablande sus corazones.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Oras por ellos en silencio, como lo has hecho desde niño." }]
+          },
+          {
+            t: "Abrazar a tus hermanos.",
+            ef: { amor: 2 },
+            sigue: [{ narracion: true, t: "Los abrazas. No te rechazan del todo." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Los malos son desechados de entre los justos, y también de aquel árbol de la vida.",
+        ef: { diario: { ref: "1 Nefi 15:31-36", texto: "Nefi explica que el abismo representa el infierno preparado para los inicuos, y que ninguna cosa impura puede entrar en el reino de Dios." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 16: la Liahona y el arco ----------
+  c16_bodas: {
+    lineas: [
+      { narracion: true, v: [16, 1, 2], cita: true },
+      { narracion: true, v: [16, 3, 5], cita: true },
+      { narracion: true, v: [16, 6, 8], cita: true },
+      { narracion: true, t: "Tus hermanos se han humillado. Tú tomas por esposa a una de las hijas de Ismael, y ellos a las otras." },
+      {
+        narracion: true,
+        t: "La familia crece antes de partir.",
+        ef: { diario: { ref: "1 Nefi 16:1-8", texto: "Los hermanos de Nefi se humillan ante el Señor, y Nefi y sus hermanos se casan con las hijas de Ismael." } }
+      }
+    ]
+  },
+  c16_esfera: {
+    lineas: [
+      { narracion: true, v: [16, 9], cita: true, sonido: "voz" },
+      { narracion: true, v: [16, 10], cita: true, sonido: "liahona", ef: { objeto: "liahona" } },
+      { narracion: true, v: [16, 11, 12], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Mirar la esfera con atención.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "La esfera es de bronce, y en ella hay dos agujas. Señala el camino que el Señor ha preparado." }]
+          },
+          {
+            t: "Recoger todo lo que hay que llevar.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Recoges las provisiones que el Señor no ha prohibido, y lo dejas todo ordenado." }]
+          },
+          {
+            t: "Despedirse del valle donde habéis vivido.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Miras el río, el altar y el huerto. Ha sido vuestro hogar durante mucho tiempo." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "La Liahona señala el camino.",
+        ef: { diario: { ref: "1 Nefi 16:9-12", texto: "El Señor habla a Lehi de noche y, a la mañana siguiente, aparece una esfera de bronce en la entrada de la tienda: la Liahona, que los guiará por el desierto." } }
+      }
+    ]
+  },
+  c16_partida: {
+    lineas: [
+      { narracion: true, v: [16, 13], cita: true, sonido: "amanecer" },
+      { narracion: true, v: [16, 14, 15], cita: true },
+      { narracion: true, v: [16, 16, 17], cita: true, sonido: "liahona" },
+      {
+        eleccion: [
+          {
+            t: "Seguir las indicaciones de la esfera.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "La esfera os dirige por los parajes más fértiles del desierto. La seguís sin dudar." }]
+          },
+          {
+            t: "Dar gracias por el camino.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Das gracias: el Señor no os ha dejado solos en la arena." }]
+          },
+          {
+            t: "Ayudar a los más pequeños y a los mayores.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Cargas con los fardos de los niños y de los abuelos. Nadie se queda atrás." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Seguís las indicaciones de la esfera por los parajes más fértiles del desierto.",
+        ef: { diario: { ref: "1 Nefi 16:13-17", texto: "La familia parte más allá del río Lamán y sigue las indicaciones de la esfera, que los dirige por los parajes más fértiles del desierto." } }
+      }
+    ]
+  },
+  c16_arco: {
+    lineas: [
+      { narracion: true, v: [16, 18], cita: true, sonido: "tension" },
+      { narracion: true, v: [16, 19, 20], cita: true },
+      { narracion: true, v: [16, 21, 22], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Afligirte con tus hermanos.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Te afliges con ellos, porque sabes lo que es el hambre." }]
+          },
+          {
+            t: "No murmurar contra el Señor.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Callas. Sabes que el Señor no los ha abandonado." }]
+          },
+          {
+            t: "Buscar madera para hacer un arco nuevo.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Te pones en marcha: un arco de madera y una flecha de un palo recto." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Tu arco de acero fino se ha roto, y las familias vuelven sin alimento.",
+        ef: { diario: { ref: "1 Nefi 16:18-22", texto: "Nefi rompe su arco de acero fino y las familias sufren hambre; Lamán, Lemuel y los hijos de Ismael murmuran." } }
+      }
+    ]
+  },
+  c16_arconuevo: {
+    lineas: [
+      { narracion: true, v: [16, 23], cita: true, sonido: "madera" },
+      { narracion: true, v: [16, 24, 25], cita: true, sonido: "voz" },
+      {
+        eleccion: [
+          {
+            t: "Armarte con el arco y la flecha.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Te armas con el arco de madera y la flecha de un palo recto. Es poco, pero es lo que el Señor te ha dado." }]
+          },
+          {
+            t: "Pedir al Señor que bendiga tu trabajo.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Pides al Señor que bendiga tus manos, y el Señor responde a tu padre." }]
+          },
+          {
+            t: "Repartir la poca comida que queda.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Repartes lo poco que queda entre los niños y los enfermos." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Haces un arco de madera y una flecha de un palo recto.",
+        ef: { objeto: "arco", diario: { ref: "1 Nefi 16:23-25", texto: "Nefi hace un arco de madera y una flecha de un palo recto, y el Señor reprende a Lehi por haber murmurado." } }
+      }
+    ]
+  },
+  c16_cima: {
+    lineas: [
+      { narracion: true, v: [16, 26, 27], cita: true, sonido: "liahona" },
+      { narracion: true, v: [16, 28, 29], cita: true },
+      { narracion: true, v: [16, 30, 31], cita: true, sonido: "tension" },
+      { narracion: true, v: [16, 32], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Bajar la caza y repartirla.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Bajas con los animales que has cazado y los repartes entre las familias. Todos comen." }]
+          },
+          {
+            t: "Dar gracias al Señor por el alimento.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Das gracias. El Señor ha proveído otra vez." }]
+          },
+          {
+            t: "Volver a la esfera y leer lo que escribe.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Vuelves a la esfera. La escritura nueva es fácil de leer, y os da entendimiento." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Subes a la cima de la montaña, como indica la esfera, y cazas para las familias.",
+        ef: { diario: { ref: "1 Nefi 16:26-32", texto: "Nefi ve que las agujas de la esfera funcionan de acuerdo con la fe y la diligencia, sube a la cima de la montaña y caza para su familia." } }
+      }
+    ]
+  },
+  c16_nahom: {
+    lineas: [
+      { narracion: true, v: [16, 33, 34], cita: true },
+      { narracion: true, v: [16, 35, 36], cita: true, sonido: "tension" },
+      { narracion: true, v: [16, 37, 38], cita: true },
+      { narracion: true, v: [16, 39], cita: true, sonido: "voz" },
+      {
+        eleccion: [
+          {
+            t: "Consolar a las hijas de Ismael.",
+            ef: { amor: 2 },
+            sigue: [{ narracion: true, t: "Lloras con ellas. No hay palabras, pero estás ahí." }]
+          },
+          {
+            t: "No responder a la amenaza.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Callas. El Señor está con vosotros, y la voz del Señor los amonesta." }]
+          },
+          {
+            t: "Confiar en que el Señor los protegerá.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Sabes que el Señor no los abandonará, aunque ellos quieran volver a Jerusalén." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Ismael muere en Nahom, y sus hijas se lamentan. El Señor está con vosotros.",
+        ef: { diario: { ref: "1 Nefi 16:33-39", texto: "Muere Ismael en Nahom, sus hijas se lamentan y Lamán y los hijos de Ismael quieren volver a Jerusalén; la voz del Señor los amonesta." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 17: el barco ----------
+  c17_abundancia: {
+    lineas: [
+      { narracion: true, v: [17, 1, 2], cita: true, sonido: "olas" },
+      { narracion: true, v: [17, 3, 4], cita: true },
+      { narracion: true, v: [17, 5, 6], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Dar gracias por llegar al mar.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Das gracias. Ocho años de desierto, y el Señor los ha llevado hasta aquí." }]
+          },
+          {
+            t: "Plantar las tiendas junto al mar.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Plantas las tiendas a orillas del mar, como el Señor lo ha mandado." }]
+          },
+          {
+            t: "Repartir la fruta y la miel silvestre.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Repartes la fruta y la miel entre los niños. Es la primera vez en mucho tiempo que comen hasta saciarse." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Después de ocho años en el desierto, llegáis a la tierra de Abundancia.",
+        ef: { diario: { ref: "1 Nefi 17:1-6", texto: "La familia viaja ocho años por el desierto y llega a la tierra de Abundancia, a orillas del mar, donde planta sus tiendas." } }
+      }
+    ]
+  },
+  c17_mandato: {
+    lineas: [
+      { narracion: true, v: [17, 7], cita: true, sonido: "voz" },
+      { narracion: true, v: [17, 8], cita: true, sonido: "campana" },
+      { narracion: true, v: [17, 9, 10], cita: true },
+      {
+        eleccion: [
+          {
+            t: "«Señor, ¿a dónde debo ir para encontrar el mineral?»",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Lo preguntas, y el Señor te dice a dónde ir. Nunca te deja sin respuesta." }]
+          },
+          {
+            t: "Aceptar el mandato sin dudar.",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Aceptas. No sabes cómo se construye un barco, pero sabes quién te lo mostrará." }]
+          },
+          {
+            t: "Pensar en tu familia, que cruzará el mar.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en tu familia, y en la tierra que los espera al otro lado." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El Señor te manda construir un barco según la manera que él te mostrará.",
+        ef: { diario: { ref: "1 Nefi 17:7-10", texto: "El Señor manda a Nefi construir un barco según la manera que él le mostrará, y le indica dónde encontrar el mineral para hacer herramientas." } }
+      }
+    ]
+  },
+  c17_fuelle: {
+    lineas: [
+      { narracion: true, v: [17, 11], cita: true, sonido: "tension" },
+      { narracion: true, v: [17, 12, 13], cita: true },
+      { narracion: true, v: [17, 14, 16], cita: true, sonido: "madera" },
+      {
+        eleccion: [
+          {
+            t: "Trabajar sin descanso en las herramientas.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "Trabajas día y noche. El metal fundido de la roca se convierte en herramientas." }]
+          },
+          {
+            t: "Agradecer que el Señor sea vuestra luz.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Agradeces: el Señor ha sido vuestra luz en el desierto, y lo será en el mar." }]
+          },
+          {
+            t: "Enseñar a los jóvenes el oficio.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Enseñas a los jóvenes a fundir y a forjar. El saber no se pierde si se comparte." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Haces un fuelle con pieles de animales y herramientas con el metal que fundes de la roca.",
+        ef: { diario: { ref: "1 Nefi 17:11-16", texto: "Nefi hace un fuelle con pieles de animales para avivar el fuego y fabrica herramientas con el metal que funde de la roca." } }
+      }
+    ]
+  },
+  c17_murmuracion: {
+    lineas: [
+      { narracion: true, v: [17, 17, 18], cita: true, enfocar: "laman" },
+      { narracion: true, v: [17, 19, 21], cita: true, sonido: "tension" },
+      { narracion: true, v: [17, 22], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Afligirte por la dureza de sus corazones.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Te afliges. No es el trabajo lo que te duele, sino su incredulidad." }]
+          },
+          {
+            t: "Seguir construyendo.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Vuelves al barco. El Señor te ha mandado, y eso basta." }]
+          },
+          {
+            t: "Responder con la palabra de Dios.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Les respondes con las Escrituras: el Señor estima a toda carne igual." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Tus hermanos murmuran contra ti y no quieren trabajar.",
+        ef: { diario: { ref: "1 Nefi 17:17-22", texto: "Los hermanos de Nefi murmuran contra él, no quieren trabajar y no creen que sea capaz de construir un barco." } }
+      }
+    ]
+  },
+  c17_moises: {
+    lineas: [
+      { narracion: true, v: [17, 23, 25], cita: true },
+      { narracion: true, v: [17, 26, 29], cita: true, sonido: "campana" },
+      { narracion: true, v: [17, 30, 35], cita: true },
+      { narracion: true, v: [17, 36, 41], cita: true },
+      { narracion: true, v: [17, 42, 47], cita: true, sonido: "tension" },
+      {
+        eleccion: [
+          {
+            t: "«El Señor estima a toda carne igual.»",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Lo dices con fuerza: el que es justo es favorecido de Dios, sea de la nación que sea." }]
+          },
+          {
+            t: "Recordarles el mar Rojo y el maná.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Les recuerdas el mar Rojo, el maná y la roca que dio agua. El Señor siempre abre camino." }]
+          },
+          {
+            t: "Decirles que tu alma se parte por ellos.",
+            ef: { amor: 2 },
+            sigue: [{ narracion: true, t: "Se lo dices con el corazón roto: temes que sean desechados." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Les hablas de Moisés y del poder de Dios, y tus hermanos se enojan contigo.",
+        ef: { diario: { ref: "1 Nefi 17:23-47", texto: "Nefi recuerda a sus hermanos la salida de Egipto, el maná y la roca que dio agua, y les dice que el Señor estima a toda carne igual; ellos se enojan y quieren arrojarlo al mar." } }
+      }
+    ]
+  },
+  c17_mano: {
+    lineas: [
+      { narracion: true, v: [17, 48], cita: true, sonido: "tension" },
+      { narracion: true, v: [17, 49, 51], cita: true },
+      { narracion: true, v: [17, 52], cita: true },
+      { narracion: true, v: [17, 53, 54], cita: true, sonido: "campana" },
+      { narracion: true, v: [17, 55], cita: true, sonido: "madera" },
+      {
+        eleccion: [
+          {
+            t: "Extender la mano con fe.",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Extiendes la mano. El Señor los sacude, y no se consumen delante de ti." }]
+          },
+          {
+            t: "No guardarles rencor.",
+            ef: { amor: 2 },
+            sigue: [{ narracion: true, t: "No les guardas rencor. Son tus hermanos." }]
+          },
+          {
+            t: "Volver al trabajo del barco.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Vuelves al astillero. Ahora tus hermanos trabajan contigo." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Tus hermanos dicen: «Sabemos con certeza que el Señor está contigo».",
+        ef: { objeto: "barco", diario: { ref: "1 Nefi 17:48-55", texto: "Nefi extiende su mano hacia sus hermanos y el Señor los sacude; ellos reconocen que el Señor está con él y adoran al Señor." } }
+      }
+    ]
+  },
+
+  // ---------- Capítulo 18: la travesía ----------
+  c18_construccion: {
+    lineas: [
+      { narracion: true, v: [18, 1], cita: true, sonido: "madera" },
+      { narracion: true, v: [18, 2], cita: true },
+      { narracion: true, v: [18, 3], cita: true, sonido: "voz" },
+      { narracion: true, v: [18, 4], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Mirar el barco terminado.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Lo miras. No se parece a ningún barco que hayas visto, pero es bueno, y tus hermanos lo saben." }]
+          },
+          {
+            t: "Subir al monte a orar.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Subes al monte, como lo has hecho tantas veces, y el Señor te manifiesta grandes cosas." }]
+          },
+          {
+            t: "Llamar a tu familia a la cubierta.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Llamas a todos. Vienen despacio, y tocan la madera como si fuera una promesa." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "El barco está terminado, conforme a la palabra del Señor.",
+        ef: { diario: { ref: "1 Nefi 18:1-4", texto: "Nefi y sus hermanos labran los maderos, y el Señor le muestra cómo construir el barco; cuando está acabado, sus hermanos ven que es bueno." } }
+      }
+    ]
+  },
+  c18_embarque: {
+    lineas: [
+      { narracion: true, v: [18, 5, 6], cita: true, sonido: "voz" },
+      { narracion: true, v: [18, 7], cita: true },
+      { narracion: true, v: [18, 8], cita: true, sonido: "olas" },
+      {
+        eleccion: [
+          {
+            t: "Cuidar de Jacob y de José, que son pequeños.",
+            ef: { amor: 2 },
+            sigue: [{ narracion: true, t: "Los acomodas junto a tu madre. Son demasiado pequeños para este viaje, y necesitan todo el cuidado." }]
+          },
+          {
+            t: "Revisar las provisiones.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Revisas la fruta, la carne y la miel. Está todo en orden." }]
+          },
+          {
+            t: "Mirar el mar abierto.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Miras el mar. No se ve la otra orilla, pero el Señor sí la ve." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Toda la familia entra en el barco, con las provisiones y las semillas.",
+        ef: { diario: { ref: "1 Nefi 18:5-8", texto: "La voz del Señor manda a la familia levantarse y entrar en el barco; embarcan con sus provisiones y con Jacob y José, los hijos de Lehi." } }
+      }
+    ]
+  },
+  c18_rebelion: {
+    lineas: [
+      { narracion: true, v: [18, 9], cita: true, sonido: "tension" },
+      { narracion: true, v: [18, 10], cita: true },
+      { narracion: true, v: [18, 11], cita: true, sonido: "cadenas" },
+      { narracion: true, v: [18, 12], cita: true },
+      {
+        eleccion: [
+          {
+            t: "No murmurar contra el Señor.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "No murmuras. Sabes que el Señor lo permite, y que él sabe por qué." }]
+          },
+          {
+            t: "Orar en silencio, atado como estás.",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Oras en silencio. Nadie te ve, pero el Señor te oye." }]
+          },
+          {
+            t: "Pensar en tu familia, que te necesita.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Piensas en Jacob y en José, que lloran, y en tu madre, que no sabe qué hacer." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Lamán y Lemuel te atan con cuerdas, y la brújula deja de funcionar.",
+        ef: { diario: { ref: "1 Nefi 18:9-12", texto: "Lamán y Lemuel atan a Nefi con cuerdas y lo maltratan; la brújula que el Señor había preparado deja de funcionar." } }
+      }
+    ]
+  },
+  c18_tempestad: {
+    lineas: [
+      { narracion: true, v: [18, 13], cita: true, sonido: "tormenta" },
+      { narracion: true, v: [18, 14, 15], cita: true, sonido: "tormenta" },
+      {
+        eleccion: [
+          {
+            t: "Aguantar el embate sin perder la fe.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "El barco se sacude como una cáscara. Aguantas." }]
+          },
+          {
+            t: "No culpar a tus hermanos.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "No los culpas. Sabes que el Señor los perdonará si se arrepienten." }]
+          },
+          {
+            t: "Seguir orando.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Sigues orando. Es lo único que puedes hacer." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Se desata una fuerte tempestad, y estáis a punto de ser tragados por el mar.",
+        ef: { diario: { ref: "1 Nefi 18:13-15", texto: "Al no funcionar la brújula, se desata una fuerte tempestad y la familia está a punto de ser tragada por el mar." } }
+      }
+    ]
+  },
+  c18_oracion: {
+    lineas: [
+      { narracion: true, v: [18, 16], cita: true, sonido: "campana" },
+      { narracion: true, v: [18, 17, 18], cita: true, sonido: "tension" },
+      { narracion: true, v: [18, 19, 20], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Alabar al Señor todo el día.",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Lo alabas. Atado, sin poder moverte, tu voz es lo único que te queda, y la usas para alabarlo." }]
+          },
+          {
+            t: "No murmurar de tus aflicciones.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "No murmuras. El Señor lo ve, y te sostiene." }]
+          },
+          {
+            t: "Pedir por Jacob y por José.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Pides por los pequeños, que se acongojan sin entender nada." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Acudes a tu Dios y lo alabas todo el día, y no murmuras contra el Señor.",
+        ef: { diario: { ref: "1 Nefi 18:16-20", texto: "Atado, Nefi acude a su Dios y lo alaba todo el día; Jacob y José se acongojan, y el poder de Dios amenaza destruirlos." } }
+      }
+    ]
+  },
+  c18_liberacion: {
+    lineas: [
+      { narracion: true, v: [18, 21], cita: true, sonido: "desatado" },
+      { narracion: true, v: [18, 22], cita: true, sonido: "liahona" },
+      {
+        eleccion: [
+          {
+            t: "Tomar la brújula y dirigir el barco.",
+            ef: { obediencia: 2 },
+            sigue: [{ narracion: true, t: "Tomas la brújula. Funciona conforme a tus deseos, y diriges el barco de nuevo hacia la tierra prometida." }]
+          },
+          {
+            t: "Perdonar a tus hermanos.",
+            ef: { amor: 2 },
+            sigue: [{ narracion: true, t: "Los perdonas. No hay otra manera de seguir adelante." }]
+          },
+          {
+            t: "Dar gracias por la liberación.",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "Das gracias: el Señor los ha librado de las profundidades del mar." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Te sueltan, tomas la brújula y diriges el barco hacia la tierra prometida.",
+        ef: { diario: { ref: "1 Nefi 18:20-22", texto: "Al ver que perecerían, los hermanos sueltan a Nefi; él toma la brújula, que funciona conforme a sus deseos, y dirige el barco hacia la tierra prometida." } }
+      }
+    ]
+  },
+  c18_llegada: {
+    lineas: [
+      { narracion: true, v: [18, 23], cita: true, sonido: "olas" },
+      { narracion: true, v: [18, 24], cita: true },
+      { narracion: true, v: [18, 25], cita: true, sonido: "amanecer" },
+      {
+        eleccion: [
+          {
+            t: "Bajar a tierra y besar el suelo.",
+            ef: { amor: 1 },
+            sigue: [{ narracion: true, t: "Bajas a tierra y pones la mano en el suelo. Es la tierra que el Señor les ha dado." }]
+          },
+          {
+            t: "Sembrar las semillas que trajisteis.",
+            ef: { obediencia: 1 },
+            sigue: [{ narracion: true, t: "Sembráis todas las semillas que trajisteis. La tierra es buena, y el Señor la ha preparado." }]
+          },
+          {
+            t: "Dar gracias por haber llegado.",
+            ef: { fe: 2 },
+            sigue: [{ narracion: true, t: "Das gracias. El Señor ha cumplido su promesa: los ha llevado a la tierra prometida." }]
+          }
+        ]
+      },
+      {
+        narracion: true,
+        t: "Habéis llegado a la tierra prometida.",
+        ef: { diario: { ref: "1 Nefi 18:23-25", texto: "Después de navegar muchos días, la familia llega a la tierra prometida, donde cultivan la tierra, plantan sus semillas y encuentran animales de toda especie y minerales." } }
+      }
+    ]
+  },
+
   // ---------- Oraciones opcionales ----------
   oracion_1: {
     lineas: [
@@ -1746,7 +3813,7 @@ export const DIALOGOS = {
 };
 
 export const TEXTO_FINAL = [
-  "Has llegado al final de los capítulos 1 a 8 de 1 Nefi. La familia de Lehi está en el valle con las planchas de bronce, con Zoram y con la familia de Ismael. Tu padre ha contado su visión del árbol de la vida, y tú has comido de su fruto.",
-  "Lo que sigue en las Escrituras: los hermanos se rebelan y te atan con cuerdas (1 Nefi 7); en el desierto aparece la esfera de bronce, la Liahona, que señala el camino (1 Nefi 16); llegan a la tierra de Abundancia y Nefi construye un barco (1 Nefi 17 y 18); y cruzan el mar hasta la tierra prometida (1 Nefi 18:23).",
+  "Has llegado al final de los capítulos 1 a 18 de 1 Nefi. La familia de Lehi ha cruzado el mar y está en la tierra prometida, después de ocho años de desierto, de la esfera de bronce que la guió, del arco de madera y del barco que construiste con tus manos.",
+  "Lo que sigue en las Escrituras: Nefi recibe de su padre las planchas de bronce y sigue escribiendo (1 Nefi 19); Jacob y José son bendecidos (2 Nefi 2 y 3); y Nefi enseña a su pueblo y reina sobre él hasta el fin de sus días (2 Nefi 4 y 5).",
   "Puedes volver a recorrer cualquier capítulo desde el menú."
 ];

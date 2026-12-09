@@ -15,6 +15,7 @@
 import * as THREE from "../../vendor/three.module.js";
 import { GLTFLoader } from "../../vendor/addons/loaders/GLTFLoader.js";
 import { FICHAS } from "../datos/fichas.js";
+import { texturizarModelo } from "./texturas.js";
 
 // Tipos de esqueleto que reconoce el motor.
 export const TIPO_HUMANOIDE = "humanoide";
@@ -38,6 +39,13 @@ const MODELOS = {
   laban: { archivo: "laban.glb", escala: 1.1, tunica: "8a6a3a", manto: "5a2a6a" },
   angel: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
   angelArbol: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
+  ismaelHija1: { archivo: "panadera.glb", escala: 1.0, tunica: "a89a7c", manto: "8a6a7a" },
+  ismaelHija2: { archivo: "panadera.glb", escala: 0.97, tunica: "a89a7c", manto: "8a6a7a" },
+  jacob: { archivo: "nino.glb", escala: 0.95, tunica: "3d6b52", manto: "a86a32" },
+  jose: { archivo: "nino.glb", escala: 0.9, tunica: "3d6b52", manto: "a86a32" },
+  maria: { archivo: "sariah.glb", escala: 1.0, tunica: "b5553f", manto: "d9a35b" },
+  cordero: { archivo: "nino.glb", escala: 0.85, tunica: "3d6b52", manto: "a86a32" },
+  juan: { archivo: "angel.glb", escala: 1.0, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
   ismael: { archivo: "nino.glb", escala: 1.05, tunica: "d9a35b", manto: "2f7d78" },
   ismaelHijo: { archivo: "nino.glb", escala: 0.95, tunica: "a86a32", manto: "3d6b52" },
   ismaelEsposa: { archivo: "panadera.glb", escala: 1.05, tunica: "d9a35b", manto: "8a6a7a" },
@@ -152,25 +160,6 @@ export function tipoDe(id) {
   return conf.tipo || TIPO_HUMANOIDE;
 }
 
-// Devuelve el material de la tunica y el del manto (o null), para poder
-// cambiar el aspecto del personaje como se hacia con las figuras de primitivas.
-function materialesDeTunicaManto(gltf, conf) {
-  const porColor = new Map();
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of mats) {
-      if (!m || !m.color) continue;
-      const hex = m.color.getHexString();
-      if (!porColor.has(hex)) porColor.set(hex, m);
-    }
-  });
-  return {
-    tunica: conf.tunica ? porColor.get(conf.tunica) || null : null,
-    manto: conf.manto ? porColor.get(conf.manto) || null : null
-  };
-}
-
 // Crea el grupo animado a partir del modelo cargado.
 // Devuelve null si el modelo no existe, para que se use la figura de primitivas.
 export function crearPersonajeModelo(id, ficha, gltf) {
@@ -187,11 +176,16 @@ export function crearPersonajeModelo(id, ficha, gltf) {
 
   // Los materiales de los modelos se comparten entre instancias: hay que
   // clonarlos para que cambiar el color de un personaje no afecte a los demas.
+  // Se clona una sola vez por material de origen, para que las piezas que lo
+  // comparten se repinten juntas cuando el juego cambia el aspecto.
+  const clones = new Map();
+  const clonar = (m) => {
+    if (!clones.has(m)) clones.set(m, m.clone());
+    return clones.get(m);
+  };
   raiz.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = Array.isArray(o.material)
-      ? o.material.map((m) => m.clone())
-      : o.material.clone();
+    o.material = Array.isArray(o.material) ? o.material.map(clonar) : clonar(o.material);
     o.castShadow = true;
     o.receiveShadow = false;
   });
@@ -235,8 +229,26 @@ export function crearPersonajeModelo(id, ficha, gltf) {
     fase: 0
   };
 
-  const tm = materialesDeTunicaManto(gltf, conf);
-  u.materiales = { tunica: tm.tunica, manto: tm.manto };
+  // Las texturas de detalle se aplican sobre los materiales que se dibujan, y
+  // de paso se guarda cuales son la tunica y el manto: el motor los repinta
+  // cuando Nefi se viste con las ropas de Laban.
+  const porColor = texturizarModelo(raiz, {
+    tunica: conf.tunica,
+    manto: conf.manto,
+    tipo: u.tipo
+  });
+  u.materiales = {
+    tunica: (porColor && porColor.get(conf.tunica)) || [],
+    manto: (porColor && porColor.get(conf.manto)) || []
+  };
+
+  // Algunas fichas piden otro color para la tunica y el manto (la virgen, el
+  // Cordero, las hijas de Ismael): se repintan los materiales que se dibujan.
+  if (ficha && ficha.repintar) {
+    const rep = ficha.repintar;
+    for (const mat of u.materiales.tunica) if (mat && mat.color && rep.tunica !== undefined) mat.color.set(rep.tunica);
+    for (const mat of u.materiales.manto) if (mat && mat.color && rep.manto !== undefined) mat.color.set(rep.manto);
+  }
 
   // Cambio de animacion. La anterior se detiene y la nueva arranca con
   // un fundido corto para que no haya un salto brusco.

@@ -193,6 +193,46 @@ const TEMAS = {
       [0, 6, 0.1], [null, 4, 0], [1, 4, 0.09], [0, 6, 0.11], [null, 2, 0]
     ],
     percusion: { desde: 0, cada: 24, tipo: "grave" }
+  },
+  // La revelacion de Nefi (capitulos 11 a 14): el mismo modo frigio, pero
+  // mas abierto y luminoso, con notas largas.
+  revelacion: {
+    escala: "frigia",
+    base: 3,
+    tempo: 84,
+    notas: [
+      [0, 6, 0.11], [2, 6, 0.1], [4, 8, 0.12], [null, 4, 0],
+      [3, 6, 0.1], [2, 6, 0.09], [0, 8, 0.11], [null, 4, 0],
+      [4, 6, 0.11], [5, 6, 0.1], [7, 8, 0.12], [null, 4, 0],
+      [5, 6, 0.1], [4, 6, 0.09], [2, 8, 0.1], [null, 4, 0]
+    ],
+    percusion: { desde: 0, cada: 24, tipo: "suave" }
+  },
+  // El astillero (capitulo 17): pentatonica, con pulso de trabajo.
+  astillero: {
+    escala: "pentatonica",
+    base: 0,
+    tempo: 104,
+    notas: [
+      [0, 4, 0.11], [2, 4, 0.1], [4, 4, 0.11], [2, 4, 0.09],
+      [3, 4, 0.1], [4, 4, 0.11], [2, 8, 0.1],
+      [0, 4, 0.11], [2, 4, 0.1], [4, 4, 0.11], [5, 4, 0.1],
+      [4, 4, 0.1], [2, 4, 0.09], [0, 8, 0.11]
+    ],
+    percusion: { desde: 0, cada: 8, tipo: "suave" }
+  },
+  // La travesia (capitulo 18): el mar, amplio y lento, con oleaje.
+  travesia: {
+    escala: "frigia",
+    base: 0,
+    tempo: 76,
+    notas: [
+      [0, 8, 0.11], [2, 8, 0.1], [4, 8, 0.11], [null, 8, 0],
+      [3, 8, 0.1], [2, 8, 0.09], [0, 8, 0.1], [null, 8, 0],
+      [4, 8, 0.11], [5, 8, 0.1], [4, 8, 0.1], [2, 8, 0.09],
+      [1, 8, 0.1], [0, 12, 0.11], [null, 4, 0]
+    ],
+    percusion: { desde: 0, cada: 16, tipo: "grave" }
   }
 };
 
@@ -213,7 +253,11 @@ const TIPOS_PAIS = {
   arbol: "valle",
   campamento: "valle",
   desiertoSur: "desierto",
-  vision: "valle"
+  vision: "valle",
+  visionNefi: "valle",
+  desiertoLiahona: "desierto",
+  costa: "mar",
+  travesia: "mar"
 };
 
 // Mapa de capitulo -> ambiente. Se elige por la escena del capitulo.
@@ -239,6 +283,30 @@ export function ambienteDeCapitulo(capitulo) {
     case 8:
       // El árbol de la vida: primero la tiniebla de la visión, luego la luz del fruto.
       return { tema: "tinieblas", paisaje: "valle", animales: "ninguno", hora: "dia" };
+    case 9:
+      // Las dos planchas: el mismo tema de lectura de los anales.
+      return { tema: "anales", paisaje: "valle", animales: "grillos", hora: "dia" };
+    case 10:
+      // El Mesías que ha de venir: el tema luminoso del campamento.
+      return { tema: "campamento", paisaje: "valle", animales: "grillos", hora: "tarde" };
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+      // La visión de Nefi: un solo tema para los cuatro capítulos.
+      return { tema: "revelacion", paisaje: "valle", animales: "ninguno", hora: "dia" };
+    case 15:
+      // El olivo y la barra: de vuelta en la tienda, al atardecer.
+      return { tema: "valle", paisaje: "valle", animales: "grillos", hora: "tarde" };
+    case 16:
+      // La Liahona y el arco: el desierto del sur, con su tensión.
+      return { tema: "liahona", paisaje: "desierto", animales: "vibora", hora: "amanecer" };
+    case 17:
+      // El barco: el pulso de trabajo del astillero, con el mar de fondo.
+      return { tema: "astillero", paisaje: "mar", animales: "ninguno", hora: "dia" };
+    case 18:
+      // La travesía: el mar abierto.
+      return { tema: "travesia", paisaje: "mar", animales: "ninguno", hora: "dia" };
     default:
       return { tema: "valle", paisaje: "valle", animales: "grillos", hora: "dia" };
   }
@@ -248,7 +316,9 @@ export function ambienteDeCapitulo(capitulo) {
 const PAISAJES = {
   ciudad: { filtro: 620, ganancia: 0.035, lfo: 0.07 },
   desierto: { filtro: 380, ganancia: 0.075, lfo: 0.11 },
-  valle: { filtro: 300, ganancia: 0.045, lfo: 0.06 }
+  valle: { filtro: 300, ganancia: 0.045, lfo: 0.06 },
+  // El mar: ruido mas grave y con mas vaiven, como el oleaje.
+  mar: { filtro: 220, ganancia: 0.085, lfo: 0.14 }
 };
 
 // Animales: cada uno tiene su forma de sonar y cada cuanto aparece.
@@ -561,7 +631,8 @@ export function crearAmbientes(ctx, maestro) {
       const clave = (hora || "dia") + "|" + (escena || "");
       if (clave === ultimoAjuste) return;
       ultimoAjuste = clave;
-      const tipo = TIPOS_PAIS[escena] || PAISAJES[escena] ? escena : "valle";
+      // El lecho sonoro depende del tipo de lugar, no del nombre de la escena.
+      const tipo = TIPOS_PAIS[escena] || "valle";
       pararPaisaje();
       try {
         iniciarPaisaje(tipo);

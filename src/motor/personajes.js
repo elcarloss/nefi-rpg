@@ -8,6 +8,7 @@ import * as THREE from "../../vendor/three.module.js";
 import { crearEtiqueta, crearBrillo } from "./mundo.js";
 import { FICHAS } from "../datos/fichas.js";
 import { cargarModelo, crearPersonajeModelo, animacionPara, tieneModelo } from "./modelos3d.js";
+import { obtenerTexturas, aplicarTextura, proyectarUV, ESCALA } from "./texturas.js";
 
 export { FICHAS };
 
@@ -35,9 +36,12 @@ function figuraPrimitiva(f) {
   const cuerpo = new THREE.Group();
   cuerpo.scale.setScalar(f.escala || 1);
 
-  const matTunica = material(f.tunica, f.brillante);
-  const matManto = material(f.manto, f.brillante);
+  const rep = f.repintar || {};
+  const matTunica = material(rep.tunica !== undefined ? rep.tunica : f.tunica, f.brillante);
+  const matManto = material(rep.manto !== undefined ? rep.manto : f.manto, f.brillante);
   const matPiel = material(f.piel, f.brillante);
+  let matBarba = null;
+  let matBaculo = null;
 
   const falda = new THREE.Mesh(new THREE.CylinderGeometry(0.25, f.mujer ? 0.44 : 0.4, 1.08, 12), matTunica);
   falda.position.y = 0.54;
@@ -69,10 +73,8 @@ function figuraPrimitiva(f) {
   caida.position.set(0, f.mujer ? -0.28 : -0.2, -0.15);
   cabeza.add(caida);
   if (f.barba) {
-    const barba = new THREE.Mesh(
-      new THREE.ConeGeometry(0.13, 0.3, 8),
-      material(0x3a3028, f.brillante)
-    );
+    matBarba = material(0x3a3028, f.brillante);
+    const barba = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 8), matBarba);
     barba.rotation.x = Math.PI;
     barba.position.set(0, -0.17, 0.1);
     cabeza.add(barba);
@@ -94,10 +96,8 @@ function figuraPrimitiva(f) {
   cuerpo.add(brazoIzq, brazoDer);
 
   if (f.baculo) {
-    const baculo = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.03, 0.035, 1.75, 6),
-      new THREE.MeshStandardMaterial({ color: 0x5a4028, roughness: 0.9 })
-    );
+    matBaculo = new THREE.MeshStandardMaterial({ color: 0x5a4028, roughness: 0.9 });
+    const baculo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.75, 6), matBaculo);
     baculo.position.set(0, -0.45, 0.1);
     baculo.rotation.x = 0.25;
     brazoDer.add(baculo);
@@ -125,12 +125,31 @@ function figuraPrimitiva(f) {
     }
   });
 
+  // Texturas de detalle: la figura de primitivas lleva las mismas que los
+  // modelos 3D, para que el cambio de una a otra no se note.
+  const texturas = obtenerTexturas();
+  if (texturas) {
+    const roles = new Map([
+      [matTunica, "tela"],
+      [matManto, "tela"],
+      [matPiel, "piel"]
+    ]);
+    if (matBarba) roles.set(matBarba, "pelo");
+    if (matBaculo) roles.set(matBaculo, "madera");
+    cuerpo.traverse((o) => {
+      if (!o.isMesh) return;
+      const rol = roles.get(o.material) || "neutro";
+      proyectarUV(o.geometry, ESCALA[rol]);
+      aplicarTextura(o.material, rol, texturas);
+    });
+  }
+
   return {
     cuerpo,
     cabeza,
     brazoIzq,
     brazoDer,
-    materiales: { tunica: matTunica, manto: matManto, piel: matPiel }
+    materiales: { tunica: [matTunica], manto: [matManto], piel: [matPiel] }
   };
 }
 

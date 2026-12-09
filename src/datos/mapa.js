@@ -90,6 +90,40 @@ export function alturaArbol(x, z) {
   return canal + colinas + loma;
 }
 
+// La vision de Nefi (capitulos 11 a 14): el mismo valle del arbol, con la
+// montana donde Nefi es arrebatado en el Espiritu y, al sur, el mar desde
+// donde se ve la tierra de promision.
+export function alturaVisionNefi(x, z) {
+  const base = alturaVision(x, z);
+  const montana = 7.5 * Math.exp(-((x * x) / (2 * 8 * 8) + ((z + 46) * (z + 46)) / (2 * 6 * 6)));
+  if (z < 20) return base + montana;
+  const t = Math.min(1, (z - 20) / 14);
+  return (base + montana) * (1 - t) - 1.7 * t;
+}
+
+// El desierto de la Liahona (capitulo 16): el desierto del sur con la
+// montana a la que Nefi sube a cazar.
+export function alturaDesiertoLiahona(x, z) {
+  const base = alturaLiahona(x, z);
+  const montana = 6.5 * Math.exp(-(((x - 18) * (x - 18)) / (2 * 7 * 7) + ((z - 8) * (z - 8)) / (2 * 7 * 7)));
+  return base + montana;
+}
+
+// La tierra de Abundancia (capitulo 17): una playa que baja al mar por el oeste.
+export function alturaCosta(x, z) {
+  // A partir de x = -9 el terreno se hunde bajo el agua: el mar queda a la vista.
+  const mar = -Math.max(0, -9 - x) * 0.2;
+  const playa = (ruidoFbm(x * 0.06, z * 0.06, 151, 3) - 0.45) * 0.9;
+  const colinas = Math.max(0, x - 20) * 0.14 + Math.max(0, Math.abs(z) - 26) * 0.08;
+  return mar + playa + colinas;
+}
+
+// La travesia (capitulo 18): el jugador camina por la cubierta del barco.
+export function alturaMar(x, z) {
+  const dentro = Math.abs(x) <= 4.6 && Math.abs(z) <= 13.6;
+  return dentro ? 1.3 : -3;
+}
+
 const LIMITES_CIUDAD = { minX: -60, maxX: 60, minZ: -64, maxZ: 58 };
 
 export const ESCENAS = {
@@ -210,7 +244,8 @@ export const ESCENAS = {
       sam: { x: 16, z: -12.5, yaw: -1.2 },
       laman: { x: -9, z: -7, yaw: 2.4 },
       lemuel: { x: -12, z: -9.5, yaw: 2.2 },
-      zoram: { x: -4, z: -15, yaw: 0.6 },
+      // Aquí no está Zoram: en este valle la familia aún no lo conoce. Llega con
+      // Nefi y sus hermanos en el capítulo 5, después de la casa de Labán.
             nino: { x: 11, z: -12.5, yaw: 0.7, ficha: "nino" },
       aguadora: { x: -11, z: -14, yaw: 2.4, ficha: "aguadora" },
       paloma: { x: 6, z: -17.5, yaw: 0, ficha: "paloma" },
@@ -354,5 +389,132 @@ export const ESCENAS = {
       cuervo: { x: -8, z: -18, yaw: 2.4, ficha: "cuervo" }
     },
     oraciones: [{ id: "oracion_vision", x: -7, z: -22, dialogo: "oracion_2" }]
+  },
+
+  // ---------- Capitulos 9 a 18 ----------
+
+  // La vision de Nefi (capitulos 11 a 14): el mismo valle del arbol, con la
+  // montana donde Nefi es arrebatado en el Espiritu, el edificio grande y
+  // espacioso al otro lado del rio y, al sur, el mar desde donde se ve la
+  // tierra de promision.
+  visionNefi: {
+    nombre: "La visión de Nefi",
+    base: "visionNefi",
+    altura: alturaVisionNefi,
+    limites: { minX: -50, maxX: 50, minZ: -50, maxZ: 46 },
+    inicio: { x: 0, z: -46, yaw: 0 },
+    zonas: {
+      montana: { x: 0, z: -41, r: 3.5 },
+      arbol: { x: 0, z: -13, r: 7 },
+      barra: { x: -9, z: -7, r: 3.6 },
+      virgen: { x: 12, z: -21, r: 4 },
+      ministerio: { x: 16, z: -9, r: 4 },
+      cruz: { x: -16, z: -15, r: 4 },
+      vapor: { x: -14, z: -2, r: 4.5 },
+      edificio: { x: -4, z: 11, r: 4 },
+      libro: { x: 16, z: 14, r: 4 },
+      tierra: { x: 0, z: 26, r: 5 }
+    },
+    npcs: {
+      maria: { x: 12, z: -21, yaw: -2.4, oculto: true },
+      cordero: { x: 13.4, z: -20.2, yaw: -2.4, oculto: true },
+      juan: { x: 15, z: -22.5, yaw: -2.4, oculto: true }
+    },
+    especiales: ["cielos", "edificio", "cruz"],
+    oraciones: [{ id: "oracion_visionNefi", x: -6, z: -30, dialogo: "oracion_2" }]
+  },
+
+  // El desierto de la Liahona (capitulo 16): el desierto del sur con la
+  // montana a la que Nefi sube a cazar y el lugar donde entierran a Ismael.
+  desiertoLiahona: {
+    nombre: "El desierto, allende el río Lamán",
+    base: "desiertoLiahona",
+    altura: alturaDesiertoLiahona,
+    limites: { minX: -20, maxX: 26, minZ: -92, maxZ: 92 },
+    inicio: { x: 0, z: -84, yaw: 0 },
+    zonas: {
+      tienda: { x: 0, z: -74, r: 5 },
+      liahona: { x: 1.5, z: -60, r: 6 },
+      camino: { x: 0, z: -40, r: 6 },
+      caza: { x: 6, z: -22, r: 5 },
+      cima: { x: 16, z: 6, r: 5 },
+      nahom: { x: -6, z: 40, r: 5 }
+    },
+    npcs: {
+      lehi: { x: -4, z: -70, yaw: 0.6 },
+      saria: { x: -5.5, z: -73, yaw: 0.6 },
+      laman: { x: 4.5, z: -70, yaw: -0.6 },
+      lemuel: { x: 5.5, z: -73, yaw: -0.6 },
+      sam: { x: -2, z: -77, yaw: 0.9 },
+      zoram: { x: 2, z: -77, yaw: -0.9 },
+      ismaelHijo: { x: 12, z: -76, yaw: -1.4 },
+      ismaelEsposa: { x: 13.5, z: -72, yaw: -1.4 },
+      ismaelHija1: { x: 10.5, z: -70, yaw: -1.4 },
+      ismaelHija2: { x: 12.5, z: -67.5, yaw: -1.4 }
+    },
+    oraciones: [{ id: "oracion_desiertoLiahona", x: -6, z: -64, dialogo: "oracion_1" }]
+  },
+
+  // La tierra de Abundancia (capitulo 17): la playa donde Nefi construye el
+  // barco, con la mina de mineral y el monte donde ora.
+  costa: {
+    nombre: "La tierra de Abundancia",
+    base: "costa",
+    altura: alturaCosta,
+    limites: { minX: -8, maxX: 30, minZ: -40, maxZ: 40 },
+    inicio: { x: 22, z: 2, yaw: -1.57 },
+    zonas: {
+      tienda: { x: 12, z: -10, r: 5 },
+      playa: { x: -3, z: -6, r: 5 },
+      astillero: { x: -4, z: 12, r: 6 },
+      mina: { x: 20, z: 14, r: 5 },
+      monte: { x: 14, z: 30, r: 5 }
+    },
+    npcs: {
+      lehi: { x: 10, z: -8, yaw: -1.2 },
+      saria: { x: 13, z: -7, yaw: -1.4 },
+      laman: { x: 4, z: -2, yaw: -1.6 },
+      lemuel: { x: 5.5, z: 1, yaw: -1.6 },
+      sam: { x: 8, z: -3, yaw: -1.4 },
+      zoram: { x: 6, z: 8, yaw: -1.5 },
+      ismaelHijo: { x: 14, z: 2, yaw: -1.4 },
+      ismaelEsposa: { x: 16, z: -1, yaw: -1.4 },
+      ismaelHija1: { x: 15, z: 5, yaw: -1.4 },
+      ismaelHija2: { x: 17, z: 3, yaw: -1.4 }
+    },
+    oraciones: [{ id: "oracion_costa", x: 13, z: 28, dialogo: "oracion_1" }]
+  },
+
+  // La travesia (capitulo 18): el jugador camina por la cubierta del barco,
+  // en mitad del mar.
+  travesia: {
+    nombre: "El barco, en el mar",
+    base: "mar",
+    altura: alturaMar,
+    limites: { minX: -4, maxX: 4, minZ: -13, maxZ: 13 },
+    inicio: { x: -1.5, z: -2, yaw: 0 },
+    zonas: {
+      cubierta: { x: 0, z: -6, r: 3 },
+      palo: { x: 0, z: 3, r: 2.2 },
+      proa: { x: 0, z: 10, r: 2.5 },
+      tempestad: { x: 0, z: -11, r: 2.5 },
+      tierra: { x: 2.5, z: 12.3, r: 1.8 }
+    },
+    npcs: {
+      lehi: { x: -1.8, z: -9.5, yaw: 0.4 },
+      saria: { x: -2.9, z: -6.5, yaw: 0.6 },
+      jacob: { x: 1.8, z: -9.5, yaw: -0.4 },
+      jose: { x: 1.2, z: -11, yaw: -0.3 },
+      laman: { x: 2.6, z: -2, yaw: -1.2 },
+      lemuel: { x: 2.9, z: 0.5, yaw: -1.4 },
+      sam: { x: -2.8, z: 2, yaw: 1.2 },
+      zoram: { x: -3, z: 5, yaw: 1.3 },
+      ismaelHijo: { x: 2.8, z: 5.5, yaw: -1.4 },
+      ismaelEsposa: { x: 3, z: 8, yaw: -1.5 },
+      ismaelHija1: { x: -2.8, z: 8.5, yaw: 1.4 },
+      ismaelHija2: { x: -2.6, z: 11, yaw: 1.4 }
+    },
+    especiales: ["tormenta"],
+    oraciones: []
   }
 };

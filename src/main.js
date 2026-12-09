@@ -43,7 +43,9 @@ const ANGEL = {
   ciudad1: { x: 5.2, z: 16.4, yaw: 2.2 },
   ciudad3: { x: -30, z: 41.2, yaw: 0 },
   arbol: { x: 0, z: -3.5, yaw: 0 },
-  vision: { x: 0, z: -5, yaw: 0 }
+  vision: { x: 0, z: -5, yaw: 0 },
+  visionNefi: { x: 4.5, z: -17, yaw: 0 },
+  costa: { x: 3, z: 9, yaw: 0 }
 };
 
 const G = {
@@ -115,6 +117,9 @@ function prepararMundo(clave, ambiente) {
     g.position.set(p.x, altura(p.x, p.z), p.z);
     g.rotation.y = p.yaw || 0;
     g.userData.gesto = p.gesto || "quieto";
+    // Los personajes que solo aparecen en un momento del guion (la virgen, el
+    // Cordero, Juan) empiezan ocultos y el guion los muestra cuando toca.
+    g.visible = !p.oculto;
     g.userData.ruta = null;
     g.userData.velocidad = 0;
     G.mundo.grupo.add(g);
@@ -176,17 +181,17 @@ function colocarJugador(x, z, yaw) {
 }
 
 function mostrarEntidad(id, visible) {
-  if (id === "pilar" || id === "angel") {
-    const e = G.especiales[id];
-    if (e) {
-      e.visible = visible;
-      // La luz del angel ilumina aunque el grupo este oculto, asi que hay
-      // que apagarla a mano: de lo contrario baña la plaza de noche.
-      if (id === "angel") {
-        e.traverse((o) => {
-          if (o.isLight) o.intensity = visible ? o.userData.intensidadOriginal : 0;
-        });
-      }
+  // Los especiales de la escena (el angel, el pilar de fuego, los cielos
+  // abiertos, el edificio de la vision, la tempestad) y los personajes.
+  const e = G.especiales[id];
+  if (e) {
+    e.visible = visible;
+    // La luz del angel ilumina aunque el grupo este oculto, asi que hay
+    // que apagarla a mano: de lo contrario baña la plaza de noche.
+    if (id === "angel") {
+      e.traverse((o) => {
+        if (o.isLight) o.intensity = visible ? o.userData.intensidadOriginal : 0;
+      });
     }
     return;
   }
@@ -195,11 +200,11 @@ function mostrarEntidad(id, visible) {
 }
 
 function posicionDe(id) {
-  if (id === "pilar" || id === "angel") {
-    const e = G.especiales[id];
-    return e ? e.position : null;
-  }
   if (id === "nefi") return G.jugador.position;
+  // Cualquier especial de la escena (el angel, el pilar, la cruz, el edificio)
+  // o un personaje.
+  const e = G.especiales[id];
+  if (e) return e.position;
   const n = G.npcs[id];
   return n ? n.position : null;
 }
@@ -231,6 +236,10 @@ function moverNpc(id, destino) {
 function estadoInicialDe(capitulo) {
   const estado = J.crearEstado(capitulo);
   if (capitulo >= 5) estado.inventario = ["planchas"];
+  // A partir del capitulo 17 ya se llevan la Liahona y el arco de madera, y
+  // desde el 18 el barco esta terminado.
+  if (capitulo >= 17) estado.inventario.push("liahona", "arco");
+  if (capitulo >= 18) estado.inventario.push("barco");
   return estado;
 }
 
@@ -377,8 +386,16 @@ function prepararLinea(linea) {
 
 function cambiarAspecto(aspecto) {
   const m = G.jugador.userData.materiales;
-  if (m.tunica && aspecto.tunica !== undefined) m.tunica.color.set(aspecto.tunica);
-  if (m.manto && aspecto.manto !== undefined) m.manto.color.set(aspecto.manto);
+  if (!m) return;
+  // La tunica y el manto pueden estar en varias piezas: se repintan todas.
+  const repintar = (materiales, color) => {
+    if (color === undefined) return;
+    for (const mat of materiales || []) {
+      if (mat && mat.color) mat.color.set(color);
+    }
+  };
+  repintar(m.tunica, aspecto.tunica);
+  repintar(m.manto, aspecto.manto);
 }
 
 async function reproducirDialogo(dialogo) {
@@ -508,7 +525,7 @@ async function mostrarFinal() {
     stats: G.estado,
     acciones: [
       { id: "titulo", texto: "Volver al título", principal: true },
-      { id: "seguir", texto: "Seguir recorriendo el valle" }
+      { id: "seguir", texto: "Seguir recorriendo el lugar" }
     ]
   });
   if (op === "titulo") {

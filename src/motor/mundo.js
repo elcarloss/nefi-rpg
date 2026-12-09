@@ -55,6 +55,14 @@ export const AMBIENTES = {
     hemi: { cielo: 0x35406a, suelo: 0x2a2b33, intensidad: 0.62 },
     niebla: { color: "#131a2b", cerca: 50, lejos: 250 },
     estrellas: 1
+  },
+  // La tempestad del capitulo 18: el mar se cierra y la luz se va.
+  tormenta: {
+    cielo: ["#0b1018", "#1c2634", "#2a3442"],
+    sol: { color: 0x9fb0c8, intensidad: 0.9, dir: [0.3, 0.8, -0.4] },
+    hemi: { cielo: 0x3a4a5e, suelo: 0x1e2228, intensidad: 0.7 },
+    niebla: { color: "#1c2634", cerca: 30, lejos: 160 },
+    estrellas: 0
   }
 };
 
@@ -1383,3 +1391,192 @@ export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
   grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 1.5 }];
   return grupo;
 }
+
+// ---------- El barco (capitulos 17 y 18) ----------
+// El casco con su cubierta, el mastil y, si esta terminado, la vela. En el
+// astillero se levanta sin vela y con las cuadernas a la vista.
+export function crearBarco({ x = 0, z = 0, y = 0, rot = 0, escala = 1, terminado = false, alturaCubierta = 1.3, bloquear = false } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.rotation.y = rot;
+  grupo.scale.setScalar(escala);
+
+  const matCasco = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.88 });
+  const matBorda = new THREE.MeshStandardMaterial({ color: 0x4f3620, roughness: 0.9 });
+  const matCubierta = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.92 });
+  const matVela = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.95, side: THREE.DoubleSide });
+
+  const largo = 28;
+  const ancho = 9.6;
+
+  // El casco baja bastante por debajo de la cubierta: en el mar tiene que
+  // hundirse en el agua y en el astillero quedar enterrado en la arena.
+  const casco = new THREE.Mesh(new THREE.BoxGeometry(ancho, 2.4, largo), matCasco);
+  casco.position.y = alturaCubierta - 1.2;
+  casco.castShadow = true;
+  casco.receiveShadow = true;
+  grupo.add(casco);
+
+  const cubierta = new THREE.Mesh(new THREE.BoxGeometry(ancho - 0.5, 0.12, largo - 0.5), matCubierta);
+  cubierta.position.y = alturaCubierta - 0.04;
+  cubierta.receiveShadow = true;
+  grupo.add(cubierta);
+
+  for (const lado of [-1, 1]) {
+    const borda = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.95, largo), matBorda);
+    borda.position.set(lado * (ancho / 2 - 0.17), alturaCubierta + 0.45, 0);
+    borda.castShadow = true;
+    grupo.add(borda);
+  }
+
+  // Proa y popa en punta.
+  for (const lado of [-1, 1]) {
+    const punta = new THREE.Mesh(new THREE.ConeGeometry(ancho * 0.62, 6.5, 4), matCasco);
+    punta.rotation.set(lado * Math.PI / 2, Math.PI / 4, 0);
+    punta.position.set(0, alturaCubierta - 1.2, lado * (largo / 2 + 3));
+    punta.castShadow = true;
+    grupo.add(punta);
+  }
+
+  const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 12, 10), matBorda);
+  mastil.position.set(0, alturaCubierta + 6, 0);
+  mastil.castShadow = true;
+  grupo.add(mastil);
+
+  if (terminado) {
+    const vela = new THREE.Mesh(new THREE.PlaneGeometry(9, 7.5), matVela);
+    vela.position.set(0, alturaCubierta + 7.2, 0.5);
+    vela.castShadow = true;
+    grupo.add(vela);
+    const verga = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 10, 8), matBorda);
+    verga.rotation.z = Math.PI / 2;
+    verga.position.set(0, alturaCubierta + 11, 0.5);
+    grupo.add(verga);
+  } else {
+    // En construccion: las cuadernas del casco y tablones apilados.
+    for (let i = 0; i < 5; i++) {
+      const cuaderna = new THREE.Mesh(new THREE.BoxGeometry(ancho - 0.4, 0.3, 0.3), matBorda);
+      cuaderna.position.set(0, alturaCubierta + 0.6 + (i % 2) * 0.3, -largo / 2 + 4 + i * 5);
+      grupo.add(cuaderna);
+    }
+    const tablones = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 5), matCubierta);
+    tablones.position.set(ancho / 2 + 1.6, 0.25, 4);
+    tablones.castShadow = true;
+    grupo.add(tablones);
+  }
+
+  // El mastil siempre bloquea. El casco solo cuando esta en el astillero:
+  // en la travesia el jugador camina por encima de la cubierta.
+  const obstaculos = [{ tipo: "circulo", x, z, r: 0.7 * escala }];
+  if (bloquear) {
+    obstaculos.push({
+      minX: x - (ancho * escala) / 2,
+      maxX: x + (ancho * escala) / 2,
+      minZ: z - (largo * escala) / 2,
+      maxZ: z + (largo * escala) / 2
+    });
+  }
+  grupo.userData.obstaculos = obstaculos;
+  return grupo;
+}
+
+// ---------- La vision: el edificio grande y espacioso ----------
+// Flota en el aire, al otro lado del rio: asi lo vio Lehi y asi lo ve Nefi.
+export function crearEdificio({ x = 0, z = 0, y = 0, rot = 0 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  grupo.rotation.y = rot;
+
+  const matPiedra = new THREE.MeshStandardMaterial({ color: 0xd9c8a8, roughness: 0.9 });
+  const matTejado = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.85 });
+  const matVentana = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(18, 8, 8), matPiedra);
+  cuerpo.position.y = 5;
+  cuerpo.castShadow = true;
+  grupo.add(cuerpo);
+
+  const tejado = new THREE.Mesh(new THREE.BoxGeometry(19, 1, 9), matTejado);
+  tejado.position.y = 9.5;
+  grupo.add(tejado);
+
+  for (let f = 0; f < 3; f++) {
+    for (let c = 0; c < 7; c++) {
+      for (const lado of [-1, 1]) {
+        const ventana = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.2), matVentana);
+        ventana.position.set(-7.2 + c * 2.4, 3.2 + f * 2.2, lado * 4.05);
+        grupo.add(ventana);
+      }
+    }
+  }
+
+  const halo = crearBrillo(0xfff6d8, 26, 0.28);
+  halo.position.y = 5;
+  grupo.add(halo);
+  return grupo;
+}
+
+// ---------- La vision: los cielos que se abren ----------
+export function crearCielos({ x = 0, z = 0, y = 0 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xfff6d8,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false
+  });
+  const haz = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 3.6, 30, 20, 1, true), mat);
+  haz.position.y = 15;
+  grupo.add(haz);
+  const halo = crearBrillo(0xfff6d8, 10, 0.85);
+  halo.position.y = 2.4;
+  grupo.add(halo);
+  return grupo;
+}
+
+// ---------- La tempestad del capitulo 18 ----------
+// Lluvia, un velo oscuro sobre el mar y un relampago que aparece y se va.
+export function crearTormenta({ radio = 18, cantidad = 240, y = 0 } = {}) {
+  const grupo = new THREE.Group();
+  grupo.position.y = y;
+
+  const geo = new THREE.BoxGeometry(0.05, 1.5, 0.05);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xc8d8ec, transparent: true, opacity: 0.55, fog: false });
+  const gotas = [];
+  for (let i = 0; i < cantidad; i++) {
+    const m = new THREE.Mesh(geo, mat);
+    const ang = hash(i, 1, 77) * Math.PI * 2;
+    const r = Math.sqrt(hash(i, 2, 77)) * radio;
+    m.userData.base = hash(i, 3, 77) * 14;
+    m.userData.velocidad = 18 + hash(i, 4, 77) * 10;
+    m.position.set(Math.cos(ang) * r, m.userData.base, Math.sin(ang) * r);
+    grupo.add(m);
+    gotas.push(m);
+  }
+
+  const velo = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 140),
+    new THREE.MeshBasicMaterial({ color: 0x0c1420, transparent: true, opacity: 0.45, depthWrite: false })
+  );
+  velo.rotation.x = -Math.PI / 2;
+  velo.position.y = 0.2;
+  grupo.add(velo);
+
+  const relampago = crearBrillo(0xdfe8ff, 60, 0);
+  relampago.position.set(0, 30, -20);
+  grupo.add(relampago);
+
+  grupo.userData.actualizar = (t) => {
+    for (const m of gotas) {
+      const y = m.userData.base - t * m.userData.velocidad;
+      m.position.y = ((y % 14) + 14) % 14;
+    }
+    const ciclo = t % 7;
+    relampago.material.opacity = ciclo < 0.12 ? 0.9 : ciclo < 0.3 ? 0.35 : 0;
+  };
+  return grupo;
+}
+

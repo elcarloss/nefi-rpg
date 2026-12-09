@@ -36,5 +36,18 @@ export const FICHAS = {
   cuervo: { nombre: "Cuervo", tunica: 0x1a1a20, manto: 0x1a1a20, piel: 0x1a1a20, escala: 0.6, animal: true, modelo: "cuervo" },
   paloma: { nombre: "Paloma", tunica: 0x8a8a92, manto: 0x8a8a92, piel: 0x8a8a92, escala: 0.5, animal: true, modelo: "paloma" },
 
-  angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" }
+  angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
+
+  // --- La familia de Ismael y los hijos del desierto ---
+  ismaelHija1: { nombre: "Hija de Ismael", tunica: 0x6a8a9a, manto: 0xe8dcc0, piel: 0xd9a577, mujer: true, escala: 0.94, modelo: "panadera", repintar: { tunica: 0x6a8a9a, manto: 0xe8dcc0 } },
+  ismaelHija2: { nombre: "Hija de Ismael", tunica: 0x9a6a4a, manto: 0xe0d0b0, piel: 0xd4a070, mujer: true, escala: 0.92, modelo: "panadera", repintar: { tunica: 0x9a6a4a, manto: 0xe0d0b0 } },
+  jacob: { nombre: "Jacob", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.82, modelo: "nino" },
+  jose: { nombre: "José", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.78, modelo: "nino" },
+
+  // --- Los que Nefi ve en la vision ---
+  // "repintar" cambia el color de la tunica y del manto del modelo 3D: asi la
+  // virgen y el Cordero van de blanco y azul, y Juan de blanco.
+  maria: { nombre: "María", tunica: 0xf4efe8, manto: 0x4a6a9a, piel: 0xd9a577, mujer: true, escala: 0.95, modelo: "sariah", repintar: { tunica: 0xf4efe8, manto: 0x4a6a9a } },
+  cordero: { nombre: "El Cordero de Dios", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xd9a577, joven: true, escala: 0.72, modelo: "nino", repintar: { tunica: 0xf4efe8, manto: 0xf4efe8 } },
+  juan: { nombre: "Juan", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xd9a577, escala: 1.0, modelo: "angel" }
 };
