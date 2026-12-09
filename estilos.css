@@ -87,9 +87,13 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 #ayuda.desvanecer { opacity: 0; }
 
 /* Diálogo */
+/* El dialogo va por encima del fundido (z-index 40) a proposito: cuando el
+   guion apaga la pantalla en mitad de un dialogo, la linea que espera al
+   jugador tiene que seguir viendose y poder pulsarse. Si el fundido lo tapa,
+   el jugador se queda con la pantalla negra sin saber que tiene que continuar. */
 #dialogo {
   position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-  width: min(860px, calc(100vw - 24px)); z-index: 20;
+  width: min(860px, calc(100vw - 24px)); z-index: 45;
   background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.45); border-radius: 14px;
   padding: 14px 18px 12px; box-shadow: var(--sombra); backdrop-filter: blur(3px);
 }

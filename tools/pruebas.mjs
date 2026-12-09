@@ -582,5 +582,26 @@ for (const [id, dlg] of Object.entries(DIALOGOS)) {
   }
 }
 
+// La pantalla a oscuras no puede tapar el dialogo. Cuando el guion apaga la
+// pantalla en mitad de un dialogo, la linea que espera al jugador tiene que
+// seguir viendose y poder pulsarse: si el fundido la tapa, el jugador se queda
+// con la pantalla negra y los clics se pierden en el fundido.
+import { readFileSync } from "node:fs";
+const css = readFileSync(new URL("../estilos.css", import.meta.url), "utf8");
+const zIndiceDe = (selector) => {
+  const bloque = css.match(new RegExp(selector + "\\s*\\{[^}]*\\}"));
+  if (!bloque) return null;
+  const m = bloque[0].match(/z-index:\s*(\d+)/);
+  return m ? Number(m[1]) : null;
+};
+const zDialogo = zIndiceDe("#dialogo");
+const zFundido = zIndiceDe("#fundido");
+comprobar(zDialogo !== null, "El dialogo deberia declarar su z-index en estilos.css");
+comprobar(zFundido !== null, "El fundido deberia declarar su z-index en estilos.css");
+comprobar(
+  zDialogo !== null && zFundido !== null && zDialogo > zFundido,
+  "El dialogo debe quedar por encima del fundido (dialogo " + zDialogo + ", fundido " + zFundido + ")"
+);
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

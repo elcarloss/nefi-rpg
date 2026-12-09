@@ -382,44 +382,52 @@ function cambiarAspecto(aspecto) {
 }
 
 async function reproducirDialogo(dialogo) {
-  await ui.reproducir(dialogo, {
-    textoDe: (linea) => J.textoDeLinea(linea, VERSICULOS),
-    alMostrar: async (linea) => {
-      const cambios = J.aplicarEfectos(G.estado, linea.ef);
-      if (cambios.length) {
-        actualizarHud();
-        const nuevo = cambios.find((c) => c.startsWith("objeto:"));
-        if (nuevo) {
-          audio.paso();
-          ui.aviso("Guardas contigo: " + (J.OBJETOS ? J.OBJETOS[nuevo.slice(7)] : nuevo.slice(7)));
+  try {
+    await ui.reproducir(dialogo, {
+      textoDe: (linea) => J.textoDeLinea(linea, VERSICULOS),
+      alMostrar: async (linea) => {
+        const cambios = J.aplicarEfectos(G.estado, linea.ef);
+        if (cambios.length) {
+          actualizarHud();
+          const nuevo = cambios.find((c) => c.startsWith("objeto:"));
+          if (nuevo) {
+            audio.paso();
+            ui.aviso("Guardas contigo: " + (J.OBJETOS ? J.OBJETOS[nuevo.slice(7)] : nuevo.slice(7)));
+          }
         }
+        if (linea.ef && linea.ef.aspecto) cambiarAspecto(linea.ef.aspecto);
+        if (linea.gesto) for (const [id, gesto] of Object.entries(linea.gesto)) ponerGesto(id, gesto);
+        if (linea.mostrar) for (const id of linea.mostrar) mostrarEntidad(id, true);
+        if (linea.ocultar) for (const id of linea.ocultar) mostrarEntidad(id, false);
+        if (linea.sonido && audio[linea.sonido]) audio[linea.sonido]();
+        // El fundido a oscuras se enciende aqui y se apaga al mostrar la linea
+        // siguiente. La linea que lo enciende se queda esperando al jugador en
+        // negro: por eso el dialogo tiene que verse por encima del fundido.
+        if (linea.fundido) {
+          G.fondoNegro = true;
+          await ui.fundido(true, 700);
+        } else if (G.fondoNegro) {
+          G.fondoNegro = false;
+          await ui.fundido(false, 700);
+        }
+        G.enfoque = linea.enfocar || null;
+        prepararLinea(linea);
+      },
+      alElegir: async (ef) => {
+        J.aplicarEfectos(G.estado, ef);
+        actualizarHud();
+      },
+      alTerminar: async () => {
+        G.enfoque = null;
       }
-      if (linea.ef && linea.ef.aspecto) cambiarAspecto(linea.ef.aspecto);
-      if (linea.gesto) for (const [id, gesto] of Object.entries(linea.gesto)) ponerGesto(id, gesto);
-      if (linea.mostrar) for (const id of linea.mostrar) mostrarEntidad(id, true);
-      if (linea.ocultar) for (const id of linea.ocultar) mostrarEntidad(id, false);
-      if (linea.sonido && audio[linea.sonido]) audio[linea.sonido]();
-      if (linea.fundido) {
-        await ui.fundido(true, 700);
-        G.fondoNegro = true;
-      } else if (G.fondoNegro) {
-        G.fondoNegro = false;
-        await ui.fundido(false, 700);
-      }
-      G.enfoque = linea.enfocar || null;
-      prepararLinea(linea);
-    },
-    alElegir: async (ef) => {
-      J.aplicarEfectos(G.estado, ef);
-      actualizarHud();
-    },
-    alTerminar: async () => {
-      G.enfoque = null;
+    });
+  } finally {
+    // Pase lo que pase, la pantalla no se queda a oscuras: si el dialogo se
+    // interrumpe con un fundido encendido, se apaga antes de salir.
+    if (G.fondoNegro) {
+      G.fondoNegro = false;
+      await ui.fundido(false, 500);
     }
-  });
-  if (G.fondoNegro) {
-    G.fondoNegro = false;
-    await ui.fundido(false, 500);
   }
 }
 
@@ -524,6 +532,7 @@ async function iniciarCapitulo(id, estadoGuardado) {
   }
   G.maxCapitulo = Math.max(G.maxCapitulo, id);
   audio.capitulo(id);
+  ui.ocultarDialogo();
   G.modo = "intro";
   await ui.fundido(true, 500);
   ui.mostrarHud(true);
@@ -955,6 +964,13 @@ function cuadro(ahora) {
   const dt = Math.min(0.05, Math.max(0, (ahora - ultimo) / 1000));
   ultimo = ahora;
   if (!G.mundo) return;
+  // Seguro: un fundido de dialogo solo tiene sentido mientras hay dialogo.
+  // Si quedo encendido fuera de el, se apaga para que la pantalla no se quede
+  // negra para siempre.
+  if (G.fondoNegro && G.modo !== "dialogo") {
+    G.fondoNegro = false;
+    ui.fundido(false, 400);
+  }
   G.tiempo += dt;
 
   actualizarJugador(dt);
