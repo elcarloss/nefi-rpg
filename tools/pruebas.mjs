@@ -274,11 +274,11 @@ const escenasPorCapitulo = {};
 for (const cap of CAPITULOS) escenasPorCapitulo[cap.id] = cap.escena;
 comprobar(escenasPorCapitulo[5] === "campamento", "El capitulo 5 debe transcurrir en el campamento");
 comprobar(escenasPorCapitulo[6] === "campamento", "El capitulo 6 debe transcurrir en el campamento");
-comprobar(escenasPorCapitulo[7] === "desiertoSur", "El capitulo 7 debe transcurrir en el desert del sur");
+comprobar(escenasPorCapitulo[7] === "campamento", "El capitulo 7 debe empezar en el campamento del valle, con Lehi");
 comprobar(escenasPorCapitulo[8] === "vision", "El capitulo 8 debe transcurrir en el valle de la vision");
 
 // Cada escena nueva debe existir en el mapa y tener sus zonas y personajes.
-for (const clave of ["campamento", "desiertoSur", "vision"]) {
+for (const clave of ["campamento", "desiertoSur", "casaIsmael", "vision"]) {
   comprobar(!!ESCENAS[clave], "La escena " + clave + " debe existir en el mapa");
   comprobar(Object.keys(ESCENAS[clave].zonas || {}).length >= 4, clave + ": debe tener al menos cuatro zonas");
   comprobar(Object.keys(ESCENAS[clave].npcs || {}).length >= 6, clave + ": debe tener al menos seis personajes");
@@ -300,14 +300,18 @@ const mundoVision = construirEscena("vision", {});
 comprobar(!!mundoVision.especiales.arbol, "vision: la escena debe contener el arbol de la vida");
 comprobar(mundoVision.animados.length >= 2, "vision: la escena debe tener elementos animados");
 
-// La Liahona del capitulo 7 debe recorrer el desert del sur.
+// La Liahona del capitulo 7 debe recorrer el desert del sur, y el paso tiene
+// que caer en esa escena: el capitulo empieza en el valle y pasa por la casa
+// de Ismael antes de volver al desierto.
 const cap7Desierto = CAPITULOS.find((c) => c.id === 7);
-comprobar(cap7Desierto.escena === "desiertoSur", "El capitulo 7 debe usar el desert del sur");
+comprobar(J.escenaDePaso(cap7Desierto, 0) === "campamento", "El capitulo 7 debe empezar en el campamento del valle");
 const pasoLiahonaDesierto = cap7Desierto.pasos.find((p) => p.liahona);
 comprobar(!!pasoLiahonaDesierto, "El capitulo 7 debe tener un paso con la ruta de la Liahona");
 if (pasoLiahonaDesierto) {
-  const mundoDesiertoSur = construirEscena("desiertoSur", {});
-  const mapaDesiertoSur = alcanzables(mundoDesiertoSur, ESCENAS.desiertoSur.inicio);
+  const escenaLiahona = J.escenaDePaso(cap7Desierto, cap7Desierto.pasos.indexOf(pasoLiahonaDesierto));
+  comprobar(escenaLiahona === "desiertoSur", "El paso de la Liahona del capitulo 7 debe transcurrir en el desierto del sur, no en " + escenaLiahona);
+  const mundoDesiertoSur = construirEscena(escenaLiahona, {});
+  const mapaDesiertoSur = alcanzables(mundoDesiertoSur, ESCENAS[escenaLiahona].inicio);
   comprobar(!mapaDesiertoSur.error, "desiertoSur: " + mapaDesiertoSur.error);
   if (!mapaDesiertoSur.error) {
     for (const [x, z] of pasoLiahonaDesierto.liahona) {
@@ -528,6 +532,11 @@ for (const clave of ["campamento", "desiertoSur", "vision"]) {
   const m = contarMallas(esc.grupo);
   comprobar(m > 380, "El escenario " + clave + " deberia tener decoracion, tiene " + m + " mallas");
 }
+
+// La casa de Ismael: muralla, casa, patio, pozo, enseres y camellos.
+const casaIsmael = construirEscena("casaIsmael", {});
+const mallasCasaIsmael = contarMallas(casaIsmael.grupo);
+comprobar(mallasCasaIsmael > 250, "casaIsmael deberia tener decoracion, tiene " + mallasCasaIsmael + " mallas");
 
 // La decoracion no debe invadir a los personajes.
 for (const [clave, datos] of Object.entries(ESCENAS)) {
@@ -859,6 +868,92 @@ function revisarTexto(texto, id) {
   comprobar(!palabraPegada.test(texto), "El dialogo " + id + " tiene una palabra pegada: " + texto.slice(0, 60));
 }
 console.log("   textos revisados: " + textosVistos);
+
+// ---------- 12. Ismael y su casa ----------
+seccion("12. Ismael: un hombre mayor, y su casa a las afueras de Jerusalen");
+
+// Ismael no puede ser un nino: tiene su propio modelo de hombre mayor.
+comprobar(FICHAS_PERSONAJE.ismael.modelo === "ismael", "Ismael debe usar su propio modelo, no el de un nino");
+comprobar(archivoDe("ismael") === "ismael.glb", "Ismael debe cargar modelos/ismael.glb");
+comprobar(!!FICHAS_PERSONAJE.ismael.barba, "Ismael debe llevar barba");
+
+const leerGlb = (nombre) => {
+  const buf = fs.readFileSync(path.join(carpetaModelos, nombre));
+  return JSON.parse(buf.toString("utf8", 20, 20 + buf.readUInt32LE(12)));
+};
+// El punto mas bajo de la pieza del pelo en la cabeza: si baja de la barbilla,
+// el modelo lleva barba.
+const minYPelo = (gl, material) => {
+  const nodo = gl.nodes.find((n) => n.name === "cabeza");
+  const prim = gl.meshes[nodo.mesh].primitives.find((pr) => gl.materials[pr.material].name === material);
+  return prim ? gl.accessors[prim.attributes.POSITION].min[1] : null;
+};
+
+const glIsmael = leerGlb("ismael.glb");
+comprobar(glIsmael.nodes[0].name === "Ismael", "El nodo raiz de ismael.glb deberia llamarse Ismael");
+for (const a of ["idle", "caminar", "correr", "saltar", "saludar"]) {
+  comprobar(glIsmael.animations.some((x) => x.name === a), "ismael.glb deberia tener la animacion '" + a + "'");
+}
+const coloresIsmael = glIsmael.materials.map((m) => m.name.replace("c_", ""));
+comprobar(coloresIsmael.includes("dcd0b4"), "ismael.glb deberia llevar el color de tunica de Ismael");
+comprobar(coloresIsmael.includes("7a5230"), "ismael.glb deberia llevar el color de manto de Ismael");
+const barbaIsmael = minYPelo(glIsmael, "c_ece8e0");
+comprobar(barbaIsmael !== null && barbaIsmael < -0.1, "El modelo de Ismael deberia tener barba larga (minY " + barbaIsmael + ")");
+const peloNino = minYPelo(leerGlb("nino.glb"), "c_2e1c10");
+comprobar(peloNino !== null && peloNino > 0, "El modelo de nino no deberia tener barba (minY " + peloNino + ")");
+// Ismael no lleva el baculo de Lehi.
+const manoIsmael = glIsmael.nodes.find((n) => n.name === "mano_der");
+comprobar(glIsmael.meshes[manoIsmael.mesh].primitives.length === 1, "ismael.glb no deberia llevar el baculo de Lehi en la mano");
+
+// El capitulo 7 pasa por la casa de Ismael antes de volver al desierto.
+const cap7Ismael = CAPITULOS.find((c) => c.id === 7);
+const escenasCap7 = cap7Ismael.pasos.map((p, i) => J.escenaDePaso(cap7Ismael, i));
+comprobar(escenasCap7[0] === "campamento", "El capitulo 7 debe empezar en el valle, con Lehi");
+comprobar(escenasCap7.includes("casaIsmael"), "El capitulo 7 debe pasar por la casa de Ismael");
+comprobar(escenasCap7[escenasCap7.length - 1] === "campamento", "El capitulo 7 debe terminar en la tienda de Lehi");
+const primeraCasa = escenasCap7.indexOf("casaIsmael");
+const primerDesierto = escenasCap7.indexOf("desiertoSur");
+comprobar(primeraCasa >= 0 && primerDesierto > primeraCasa, "Nefi no puede ver a Ismael en el desierto antes de ir a su casa");
+
+// La escena de la casa existe y tiene lo que el guion le pide.
+const datosCasa = ESCENAS.casaIsmael;
+comprobar(!!datosCasa, "Debe existir la escena casaIsmael");
+for (const id of ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"]) {
+  comprobar(!!(datosCasa.npcs || {})[id], "casaIsmael: falta " + id);
+}
+comprobar(!!(datosCasa.zonas || {}).patio, "casaIsmael: falta la zona del patio");
+const mundoCasa = construirEscena("casaIsmael", {});
+comprobar(mundoCasa.obstaculos.length > 20, "casaIsmael: la escena tiene muy pocos obstaculos");
+const mapaCasa = alcanzables(mundoCasa, datosCasa.inicio);
+comprobar(!mapaCasa.error, "casaIsmael: " + mapaCasa.error);
+if (!mapaCasa.error) {
+  for (const [id, z] of Object.entries(datosCasa.zonas)) {
+    comprobar(mapaCasa.cerca(z.x, z.z, z.r), "casaIsmael: la zona " + id + " no es alcanzable");
+  }
+}
+
+// En el desierto del sur no estan Lehi ni Saria: se quedan en el valle.
+comprobar(!ESCENAS.desiertoSur.npcs.lehi, "desiertoSur: Lehi no debe estar en el desierto del sur");
+comprobar(!ESCENAS.desiertoSur.npcs.saria, "desiertoSur: Saria no debe estar en el desierto del sur");
+
+// La familia de Ismael no puede verse en el valle antes de que Nefi la traiga.
+const familiaIsmael = ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"];
+for (const cap of CAPITULOS.filter((c) => c.id < 7)) {
+  for (let i = 0; i < cap.pasos.length; i++) {
+    const clave = J.escenaDePaso(cap, i);
+    const p = (ESCENAS[clave].npcs || {}).ismael;
+    comprobar(!p || p.oculto, "Ismael no debe verse en " + clave + " (capitulo " + cap.id + ")");
+  }
+}
+const ultimoPaso7 = cap7Ismael.pasos[cap7Ismael.pasos.length - 1];
+for (const id of familiaIsmael) {
+  comprobar(!!ESCENAS.campamento.npcs[id] && !!ESCENAS.campamento.npcs[id].oculto, "campamento: " + id + " debe empezar oculto");
+  comprobar((ultimoPaso7.mostrar || []).includes(id), "El ultimo paso del capitulo 7 debe mostrar a " + id);
+  for (const idCap of [9, 10, 15, 16]) {
+    const cap = CAPITULOS.find((c) => c.id === idCap);
+    comprobar((cap.pasos[0].mostrar || []).includes(id), "El capitulo " + idCap + " debe mostrar a " + id + " en su primer paso");
+  }
+}
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

@@ -10,6 +10,12 @@ export function alturaCiudad(x, z) {
   return base + dunas + colinas;
 }
 
+// Las afueras de Jerusalen, donde esta la casa de Ismael (capitulo 7).
+// Terreno casi llano: la casa, el patio y el camino se levantan sin desniveles.
+export function alturaCasaIsmael(x, z) {
+  return ruidoFbm(x * 0.06, z * 0.06, 11, 2) * 0.22 - 0.11;
+}
+
 export function alturaDesierto(x, z) {
   const mar = Math.max(0, -14 - x) * 0.14;
   const plano = Math.exp(-(x * x) / (2 * 5 * 5));
@@ -320,9 +326,14 @@ export const ESCENAS = {
       laman: { x: -10, z: -7, yaw: 2.4 },
       lemuel: { x: -13, z: -9.5, yaw: 2.2 },
       zoram: { x: -5, z: -16, yaw: 0.6 },
-      ismael: { x: 11, z: -23, yaw: -1.4 },
-      ismaelHijo: { x: 8.5, z: -25.5, yaw: -1.4 },
-      ismaelEsposa: { x: 14, z: -25, yaw: -1.4 }
+      // La familia de Ismael no esta todavia en el valle: Nefi va a buscarla a
+      // Jerusalen en el capitulo 7. Empiezan ocultos y el guion los muestra
+      // cuando llegan a la tienda de Lehi.
+      ismael: { x: 11, z: -23, yaw: -1.4, oculto: true },
+      ismaelHijo: { x: 8.5, z: -25.5, yaw: -1.4, oculto: true },
+      ismaelEsposa: { x: 14, z: -25, yaw: -1.4, oculto: true },
+      ismaelHija1: { x: 12.5, z: -26.5, yaw: -1.4, oculto: true },
+      ismaelHija2: { x: 16.5, z: -27, yaw: -1.4, oculto: true }
     },
     oraciones: [{ id: "oracion_campamento", x: -7, z: -18, dialogo: "oracion_1" }]
   },
@@ -342,14 +353,16 @@ export const ESCENAS = {
       colinas: { x: -14, z: 44, r: 6 }
     },
     npcs: {
-      lehi: { x: -4, z: -70, yaw: 0.6 },
-      saria: { x: -5.5, z: -73, yaw: 0.6 },
+      // Lehi y Saria se quedan en el valle: aqui solo vienen Nefi, sus
+      // hermanos y la familia de Ismael, que vuelve con ellos de Jerusalen.
       laman: { x: 4.5, z: -70, yaw: -0.6 },
       lemuel: { x: 5.5, z: -73, yaw: -0.6 },
       sam: { x: -2, z: -77, yaw: 0.9 },
       ismael: { x: 12, z: -73, yaw: -1.4 },
       ismaelHijo: { x: 16.5, z: -70, yaw: -1.4 },
       ismaelEsposa: { x: 17, z: -76, yaw: -1.4 },
+      ismaelHija1: { x: 15, z: -72.5, yaw: -1.4 },
+      ismaelHija2: { x: 16, z: -77.5, yaw: -1.4 },
             nino: { x: -6, z: -71, yaw: 1.3, ficha: "nino" },
       panadera: { x: 7, z: -70, yaw: -1.1, ficha: "panadera" },
       pastor: { x: -9, z: -66, yaw: 0.5, ficha: "pastor" },
@@ -358,6 +371,33 @@ export const ESCENAS = {
       paloma: { x: 2, z: -77, yaw: 0, ficha: "paloma" }
     },
     oraciones: [{ id: "oracion_desiertoSur", x: -7, z: -66, dialogo: "oracion_1" }]
+  },
+  // La casa de Ismael, a las afueras de Jerusalen (capitulo 7).
+  // Nefi llega desde el desierto, por el sur, y encuentra a Ismael en la
+  // puerta de su casa; la familia se reune en el patio antes de partir.
+  casaIsmael: {
+    nombre: "La casa de Ismael, a las afueras de Jerusalén",
+    base: "casaIsmael",
+    altura: alturaCasaIsmael,
+    limites: { minX: -34, maxX: 34, minZ: -16, maxZ: 34 },
+    inicio: { x: 0, z: 27, yaw: 3.14 },
+    zonas: {
+      casa: { x: 0, z: 0.5, r: 3 },
+      patio: { x: 4.5, z: 5, r: 3 },
+      puerta: { x: 0, z: -13.5, r: 3 },
+      camino: { x: 0, z: 20, r: 4 }
+    },
+    npcs: {
+      ismael: { x: 1.2, z: -1.2, yaw: 0 },
+      ismaelEsposa: { x: 4.2, z: 0.6, yaw: -0.5 },
+      ismaelHijo: { x: 6.6, z: 3.4, yaw: -0.9 },
+      ismaelHija1: { x: -3.4, z: 0.4, yaw: 0.4 },
+      ismaelHija2: { x: 2.6, z: 4.6, yaw: -0.2 },
+      vecino: { x: -13, z: 12, yaw: 1.2, ficha: "vecino" },
+      perro: { x: 11.5, z: 13, yaw: -1.2 },
+      paloma: { x: 5.2, z: 7.2, yaw: 0.4 }
+    },
+    oraciones: []
   },
   // El valle de la vision, con el arbol de la vida y el rio de agua.
   // Capitulo 8.

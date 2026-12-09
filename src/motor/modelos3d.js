@@ -46,7 +46,7 @@ const MODELOS = {
   maria: { archivo: "sariah.glb", escala: 1.0, tunica: "b5553f", manto: "d9a35b" },
   cordero: { archivo: "nino.glb", escala: 0.85, tunica: "3d6b52", manto: "a86a32" },
   juan: { archivo: "angel.glb", escala: 1.0, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
-  ismael: { archivo: "nino.glb", escala: 1.05, tunica: "d9a35b", manto: "2f7d78" },
+  ismael: { archivo: "ismael.glb", escala: 0.97, tunica: "dcd0b4", manto: "7a5230" },
   ismaelHijo: { archivo: "nino.glb", escala: 0.95, tunica: "a86a32", manto: "3d6b52" },
   ismaelEsposa: { archivo: "panadera.glb", escala: 1.05, tunica: "d9a35b", manto: "8a6a7a" },
 

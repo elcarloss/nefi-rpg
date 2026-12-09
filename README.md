@@ -105,7 +105,8 @@ las 33 fichas de `src/datos/fichas.js` declaran su modelo.
 | `zoram` | Zoram, el que libera a Nefi | idle, caminar, correr, saltar, saludar |
 | `laban` | Labán, y Labán dormido | las anteriores, más `dormido` |
 | `angel` | El ángel, y Juan, el apóstol del Cordero | las anteriores, más `flotar` y `aparecer` |
-| `nino` | Los niños: los de la ciudad, Ismael y su hijo, Jacob, José y el Cordero de Dios | idle, caminar, correr, saltar, saludar |
+| `ismael` | Ismael, el padre de la familia que Nefi va a buscar a Jerusalén: un hombre mayor, de pelo y barba canos | idle, caminar, correr, saltar, saludar |
+| `nino` | Los niños: los de la ciudad, el hijo de Ismael, Jacob, José y el Cordero de Dios | idle, caminar, correr, saltar, saludar |
 | `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad, la familia de Ismael, el escriba y los siervos de Labán | idle, caminar, correr, saltar, saludar |
 | `perro` | El perro | idle, caminar, correr, `ladrar` |
 | `vaca` | La vaca | idle, caminar, correr, `pastar` |
@@ -125,7 +126,8 @@ Labán Dormido no es un modelo aparte: es el mismo `laban.glb` reproducido con l
 modelos/
   nefi.glb     lehi.glb      sariah.glb   laman.glb
   lemuel.glb   sam.glb       zoram.glb     laban.glb
-  angel.glb    nino.glb      panadera.glb  aguadora.glb
+  angel.glb    nino.glb      ismael.glb    panadera.glb
+  aguadora.glb
   pastor.glb   mercader.glb  sacerdote.glb perro.glb
   vaca.glb     cuervo.glb    paloma.glb
 ```
@@ -137,7 +139,7 @@ Cuando un modelo llega, sustituye a la figura de primitivas sin que se note. Si 
 puede cargar, el juego continua con la figura de primitivas: nunca se queda un personaje sin
 dibujar.
 
-Los 15 animales repartidos por los escenarios son instancias de estos mismos modelos, así que
+Los 17 animales repartidos por los escenarios son instancias de estos mismos modelos, así que
 reutilizan el mismo camino de carga y de animación que los personajes:
 
 | Escenario | NPCs | Animales |
@@ -149,7 +151,8 @@ reutilizan el mismo camino de carga y de animación que los personajes:
 | `valle` | 9 | paloma, cuervo |
 | `liahona` | 8 | — |
 | `arbol` | 6 | — |
-| `campamento` | 9 | — |
+| `campamento` | 11 | — |
+| `casaIsmael` | 8 | perro, paloma |
 | `desiertoSur` | 14 | vaca, perro, paloma |
 | `vision` | 12 | vaca, paloma, cuervo |
 | `visionNefi` | 3 | — |
@@ -189,7 +192,7 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 | 4 | `ciudad4` — Jerusalén de noche | El tesoro de Labán y la liberación de Zoram |
 | 5 | `campamento` — el valle de Lemuel | El regreso, la lectura de las planchas y el huerto sembrado |
 | 6 | `campamento` — el valle de Lemuel | El propósito de los anales y la genealogía de los antepasados |
-| 7 | `desiertoSur` — el desierto del sur | La partida con la familia de Ismael, la rebelión y la Liahona |
+| 7 | `campamento`, `casaIsmael` y `desiertoSur` | El mandato de Lehi, la casa de Ismael a las afueras de Jerusalén, la vuelta con su familia, la rebelión y la Liahona |
 | 8 | `vision` — el valle de la visión | El árbol de la vida, el fruto, el río y el vapor de tinieblas |
 | 9 | `campamento` — el valle de Lemuel | Las dos planchas que Nefi debe grabar |
 | 10 | `campamento` — el valle de Lemuel | El Mesías que ha de venir, el bautismo y el olivo |
@@ -204,7 +207,9 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 
 Los mundos de la segunda mitad son propios de esta parte de la historia: el **campamento** incluye
 el altar de las planchas, un atril y un huerto de árboles de fruta; el **desierto del sur** tiene el
-campamento de Ismael y el surco por donde avanza la Liahona; el **valle de la visión** reúne el árbol
+campamento de Ismael y el surco por donde avanza la Liahona; la **casa de Ismael** está a las
+afueras de Jerusalén, con la muralla y su puerta al fondo, el patio amurallado, el pozo y los
+camellos cargados para el viaje; el **valle de la visión** reúne el árbol
 de la vida, la barra de hierro y la masa de tinieblas del oeste; la **visión de Nefi** añade la
 montaña donde es arrebatado, los cielos que se abren, la cruz, el edificio flotante y el mar del sur
 con la tierra de promisión al fondo; el **desierto de la Liahona** tiene la montaña de la caza y el
@@ -212,7 +217,7 @@ sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a m
 **travesía** es el barco terminado, con la cubierta por donde camina el jugador y la tempestad
 oculta hasta que el guion la desata.
 
-El guion vive en `src/datos/guion.js`: **18 capítulos, 113 pasos y 118 diálogos**. Cada capítulo
+El guion vive en `src/datos/guion.js`: **18 capítulos, 114 pasos y 119 diálogos**. Cada capítulo
 tiene su escena, su ambiente musical y su texto de entrada; cada paso indica un objetivo y el
 evento que lo completa.
 
@@ -224,7 +229,7 @@ evento que lo completa.
 | 4. La casa de Labán | 5 |
 | 5. El regreso al valle | 6 |
 | 6. Los anales y la promesa | 5 |
-| 7. El viaje a casa de Ismael | 7 |
+| 7. El viaje a casa de Ismael | 8 (`mision`, `casa`, `patio`, `partida`, `rebelion`, `atado`, `perdono`, `vuelta`) |
 | 8. El árbol de la vida | 8 |
 | 9. Las dos planchas | 5 |
 | 10. El Mesías que ha de venir | 5 |
@@ -271,6 +276,7 @@ El reparto:
 | `liahona` | El campamento de Ismael con sus cestas, jarras y camellos |
 | `arbol` | Los enseres del huerto de semillas y los camellos de la familia |
 | `campamento` | Fardos de grano, cestas, jarras, un puesto de guardia, bancos, alfombras y el letrero del campamento |
+| `casaIsmael` | La muralla de Jerusalén con su puerta, la casa de Ismael y las de sus vecinos, el patio con sus muros bajos, el pozo, jarras, cestos, bancos, alfombras, el letrero de la casa, camellos y fardos |
 | `desiertoSur` | El campamento de Ismael con sus enseres, camellos, un puesto de guardia y la vegetación rala de la arena |
 | `vision` | El huerto de semillas con sus fardos y cestas, un puesto junto a la tienda y la vegetación luminosa del valle |
 | `visionNefi` | El árbol de la vida, la barra de hierro, el vapor de tinieblas, la cruz, el atril del libro, el edificio oculto y, al sur, el mar con la tierra de promisión |

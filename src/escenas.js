@@ -373,6 +373,81 @@ const ARBUSTOS_DESIERTO_SUR = [
   [-22, -80, 0.85], [21, -78, 0.9], [-15, -92, 0.8], [16, -90, 0.85]
 ];
 
+// ---------- La casa de Ismael, a las afueras de Jerusalen (capitulo 7) ----------
+
+// La casa de Ismael y las de sus vecinos: [x, z, ancho, fondo, alto, color, puerta, semilla].
+const CASAS_ISMAEL = [
+  [0, -7, 12, 9, 4.8, 0xe2cda6, "sur", 41],
+  [-21, -9, 9, 8, 4.2, 0xd6bd93, "este", 42],
+  [22, -8, 9, 8, 4.4, 0xdcc59c, "oeste", 43],
+  [-24, 10, 8, 7, 4.0, 0xd0b88e, "este", 44],
+  [25, 12, 8, 8, 4.2, 0xd9c29a, "oeste", 45]
+];
+
+// Las casas de la ciudad, al otro lado de la muralla: solo se ven de lejos.
+const CASAS_CIUDAD_ISMAEL = [
+  [-30, -32, 9, 8, 4.6, 0xd9c29a, 51], [-18, -33, 8, 8, 4.2, 0xd2b98f, 52],
+  [-6, -34, 9, 8, 5.0, 0xe0cba4, 53], [8, -33, 8, 8, 4.4, 0xd6bd93, 54],
+  [20, -34, 9, 8, 4.8, 0xdcc59c, 55], [32, -32, 8, 8, 4.2, 0xd0b88e, 56],
+  [-26, -46, 9, 8, 4.4, 0xdcc59c, 57], [0, -47, 10, 8, 5.2, 0xd9c29a, 58],
+  [26, -46, 9, 8, 4.4, 0xd4bb91, 59]
+];
+
+// Jarras del patio de Ismael: [x, z, escala].
+const JARRAS_ISMAEL = [
+  [6.9, 1.6, 1], [7.6, 2.6, 0.85], [-7.2, 0.6, 0.9], [6.2, 6.8, 0.9], [-7.4, 7.2, 0.8]
+];
+
+// Cestos del patio: [x, z, escala].
+const CESTOS_ISMAEL = [
+  [7.4, 0.6, 0.95], [-7.6, -0.6, 0.85], [5.6, 7.6, 0.9], [-6.4, 7.6, 1], [8.2, 5.2, 0.8]
+];
+
+// Bancos del patio: [x, z, giro, largo].
+const BANCOS_ISMAEL = [
+  [-4.6, -1.2, 0, 2], [7.2, 4.4, 1.57, 1.8]
+];
+
+// Alfombras del patio: [x, z, ancho, fondo, color, giro].
+const ALFOMBRAS_ISMAEL = [
+  [0, -1.4, 2.2, 1.4, 0x8c3b32, 0], [0, 6, 1.8, 1.2, 0x3b5a8c, 0.2]
+];
+
+// Fardos junto a los camellos: [x, z, escala].
+const FARDOS_ISMAEL = [
+  [13.4, 12.6, 1], [14.6, 13.8, 0.9], [-15.4, 14.4, 0.95]
+];
+
+// Camellos de la familia de Ismael: [x, z].
+const CAMELLOS_ISMAEL = [
+  [12, 15], [-14, 16], [15.5, -2]
+];
+
+// Palmeras de las afueras: [x, z, alto].
+const PALMERAS_ISMAEL = [
+  [-15, -3, 5.5], [16, -5, 6], [-17, 22, 5.2], [18, 24, 5.8], [-6, 18, 5.4], [7, 30, 6.2],
+  [-28, -2, 5.6], [29, 2, 5.2], [-30, 20, 6], [31, 24, 5.4], [-11, 27, 5.8], [12, 28, 5.2]
+];
+
+// Rocas de las afueras: [x, z, escala].
+const ROCAS_ISMAEL = [
+  [-12.5, 5, 1.4], [13.5, 4.5, 1.5], [-8, 24, 1.2], [9, 20, 1.3], [-29, 26, 2.0],
+  [30, 30, 2.2], [-31, -8, 1.8], [31, -12, 1.6], [-20, 28, 1.4], [20, 30, 1.5]
+];
+
+// Matas de hierba: [x, z, escala].
+const VEGETACION_ISMAEL = [
+  [-11, 8, 1], [11, 9, 0.9], [-5, 14, 1.1], [5, 16, 0.95], [-18, 6, 1],
+  [19, 6, 0.9], [-24, 20, 1.05], [23, 22, 1], [-3, 30, 1.1], [3, 31, 0.85],
+  [-14, -12, 0.9], [14, -13, 1]
+];
+
+// Arbustos: [x, z, escala].
+const ARBUSTOS_ISMAEL = [
+  [-16, 14, 1.1], [16, 17, 1], [-22, -2, 1.05], [22, 0, 1.15], [-9, 30, 1],
+  [10, 24, 1.1], [-28, 14, 0.95], [28, 20, 1.2]
+];
+
 // Fardos del huerto de semillas: [x, z, escala].
 const FARDOS_VISION = [
   [15, -24, 1], [17.5, -24.5, 0.9], [13.5, -26, 0.85], [18.5, -27, 0.95],
@@ -489,6 +564,18 @@ function colorDesiertoSur(x, z, h, c) {
 
 // Color del valle de la vision (capitulo 8). Verde intenso junto al rio,
 // mas seco y apagado hacia el vapor de tinieblas del oeste.
+// Color del terreno de las afueras de Jerusalen (capitulo 7): arena clara,
+// el camino de tierra batida que llega a la casa de Ismael y el suelo del patio.
+function colorCasaIsmael(x, z, h, c) {
+  const n = ruidoFbm(x * 0.16, z * 0.16, 71, 2);
+  c.copy(ARENA).lerp(ARENA_OSCURA, Math.min(1, Math.max(0, (z + 8) / 60)));
+  const camino = Math.exp(-(x * x) / (2 * 3.2 * 3.2));
+  c.lerp(CAMINO, Math.min(1, camino * 1.1));
+  // El patio de la casa: tierra apisonada.
+  if (Math.abs(x) < 9.5 && z > -2.5 && z < 9) c.lerp(TIERRA, 0.32);
+  c.multiplyScalar(0.88 + n * 0.22);
+}
+
 function colorVision(x, z, h, c) {
   const n = ruidoFbm(x * 0.12, z * 0.12, 181, 3);
   const zRio = 3.6 * Math.sin(x * 0.052);
@@ -1221,6 +1308,112 @@ function construirDesiertoSur(ctx, datos) {
   }
 }
 
+// La casa de Ismael, a las afueras de Jerusalen (capitulo 7). Nefi llega
+// desde el desierto por el sur: al norte se alza la muralla de la ciudad con
+// su puerta, y a sus pies la casa de Ismael con su patio, el pozo y los
+// camellos cargados para el viaje.
+function construirCasaIsmael(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(
+    crearTerreno({ ancho: 190, fondo: 190, altura, color: colorCasaIsmael, segmentos: 104 })
+  );
+
+  // La muralla de Jerusalen, al norte, con su puerta.
+  agregar(ctx, crearMuro({ x1: -70, z1: -20, x2: -5.5, z2: -20 }));
+  agregar(ctx, crearMuro({ x1: 5.5, z1: -20, x2: 70, z2: -20 }));
+  const matTorre = new THREE.MeshStandardMaterial({ color: 0xc4aa80, roughness: 0.95 });
+  for (const x of [-7.2, 7.2]) {
+    const torre = new THREE.Mesh(new THREE.BoxGeometry(3.6, 9.4, 4.2), matTorre);
+    torre.position.set(x, 4.7, -20);
+    torre.castShadow = true;
+    torre.receiveShadow = true;
+    ctx.grupo.add(torre);
+    ctx.obstaculos.push({ tipo: "caja", minX: x - 1.8, maxX: x + 1.8, minZ: -22.1, maxZ: -17.9 });
+  }
+  // El dintel de la puerta: la ciudad queda al otro lado.
+  const dintel = new THREE.Mesh(new THREE.BoxGeometry(11, 1.6, 3.4), matTorre);
+  dintel.position.set(0, 8.2, -20);
+  dintel.castShadow = true;
+  ctx.grupo.add(dintel);
+  for (const [x, z, ancho, fondo, alto, color, semilla] of CASAS_CIUDAD_ISMAEL) {
+    const casa = crearCasa({ x, z, ancho, fondo, alto, color, puerta: "sur", semilla });
+    casa.position.y = altura(x, z);
+    ctx.grupo.add(casa);
+  }
+
+  // La casa de Ismael y las de sus vecinos.
+  for (const [x, z, ancho, fondo, alto, color, puerta, semilla] of CASAS_ISMAEL) {
+    const casa = crearCasa({ x, z, ancho, fondo, alto, color, puerta, semilla });
+    casa.position.y = altura(x, z);
+    agregar(ctx, casa);
+  }
+
+  // El patio: muros bajos con una entrada al sur, hacia el camino.
+  const bajo = { alto: 1.5, grosor: 0.6, color: 0xd4bd95 };
+  agregar(ctx, crearMuro({ x1: -9.5, z1: -2.5, x2: -9.5, z2: 9, ...bajo }));
+  agregar(ctx, crearMuro({ x1: 9.5, z1: -2.5, x2: 9.5, z2: 9, ...bajo }));
+  agregar(ctx, crearMuro({ x1: -9.5, z1: 9, x2: -2.6, z2: 9, ...bajo }));
+  agregar(ctx, crearMuro({ x1: 2.6, z1: 9, x2: 9.5, z2: 9, ...bajo }));
+
+  // El pozo del patio y los enseres de la casa.
+  const pozo = crearPozo({ x: -5.6, z: 4.2 });
+  pozo.position.y = altura(-5.6, 4.2);
+  agregar(ctx, pozo);
+  for (const j of JARRAS_ISMAEL) {
+    ctx.grupo.add(crearJarra({ x: j[0], z: j[1], y: altura(j[0], j[1]), escala: j[2] }));
+  }
+  for (const c of CESTOS_ISMAEL) {
+    ctx.grupo.add(crearCesto({ x: c[0], z: c[1], y: altura(c[0], c[1]), escala: c[2] }));
+  }
+  for (const b of BANCOS_ISMAEL) {
+    const banco = crearBanco({ x: b[0], z: b[1], rot: b[2], largo: b[3] });
+    banco.position.y = altura(b[0], b[1]);
+    ctx.grupo.add(banco);
+  }
+  for (const a of ALFOMBRAS_ISMAEL) {
+    const alfombra = crearAlfombra({ x: a[0], z: a[1], y: altura(a[0], a[1]), ancho: a[2], fondo: a[3], color: a[4] });
+    alfombra.rotation.y = a[5];
+    ctx.grupo.add(alfombra);
+  }
+  // Un letrero a la entrada del patio.
+  ctx.grupo.add(crearLetrero({ x: 3.6, z: 10.6, y: altura(3.6, 10.6), texto: "Casa de Ismael" }));
+
+  // Los camellos y los fardos del viaje.
+  for (const f of FARDOS_ISMAEL) {
+    ctx.grupo.add(crearFardo({ x: f[0], z: f[1], y: altura(f[0], f[1]), escala: f[2], semilla: Math.round(f[0] + f[1]) }));
+  }
+  for (const c of CAMELLOS_ISMAEL) {
+    const camello = crearCamello({ x: c[0], z: c[1], y: altura(c[0], c[1]), semilla: Math.round(c[0] * 2 + c[1]) });
+    agregar(ctx, camello);
+  }
+
+  for (const [x, z, alto] of PALMERAS_ISMAEL) {
+    const p = crearPalmera({ x, z, alto, semilla: Math.round(x * 3 + z) });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  }
+  for (const [x, z, escala] of ROCAS_ISMAEL) {
+    const r = crearRoca({ x, z, escala, semilla: Math.round(x + z * 2), y: altura(x, z) });
+    agregar(ctx, r);
+  }
+  for (const g of VEGETACION_ISMAEL) {
+    ctx.grupo.add(crearHierba({ x: g[0], z: g[1], y: altura(g[0], g[1]), escala: g[2], semilla: Math.round(g[0] * 3 + g[1]) }));
+  }
+  for (const a of ARBUSTOS_ISMAEL) {
+    const arbusto = crearArbusto({ x: a[0], z: a[1], y: altura(a[0], a[1]), escala: a[2], semilla: Math.round(a[0] + a[1] * 2) });
+    arbusto.castShadow = true;
+    ctx.grupo.add(arbusto);
+  }
+
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
 // El valle de la vision (capitulo 8). El arbol de la vida se alza en la
 // loma central; al oeste, el vapor de tinieblas con la barra de hierro.
 function construirVision(ctx, datos) {
@@ -1671,6 +1864,7 @@ export function construirEscena(clave, opciones = {}) {
   else if (datos.base === "arbol") construirArbol(ctx, datos);
   else if (datos.base === "campamento") construirCampamento(ctx, datos);
   else if (datos.base === "desiertoSur") construirDesiertoSur(ctx, datos);
+  else if (datos.base === "casaIsmael") construirCasaIsmael(ctx, datos);
   else if (datos.base === "vision") construirVision(ctx, datos);
   else if (datos.base === "visionNefi") construirVisionNefi(ctx, datos);
   else if (datos.base === "desiertoLiahona") construirDesiertoLiahona(ctx, datos);

@@ -253,6 +253,7 @@ const TIPOS_PAIS = {
   arbol: "valle",
   campamento: "valle",
   desiertoSur: "desierto",
+  casaIsmael: "ciudad",
   vision: "valle",
   visionNefi: "valle",
   desiertoLiahona: "desierto",

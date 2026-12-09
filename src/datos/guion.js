@@ -375,30 +375,45 @@ export const CAPITULOS = [
     id: 7,
     titulo: "El viaje a casa de Ismael",
     cita: "1 Nefi 7",
-    escena: "desiertoSur",
+    escena: "campamento",
     ambiente: "amanecer",
-    inicio: { x: 0, z: -88, yaw: 0 },
+    inicio: { x: 0, z: -44, yaw: 0 },
     intro:
       "El Señor le ha hablado a tu padre: no conviene llevar a la familia sola al desierto; sus hijos deben tomar mujeres por esposas para levantar posteridad. Y a ti, Nefi, te manda volver a Jerusalén y llevar allí a Ismael y a su familia.",
     pasos: [
       {
         id: "mision",
-        objetivo: "Tu padre te ha dado un mandate: ve a casa de Ismael.",
+        objetivo: "Tu padre te ha dado un mandato: ve a casa de Ismael, a las afueras de Jerusalén.",
         guia: { npc: "lehi" },
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c7_mision" }]
       },
       {
-        id: "regreso",
-        objetivo: "Has vuelto a Jerusalén y encontrado a Ismael. Háblale.",
+        id: "casa",
+        escena: "casaIsmael",
+        ambiente: "dia",
+        objetivo: "Has subido a la tierra de Jerusalén. Habla con Ismael en la puerta de su casa.",
         guia: { npc: "ismael" },
-        mover: { ismael: { x: 6, z: -70, yaw: -1.4 }, ismaelHijo: { x: 8, z: -73, yaw: -1.4 }, ismaelEsposa: { x: 9.5, z: -68, yaw: -1.4 } },
         eventos: [{ tipo: "hablar", id: "ismael", dialogo: "c7_ismael" }]
       },
       {
+        id: "patio",
+        objetivo: "El Señor ha ablandado el corazón de Ismael y los de su casa. Reúnete con la familia en el patio.",
+        guia: { zona: "patio" },
+        eventos: [{ tipo: "zona", id: "patio", dialogo: "c7_familia" }]
+      },
+      {
         id: "partida",
-        objetivo: "Ismael y su familia se han unido a la tuya. Espera junto a la tienda del campamento.",
+        escena: "desiertoSur",
+        ambiente: "tarde",
+        objetivo: "La familia de Ismael viaja con vosotros. Llega junto a las tiendas del desierto.",
         guia: { zona: "tiendaIsmael" },
-        mover: { lehi: { x: -3, z: -68, yaw: 0.6 }, saria: { x: -4.5, z: -71, yaw: 0.6 } },
+        mover: {
+          ismael: { x: 5, z: -70, yaw: -1.2 },
+          ismaelEsposa: { x: 6.5, z: -73, yaw: -1.2 },
+          ismaelHijo: { x: 7.5, z: -68.5, yaw: -1.2 },
+          ismaelHija1: { x: 8.5, z: -71.5, yaw: -1.2 },
+          ismaelHija2: { x: 9.5, z: -75.5, yaw: -1.2 }
+        },
         eventos: [{ tipo: "zona", id: "tiendaIsmael", dialogo: "c7_partida" }]
       },
       {
@@ -427,9 +442,13 @@ export const CAPITULOS = [
       },
       {
         id: "vuelta",
-        objetivo: "La familia de Ismael se ha unido a la tuya. Vuelve a la tienda de tu padre.",
-        guia: { zona: "tiendaIsmael" },
-        eventos: [{ tipo: "zona", id: "tiendaIsmael", dialogo: "c7_vuelta" }]
+        escena: "campamento",
+        ambiente: "ocaso",
+        objetivo: "Habéis bajado a la tienda de tu padre. Ve junto a ella.",
+        guia: { zona: "tienda" },
+        // Toda la casa de Ismael llega con Nefi: a partir de aqui se la ve en el valle.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c7_vuelta" }]
       }
     ]
   },
@@ -511,6 +530,8 @@ export const CAPITULOS = [
         id: "escucha",
         objetivo: "Tu padre sigue hablando en la tienda. Escúchalo.",
         guia: { npc: "lehi" },
+        // La familia de Ismael ya esta en el valle: se muestra al empezar.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c9_escucha" }]
       },
       {
@@ -553,6 +574,8 @@ export const CAPITULOS = [
         id: "profeta",
         objetivo: "Tu padre va a hablaros a todos. Escúchalo.",
         guia: { npc: "lehi" },
+        // La familia de Ismael ya esta en el valle: se muestra al empezar.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c10_profeta" }]
       },
       {
@@ -793,6 +816,8 @@ export const CAPITULOS = [
         id: "vuelta",
         objetivo: "Vuelves a la tienda de tu padre.",
         guia: { zona: "tienda" },
+        // La familia de Ismael ya esta en el valle: se muestra al empezar.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "tienda", dialogo: "c15_vuelta" }]
       },
       {
@@ -835,6 +860,8 @@ export const CAPITULOS = [
         id: "bodas",
         objetivo: "Tus hermanos se han humillado. Ve a la tienda de tu padre.",
         guia: { zona: "tienda" },
+        // La familia de Ismael ya esta en el valle: se muestra al empezar.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "tienda", dialogo: "c16_bodas" }]
       },
       {
@@ -1101,42 +1128,39 @@ export const DIALOGOS = {
       { narracion: true, t: "Terminas la página. Tu padre la lee en voz alta, despacio, y no cambia ni una palabra." }
     ]
   },
-  // La partida del campamento: las dos familias se unen para el viaje.
+  // La vuelta por el desierto: la familia de Ismael camina con Nefi y sus hermanos.
   c7_partida: {
     lineas: [
-      { narracion: true, t: "El campamento se levanta temprano. Las tiendas se desmontan y las cargas se reparten entre las bestias de carga." },
-      { narracion: true, v: [7, 5], cita: true },
-      { narracion: true, t: "Ismael y los suyos se han unido a los tuyos. Doce familias caminan juntas por el desierto." },
+      { narracion: true, t: "Las tiendas se levantan al caer la tarde. La familia de Ismael camina con vosotros, y las cargas se reparten entre las bestias de carga." },
       { q: "ismael", t: "El Señor ha ablandado mi corazón y el de mi casa. Iremos con vosotros hasta la tienda de vuestro padre." },
-      { q: "lehi", t: "Sea así. Y que el Señor vaya delante de nosotros, como ha ido delante de nosotros hasta aquí." },
+      { q: "sam", t: "Nefi, mira: Lamán y Lemuel no dejan de murmurar. Y los hijos de Ismael también." },
       {
         eleccion: [
           {
-            t: "Acercarte a las hijas de Ismael y a sus dos hijos.",
+            t: "Acercarte a las hijas de Ismael y a su hijo.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Los saludas uno por uno. Las dos hijas de Ismael se rien de algo que dice su hermano; los dos hijos llevan las cargas con orgullo." }
+              { narracion: true, t: "Los saludas uno por uno. Las hijas de Ismael se ríen de algo que dice su hermano; él lleva las cargas con orgullo." }
             ]
           },
           {
             t: "Comprobar que las bestias de carga están bien alimentadas.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Repartes el agua y el forraje. Un voyageero te da las gracias." }
+              { narracion: true, t: "Repartes el agua y el forraje. Un pastor de la caravana te da las gracias." }
             ]
           },
           {
             t: "Orar por la partida antes de salir.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Pides al Señor que bendiga el camino y proteja a las familias. Tu padre te pone la mano en el hombro." }
+              { narracion: true, t: "Pides al Señor que bendiga el camino y proteja a las familias." }
             ]
           }
         ]
       },
-      { narracion: true, t: "El campamento echa a andar. Al sur, la Liahona espera." , sonido: "liahona" },
       { narracion: true, v: [7, 6], cita: true },
-      { narracion: true, t: "Y he aquí que, mientras vais por el desierto, unos cuantos de entre los tuyos se rebelaron contra ti y contra Sam e Ismael. Alguien ha susurrado que quieren volver a Jerusalén.", ef: { diario: { ref: "1 Nefi 7:5-6", texto: "Ismael y su familia se unen al campamento. En el camino, algunos de los hermanos se rebelan y quieren volver a Jerusalén." } } }
+      { narracion: true, t: "Y he aquí que, mientras vais por el desierto, unos cuantos de entre los tuyos se rebelaron contra ti y contra Sam e Ismael. Alguien ha susurrado que quieren volver a Jerusalén.", ef: { diario: { ref: "1 Nefi 7:5-6", texto: "Ismael y su familia viajan con Nefi hacia la tienda de Lehi. En el camino, algunos se rebelan y quieren volver a Jerusalén." } } }
     ]
   },
   // El desierto obscuro de la vision y el hombre de manto blanco.
@@ -1895,8 +1919,8 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "El amanecer apenas alumbra el campamento. Tu padre te llama aparte, lejos de las tiendas." },
       { q: "lehi", t: "Nefi, parte ahora. Ve a casa de Ismael y dile que el Señor le ha dado un mandato para él y para su casa.", ref: "1 Nefi 7:2-4" },
+      { narracion: true, v: [7, 2], cita: true },
       { narracion: true, v: [7, 3], cita: true },
-      { narracion: true, v: [7, 4], cita: true },
       {
         eleccion: [
           {
@@ -1908,39 +1932,60 @@ export const DIALOGOS = {
             t: "«¿Y si se niega?»",
             ef: { fe: 1 },
             sigue: [
-              { q: "lehi", t: "Entonces volveré a hablar con él. El Señor no manda nada sin preparar la vía." },
-              { narracion: true, v: [7, 5], cita: true }
+              { q: "lehi", t: "Entonces volveré a hablar con él. El Señor no manda nada sin preparar la vía." }
             ]
           }
         ]
       },
-      { narracion: true, t: "Miras hacia el sur, hacia la tierra deulfur que una vez fue de Labán.", ef: { diario: { ref: "1 Nefi 7:2-5", texto: "Nefi parte hacia la casa de Ismael; el Señor ablanda el corazón de Ismael y su familia para que viajen al desierto." } } }
+      { narracion: true, t: "Miras hacia el norte, hacia la tierra de Judá, donde está la casa de Ismael.", ef: { diario: { ref: "1 Nefi 7:2-3", texto: "Nefi y sus hermanos viajan otra vez por el desierto para subir a Jerusalén, a la casa de Ismael." } } }
     ]
   },
   c7_ismael: {
     lineas: [
-      { narracion: true, t: "La casa de Ismael está en las afueras de la ciudad. Un hombre de barba gris te espera en la puerta." },
-      { q: "ismael", t: "Tú eres el que ha venido de parte del Señor, el que vive en el desierto.", ref: "1 Nefi 7:4" },
-      { narracion: true, v: [7, 5], cita: true },
-      { q: "ismael", t: "Mis hijos y mi esposa escucharán tu mandato. Lo que el Señor ha dicho, lo cumplen." },
+      { narracion: true, t: "La casa de Ismael está en las afueras de la ciudad, al pie de la muralla. Un hombre de barba blanca te espera en la puerta de su casa." },
+      { narracion: true, v: [7, 4], cita: true },
+      { q: "ismael", t: "Tú eres el que ha venido de parte del Señor, el que vive en el desierto. Habla, y te escucho." },
+      { q: "nefi", t: "El Señor ha mandado a mi padre que volvamos a Jerusalén y os llevemos a ti y a tu familia al desierto, a la tienda de nuestro padre." },
       {
         eleccion: [
           {
             t: "«El Señor os ha elegido a vosotros.»",
             ef: { fe: 1, obediencia: 1 },
             sigue: [
-              { q: "ismael", t: "No nos ha elegido a nosotros. Nos ha pedido que le prestemos oído." },
-              { narracion: true, t: "Ismael llama a su esposa y a sus hijos. Todos se arrodillan a la voz de su padre." }
+              { q: "ismael", t: "No nos ha elegido a nosotros. Nos ha pedido que le prestemos oído. Y le prestaremos oído." }
             ]
           },
           {
             t: "«Venid con nosotros al desierto.»",
             ef: { amor: 2 },
-            sigue: [{ narracion: true, t: "La familia de Ismael se dispose a abandonar la ciudad sin mirar atrás." }]
+            sigue: [{ q: "ismael", t: "Iremos. Mi casa entera irá con vosotros." }]
           }
         ]
       },
-      { narracion: true, t: "Partís de regreso al desierto con la familia de Ismael.", ef: { diario: { ref: "1 Nefi 7:4-5", texto: "Ismael y su familia aceptan el mandato del Señor y parten con el desierto con Lehi." } } }
+      { narracion: true, t: "Ismael llama a su esposa y a sus hijos. La casa entera se reúne en el patio.", ef: { diario: { ref: "1 Nefi 7:4", texto: "Nefi y sus hermanos llegan a la casa de Ismael, hallan favor ante sus ojos y le anuncian las palabras del Señor." } } }
+    ]
+  },
+  c7_familia: {
+    lineas: [
+      { narracion: true, t: "En el patio, a la sombra de la casa, la familia de Ismael deja los enseres y escucha. El Señor ha ablandado sus corazones." },
+      { narracion: true, v: [7, 5], cita: true },
+      { q: "ismaelEsposa", t: "Si el Señor lo manda, no hay casa que nos retenga. Prepararemos los fardos." },
+      { q: "ismaelHijo", t: "Yo también iré. Y mis hermanas." },
+      {
+        eleccion: [
+          {
+            t: "«El Señor preparará la vía.»",
+            ef: { fe: 1 },
+            sigue: [{ narracion: true, t: "La familia de Ismael se pone en marcha: cargan los camellos y cierran la puerta de la casa." }]
+          },
+          {
+            t: "Ayudarles a cargar los fardos.",
+            ef: { amor: 2, obediencia: 1 },
+            sigue: [{ narracion: true, t: "Cargas los fardos junto a ellos. La familia de Ismael se pone en marcha." }]
+          }
+        ]
+      },
+      { narracion: true, t: "Partís de regreso al desierto con la familia de Ismael.", ef: { diario: { ref: "1 Nefi 7:5", texto: "El Señor ablanda el corazón de Ismael y los de su casa, y viajan con Nefi al desierto, a la tienda de su padre." } } }
     ]
   },
   c7_rebelion: {
@@ -1992,7 +2037,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "Tus hermanos vuelven a enfurecerse y se lanzan sobre ti.", ef: { diario: { ref: "1 Nefi 7:17-18", texto: "Nefi ora al Señor y las ligaduras de sus manos y pies son sueltas; los programas de sus hermanos se rompen." } } }
+      { narracion: true, t: "Tus hermanos vuelven a enfurecerse y se lanzan sobre ti.", ef: { diario: { ref: "1 Nefi 7:17-18", texto: "Nefi ora al Señor y las ligaduras de sus manos y pies son sueltas; la ira de sus hermanos no puede contra el Señor." } } }
     ]
   },
   c7_perdono: {
@@ -2035,7 +2080,7 @@ export const DIALOGOS = {
   // ---------- Capítulo 8 ----------
   c8_semillas: {
     lineas: [
-      { narracion: true, t: "Un año después, el campamento se ha emptied de gente. Entre las tiendas hay pequeñas semillas guardadas en recipientes." },
+      { narracion: true, t: "Un año después, el campamento reúne a las dos familias. Entre las tiendas hay pequeñas semillas guardadas en recipientes." },
       { narracion: true, v: [8, 1], cita: true },
       { q: "lehi", t: "He recogido semillas de toda especie, de todos los granos y de todo género de frutas. Y he tenido un sueño.", ref: "1 Nefi 8:2" },
       { narracion: true, v: [8, 2], cita: true },

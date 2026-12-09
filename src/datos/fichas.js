@@ -15,7 +15,7 @@ export const FICHAS = {
   zoram: { nombre: "Zoram", tunica: 0x5a5a66, manto: 0x8a8478, piel: 0xc99868, escala: 1.0, modelo: "zoram" },
   laban: { nombre: "Labán", tunica: 0x4a2a5a, manto: 0x8a2f3a, piel: 0xc48f60, barba: true, escala: 1.1, rico: true, modelo: "laban" },
   angel: { nombre: "Ángel", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
-  ismael: { nombre: "Ismael", tunica: 0x6b4a7a, manto: 0x9a8a6a, piel: 0xc99868, barba: true, escala: 1.03, modelo: "nino" },
+  ismael: { nombre: "Ismael", tunica: 0xdcd0b4, manto: 0x7a5230, piel: 0xc0905f, barba: true, escala: 1.03, modelo: "ismael" },
   ismaelHijo: { nombre: "Hijo de Ismael", tunica: 0x7a5a8a, manto: 0xa89a7a, piel: 0xd4a070, joven: true, escala: 0.96, modelo: "nino" },
   ismaelEsposa: { nombre: "Esposa de Ismael", tunica: 0x8a6a7a, manto: 0xd8c8b0, piel: 0xd9a577, mujer: true, escala: 0.94, modelo: "panadera" },
 
