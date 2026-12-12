@@ -14,9 +14,11 @@ import { ESCENAS } from "./datos/mapa.js";
 import { VERSICULOS } from "./datos/versiculos.js";
 import * as J from "./juego.js";
 import { resolverColision } from "./motor/colisiones.js";
+import { crearVisitas } from "./motor/visitas.js";
 import { crearRetoUI } from "./motor/retoUI.js";
 
 const ui = crearInterfaz();
+const visitas = crearVisitas();
 const lienzo = document.getElementById("lienzo");
 
 let render;
@@ -752,6 +754,7 @@ async function mostrarFinal() {
 async function iniciarCapitulo(id, estadoGuardado) {
   const cap = CAPITULOS.find((c) => c.id === id) || CAPITULOS[0];
   G.cap = cap;
+  visitas.capitulo(cap.id);
   if (estadoGuardado && estadoGuardado.capitulo === id && !estadoGuardado.terminado) {
     G.estado = estadoGuardado;
   } else {
@@ -1309,6 +1312,7 @@ const capParam = Number(parametros.get("cap"));
 // jugador entre en un capitulo, ya esten listos y no se vea el cambio desde
 // la figura de primitivas al modelo.
 precargarModelos();
+visitas.iniciar();
 
 if (capParam >= 1 && capParam <= CAPITULOS.length) {
   iniciarCapitulo(capParam, null);

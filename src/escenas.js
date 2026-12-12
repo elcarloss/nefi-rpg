@@ -662,11 +662,14 @@ function construirCiudad(ctx, datos, opciones) {
     agregar(ctx, alfombra);
   }
 
-  // Escaleras de piedra ante algunas puertas.
-  for (const e of ESCALERAS_CIUDAD) {
-    const escalera = crearEscalera({ x: e[0], z: e[1], y: altura(e[0], e[1]), ancho: e[2], fondo: e[3] });
-    escalera.rotation.y = e[4];
-    agregar(ctx, escalera);
+  // Escaleras de piedra ante algunas puertas. En el capítulo 1 no se ponen:
+  // no llevan a ninguna parte y los hermanos quedaban metidos en ellas.
+  if (!opciones.sinEscaleras) {
+    for (const e of ESCALERAS_CIUDAD) {
+      const escalera = crearEscalera({ x: e[0], z: e[1], y: altura(e[0], e[1]), ancho: e[2], fondo: e[3] });
+      escalera.rotation.y = e[4];
+      agregar(ctx, escalera);
+    }
   }
 
   // Letreros de los oficios.
@@ -1857,7 +1860,7 @@ export function construirEscena(clave, opciones = {}) {
   const datos = ESCENAS[clave];
   if (!datos) throw new Error("Escena desconocida: " + clave);
   const ctx = { grupo: new THREE.Group(), obstaculos: [], animados: [], especiales: {} };
-  if (datos.base === "ciudad") construirCiudad(ctx, datos, { noche: !!opciones.noche });
+  if (datos.base === "ciudad") construirCiudad(ctx, datos, { noche: !!opciones.noche, sinEscaleras: clave === "ciudad1" });
   else if (datos.base === "desierto") construirDesierto(ctx, datos);
   else if (datos.base === "valle") construirValle(ctx, datos);
   else if (datos.base === "liahona") construirLiahona(ctx, datos);

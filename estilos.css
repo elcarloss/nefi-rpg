@@ -139,6 +139,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 .titulo-caja h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); margin: 8px 0 4px; letter-spacing: 0.02em; }
 .titulo-sub { color: var(--tenue); font-family: Georgia, serif; font-size: 1.1rem; margin-bottom: 22px; }
 .titulo-pie { color: var(--tenue); font-size: 0.78rem; margin-top: 18px; line-height: 1.5; }
+.titulo-credito { color: var(--oro); font-size: 0.85rem; letter-spacing: 0.08em; margin-top: 12px; }
 #titulo-acciones, #menu-acciones, #final-acciones { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 #titulo-acciones button, #menu-acciones button, #final-acciones button { padding: 11px 16px; font-size: 1rem; }
 #titulo-acciones button.principal, #final-acciones button.principal, #menu-acciones button.principal {

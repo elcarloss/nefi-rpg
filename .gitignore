@@ -22,3 +22,6 @@ venv/
 # Sistema de archivos del juego (no versionar partidas guardadas)
 *.save
 *.save.json
+
+# Estadísticas de visitas del servidor (contienen direcciones IP)
+visitas.json

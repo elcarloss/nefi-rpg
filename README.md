@@ -80,6 +80,7 @@ src/
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
+                      atado.js: las ligaduras de Nefi (posturas y cuerdas) del capitulo 7
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
 tools/
   servidor.py         Servidor local de desarrollo, sin caché
@@ -241,6 +242,23 @@ evento que lo completa.
 | 16. La Liahona y el arco | 7 |
 | 17. El barco | 6 |
 | 18. La travesía | 7 |
+
+### Las ligaduras de Nefi (1 Nefi 7:16-18)
+
+En el capítulo 7, cuando Lamán y Lemuel se rebelan, **atan a Nefi de verdad**, con su animación.
+La escena vive en `src/motor/atado.js` y la dirige `src/main.js`:
+
+- Los hermanos **corren** hasta los lados de Nefi, le sujetan las muñecas y suenan las cadenas.
+- Nefi adopta la **postura de atado** (las manos a la espalda, los pies juntos, la cabeza baja) y
+  le aparecen las **cuerdas** en las muñecas y en los tobillos.
+- Mientras está atado **no puede caminar**: el paso `atado` cambia la guía por un evento
+  `clamar`, así que la única acción posible es «Clamar al Señor».
+- Al clamar, las ligaduras **caen al suelo** y Nefi queda libre; después sus hermanos vuelven a
+  lanzarse sobre él y la familia de Ismael se interpone.
+
+El guion lo dirige con tres directivas de línea: `atado: true` (lo atan; `por` indica quién),
+`atado: false` (las ligaduras caen) y `acercar` (los personajes que se lanzan sobre él o se
+interponen). Si se retoma una partida guardada en mitad del episodio, Nefi sigue atado.
 
 ### La decoración de los escenarios
 

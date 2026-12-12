@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Arranca el juego: levanta el servidor si hace falta y abre el navegador.
+#
+# Uso: ./jugar [puerto] [ip]      (por defecto, 8766 y la IP privada de la red)
+set -euo pipefail
+
+RAIZ="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PUERTO="${1:-8766}"
+IP="${2:-}"
+
+# IP privada de la red local: la misma que detecta el servidor.
+IP_RED="$(python3 -c 'import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+try:
+    s.connect(("1.1.1.1", 80))
+    print(s.getsockname()[0])
+except OSError:
+    pass
+finally:
+    s.close()' 2>/dev/null || true)"
+case "$IP_RED" in
+  ""|127.*) IP_RED="" ;;
+esac
+
+URL="http://127.0.0.1:${PUERTO}/"
+URL_RED=""
+if [ -n "$IP_RED" ]; then
+  case "$IP" in
+    ""|"$IP_RED"|0.0.0.0) URL_RED="http://${IP_RED}:${PUERTO}/" ;;
+    *) URL_RED="http://${IP}:${PUERTO}/" ;;
+  esac
+fi
+
+# El servidor ya responde con el juego (por ejemplo, de una ejecucion anterior).
+es_el_juego() {
+  curl -fsS --max-time 2 "${1}package.json" 2>/dev/null | grep -q '"name": "nefi-rpg"'
+}
+
+abrir_navegador() {
+  if command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    xdg-open "$URL" >/dev/null 2>&1 &
+  else
+    echo "Abre esta direccion en tu navegador: $URL"
+  fi
+}
+
+mostrar() {
+  echo "  En esta computadora: $URL"
+  if [ -n "$URL_RED" ]; then
+    if es_el_juego "$URL_RED"; then
+      echo "  En la red local:     $URL_RED"
+    else
+      echo "  La red local no responde en $URL_RED (el servidor en marcha es antiguo)"
+    fi
+  fi
+  echo "  Estadisticas:        ${URL}estadisticas"
+}
+
+if es_el_juego "$URL"; then
+  echo "El juego ya esta corriendo."
+  mostrar
+  abrir_navegador
+  exit 0
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Falta python3, que es lo que usa el servidor del juego." >&2
+  exit 1
+fi
+
+cd "$RAIZ"
+nohup python3 tools/servidor.py "$PUERTO" ${IP:+"$IP"} >/dev/null 2>&1 &
+disown 2>/dev/null || true
+
+for _ in $(seq 1 50); do
+  if es_el_juego "$URL"; then
+    echo "Juego listo."
+    mostrar
+    abrir_navegador
+    exit 0
+  fi
+  sleep 0.1
+done
+
+echo "No se pudo arrancar el servidor en el puerto $PUERTO." >&2
+echo "Para ver el error: python3 tools/servidor.py $PUERTO" >&2
+exit 1

@@ -1,33 +1,595 @@
 #!/usr/bin/env python3
-"""Servidor local del juego, sin caché, para desarrollo.
+"""Servidor del juego, sin caché, con registro de visitas.
 
-Uso: python3 tools/servidor.py [puerto]
+Uso: python3 tools/servidor.py [puerto] [ip]
+
+Escucha siempre en 127.0.0.1 (esta computadora) y, además, en la IP privada
+de la red local, para que otros equipos puedan jugar. Si se pasa una IP, se
+escucha en ella en lugar de la privada; con 0.0.0.0, en todas las interfaces.
+
+Rutas propias:
+  POST /api/visita    registra el inicio, los latidos y el fin de una visita
+  GET  /estadisticas  panel de visitas (solo desde esta computadora)
+  POST /api/borrar    vacía las estadísticas (solo desde esta computadora)
+
+Las visitas se guardan en visitas.json, en la raíz del proyecto. Ese archivo
+contiene direcciones IP: no se sirve por HTTP ni se versiona.
 """
+import html
 import http.server
+import json
 import os
+import re
+import signal
+import socket
 import sys
+import threading
+import time
 from functools import partial
+from urllib.parse import unquote, urlsplit
 
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARCHIVO_VISITAS = os.path.join(RAIZ, "visitas.json")
+
+LATIDO_MAX = 60      # segundos que se suman como máximo entre dos avisos
+CUERPO_MAX = 4096    # bytes máximos que se aceptan en un POST
+SESIONES_RECIENTES = 100
+ID_SESION = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
+LOCALES = ("127.0.0.1", "::1")
+
+
+def ip_privada():
+    """IP de la red local: la que se usaría para salir a internet.
+
+    Conectar un socket UDP no envía nada; solo hace que el sistema elija la
+    ruta y devuelva la IP de origen.
+    """
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("1.1.1.1", 80))
+        ip = s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
+    return None if ip.startswith("127.") else ip
+
+
+class Visitas:
+    """Sesiones de visita: en memoria y guardadas en visitas.json."""
+
+    def __init__(self, archivo):
+        self.archivo = archivo
+        self.temporal = os.path.join(os.path.dirname(archivo), "." + os.path.basename(archivo) + ".tmp")
+        self.bloqueo = threading.Lock()
+        self.sucio = False
+        self.sesiones = {}
+        self.pendientes = set()
+        self._cargar()
+
+    def _cargar(self):
+        try:
+            with open(self.archivo, "r", encoding="utf-8") as f:
+                datos = json.load(f)
+        except (OSError, ValueError):
+            return
+        if not isinstance(datos, dict) or not isinstance(datos.get("sesiones"), dict):
+            return
+        for sesion, s in datos["sesiones"].items():
+            if not isinstance(sesion, str) or not ID_SESION.match(sesion) or not isinstance(s, dict):
+                continue
+            try:
+                self.sesiones[sesion] = self._limpia(s)
+            except (TypeError, ValueError, OverflowError):
+                continue
+
+    @staticmethod
+    def _limpia(s):
+        """Devuelve la sesión con solo los campos que usa el panel."""
+        def numero(valor):
+            if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+                return 0
+            return valor
+        return {
+            "ip": str(s.get("ip", ""))[:45],
+            "equipo": str(s.get("equipo", ""))[:120],
+            "agente": str(s.get("agente", ""))[:300],
+            "inicio": numero(s.get("inicio")),
+            "ultimo": numero(s.get("ultimo")),
+            "activo": numero(s.get("activo")),
+            "capitulo": int(numero(s.get("capitulo"))),
+        }
+
+    def registrar(self, sesion, ip, agente, evento, capitulo, visible):
+        """Crea la sesión o la actualiza. Devuelve True si es nueva."""
+        ahora = time.time()
+        with self.bloqueo:
+            s = self.sesiones.get(sesion)
+            nueva = s is None
+            if nueva:
+                s = {
+                    "ip": ip,
+                    "equipo": "",
+                    "agente": agente[:300],
+                    "inicio": ahora,
+                    "ultimo": ahora,
+                    "activo": 0,
+                    "capitulo": 0,
+                }
+                self.sesiones[sesion] = s
+            else:
+                # El tiempo se cuenta entre avisos, con un tope: si el jugador
+                # se ausentó, no se le suma toda la ausencia.
+                hueco = max(ahora - s["ultimo"], 0)
+                if evento in ("latido", "fin") and visible:
+                    s["activo"] += min(hueco, LATIDO_MAX)
+                s["ultimo"] = ahora
+            if capitulo > s["capitulo"]:
+                s["capitulo"] = capitulo
+            self.sucio = True
+            if not s["equipo"] and ip not in self.pendientes:
+                self.pendientes.add(ip)
+                threading.Thread(target=self._resolver, args=(ip,), daemon=True).start()
+        return nueva
+
+    def _resolver(self, ip):
+        """Busca el nombre del equipo en la red (DNS inverso), sin bloquear."""
+        try:
+            nombre = socket.gethostbyaddr(ip)[0]
+        except OSError:
+            return
+        with self.bloqueo:
+            for s in self.sesiones.values():
+                if s["ip"] == ip and not s["equipo"]:
+                    s["equipo"] = nombre[:120]
+            self.sucio = True
+
+    def guardar(self):
+        """Escribe el archivo de forma atómica, y solo si algo cambió."""
+        with self.bloqueo:
+            if not self.sucio:
+                return
+            datos = {"version": 1, "sesiones": self.sesiones}
+            self.sucio = False
+        try:
+            with open(self.temporal, "w", encoding="utf-8") as f:
+                json.dump(datos, f, ensure_ascii=False)
+            os.chmod(self.temporal, 0o600)
+            os.replace(self.temporal, self.archivo)
+        except OSError as e:
+            print("No se pudieron guardar las visitas: %s" % e, file=sys.stderr, flush=True)
+            with self.bloqueo:
+                self.sucio = True
+
+    def listar(self):
+        with self.bloqueo:
+            return [dict(s) for s in self.sesiones.values()]
+
+    def borrar(self):
+        with self.bloqueo:
+            self.sesiones.clear()
+            self.sucio = True
+        self.guardar()
+
+    def hilo_guardado(self):
+        while True:
+            time.sleep(5)
+            self.guardar()
+
+
+# ---------- Panel de estadísticas ----------
+
+def duracion(segundos):
+    s = int(max(segundos, 0))
+    h, resto = divmod(s, 3600)
+    m, s = divmod(resto, 60)
+    if h:
+        return "%d h %02d min" % (h, m)
+    if m:
+        return "%d min %02d s" % (m, s)
+    return "%d s" % s
+
+
+def fecha(marca):
+    if not marca:
+        return "—"
+    return time.strftime("%d/%m/%Y %H:%M", time.localtime(marca))
+
+
+def navegador(agente):
+    """Nombre corto del navegador y del sistema, a partir del User-Agent."""
+    a = agente or ""
+
+    def version(patron):
+        m = re.search(patron, a)
+        return m.group(1) if m else ""
+
+    if "Edg/" in a:
+        nombre = "Edge " + version(r"Edg/(\d+)")
+    elif "OPR/" in a:
+        nombre = "Opera " + version(r"OPR/(\d+)")
+    elif "Firefox/" in a or "FxiOS/" in a:
+        nombre = "Firefox " + (version(r"Firefox/(\d+)") or version(r"FxiOS/(\d+)"))
+    elif "Chrome/" in a or "CriOS/" in a:
+        nombre = "Chrome " + (version(r"Chrome/(\d+)") or version(r"CriOS/(\d+)"))
+    elif "Safari/" in a and "Version/" in a:
+        nombre = "Safari " + version(r"Version/(\d+)")
+    else:
+        nombre = "Otro" if a else "—"
+
+    if "Windows" in a:
+        sistema = "Windows"
+    elif "Android" in a:
+        sistema = "Android"
+    elif "iPhone" in a or "iPad" in a:
+        sistema = "iOS"
+    elif "Mac OS X" in a:
+        sistema = "macOS"
+    elif "CrOS" in a:
+        sistema = "Chrome OS"
+    elif "Linux" in a:
+        sistema = "Linux"
+    else:
+        sistema = ""
+    return (nombre + " · " + sistema).strip(" ·")
+
+
+def pagina_estadisticas(sesiones, borradas=False):
+    """HTML del panel: resumen, visitantes y sesiones recientes."""
+    e = html.escape
+    visitantes = {}
+    for s in sesiones:
+        v = visitantes.get(s["ip"])
+        if v is None:
+            v = visitantes[s["ip"]] = {
+                "ip": s["ip"],
+                "equipo": s["equipo"],
+                "agente": s["agente"],
+                "visitas": 0,
+                "activo": 0,
+                "ultimo": s["ultimo"],
+                "capitulo": s["capitulo"],
+            }
+        v["visitas"] += 1
+        v["activo"] += s["activo"]
+        v["capitulo"] = max(v["capitulo"], s["capitulo"])
+        if not v["equipo"] and s["equipo"]:
+            v["equipo"] = s["equipo"]
+        if s["ultimo"] >= v["ultimo"]:
+            v["ultimo"] = s["ultimo"]
+            v["agente"] = s["agente"]
+
+    total = sum(v["activo"] for v in visitantes.values())
+    media = total / len(sesiones) if sesiones else 0
+    ordenados = sorted(visitantes.values(), key=lambda v: v["ultimo"], reverse=True)
+    recientes = sorted(sesiones, key=lambda s: s["inicio"], reverse=True)[:SESIONES_RECIENTES]
+
+    def equipo_de(v):
+        if v["equipo"]:
+            return v["equipo"]
+        return "esta computadora" if v["ip"] in LOCALES else "—"
+
+    def capitulo_de(n):
+        return str(n) if n else "—"
+
+    filas_visitantes = "".join(
+        f"<tr><td>{e(equipo_de(v))}</td><td>{e(v['ip'])}</td>"
+        f"<td title=\"{e(v['agente'])}\">{e(navegador(v['agente']))}</td>"
+        f"<td class=\"num\">{v['visitas']}</td>"
+        f"<td class=\"num\">{e(duracion(v['activo']))}</td>"
+        f"<td class=\"num\">{capitulo_de(v['capitulo'])}</td>"
+        f"<td class=\"num\">{e(fecha(v['ultimo']))}</td></tr>"
+        for v in ordenados
+    ) or '<tr><td class="vacio" colspan="7">Todavía no hay visitas registradas.</td></tr>'
+
+    filas_sesiones = "".join(
+        f"<tr><td>{e(fecha(s['inicio']))}</td>"
+        f"<td class=\"num\">{e(duracion(s['activo']))}</td>"
+        f"<td class=\"num\">{capitulo_de(s['capitulo'])}</td>"
+        f"<td>{e(s['equipo'] or s['ip'])}</td>"
+        f"<td>{e(navegador(s['agente']))}</td></tr>"
+        for s in recientes
+    ) or '<tr><td class="vacio" colspan="5">Todavía no hay visitas registradas.</td></tr>'
+
+    aviso = '<p class="aviso">Estadísticas borradas.</p>' if borradas else ""
+
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estadísticas de visitas — El viaje de Nefi</title>
+<style>
+:root {{ --oro: #e6b85c; --texto: #f6eedc; --tenue: #cbbd9f; --fondo: rgba(22, 16, 10, 0.84); }}
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; background: #0d0a07; color: var(--texto);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }}
+main {{ max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }}
+h1 {{ font-family: Georgia, serif; font-size: 2rem; margin: 0 0 4px; }}
+h2 {{ font-size: 0.95rem; color: var(--oro); letter-spacing: 0.12em; text-transform: uppercase; margin: 30px 0 10px; }}
+.sub {{ color: var(--tenue); margin: 0 0 22px; }}
+.tarjetas {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }}
+.tarjeta {{ background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.35); border-radius: 10px; padding: 14px 16px; }}
+.tarjeta .etq {{ color: var(--tenue); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }}
+.tarjeta .valor {{ font-size: 1.6rem; color: var(--oro); margin-top: 4px; }}
+.tabla {{ overflow-x: auto; }}
+table {{ width: 100%; border-collapse: collapse; background: var(--fondo);
+  border: 1px solid rgba(230, 184, 92, 0.25); border-radius: 10px; }}
+th, td {{ text-align: left; padding: 9px 12px; border-bottom: 1px solid rgba(230, 184, 92, 0.14);
+  font-size: 0.92rem; vertical-align: top; }}
+th {{ color: var(--oro); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }}
+tr:last-child td {{ border-bottom: none; }}
+.num {{ text-align: right; white-space: nowrap; }}
+.vacio {{ color: var(--tenue); }}
+.aviso {{ background: rgba(143, 209, 158, 0.14); border: 1px solid rgba(143, 209, 158, 0.5);
+  border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; }}
+button {{ background: var(--fondo); color: var(--texto); border: 1px solid rgba(230, 184, 92, 0.45);
+  border-radius: 10px; padding: 10px 16px; font-size: 0.95rem; cursor: pointer; }}
+button:hover {{ border-color: var(--oro); }}
+a {{ color: var(--oro); }}
+.pie {{ margin-top: 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }}
+.nota {{ color: var(--tenue); font-size: 0.82rem; margin-top: 14px; }}
+</style>
+</head>
+<body>
+<main>
+<h1>Estadísticas de visitas</h1>
+<p class="sub">El viaje de Nefi · este panel solo se ve desde la computadora donde corre el servidor</p>
+{aviso}
+<section class="tarjetas">
+  <div class="tarjeta"><div class="etq">Visitas</div><div class="valor">{len(sesiones)}</div></div>
+  <div class="tarjeta"><div class="etq">Visitantes</div><div class="valor">{len(visitantes)}</div></div>
+  <div class="tarjeta"><div class="etq">Tiempo total</div><div class="valor">{e(duracion(total))}</div></div>
+  <div class="tarjeta"><div class="etq">Duración media</div><div class="valor">{e(duracion(media))}</div></div>
+</section>
+
+<h2>Visitantes</h2>
+<div class="tabla"><table>
+<thead><tr><th>Equipo</th><th>IP</th><th>Navegador</th><th class="num">Visitas</th><th class="num">Tiempo</th><th class="num">Capítulo</th><th class="num">Última vez</th></tr></thead>
+<tbody>{filas_visitantes}</tbody>
+</table></div>
+
+<h2>Sesiones recientes</h2>
+<div class="tabla"><table>
+<thead><tr><th>Inicio</th><th class="num">Duración</th><th class="num">Capítulo</th><th>Equipo o IP</th><th>Navegador</th></tr></thead>
+<tbody>{filas_sesiones}</tbody>
+</table></div>
+<p class="nota">Se muestran las {SESIONES_RECIENTES} sesiones más recientes. El tiempo cuenta solo mientras la pestaña está a la vista.</p>
+
+<div class="pie">
+  <a href="/">Volver al juego</a>
+  <form method="post" action="/api/borrar" onsubmit="return confirm('¿Borrar todas las estadísticas? No se puede deshacer.')">
+    <button type="submit">Borrar estadísticas</button>
+  </form>
+</div>
+</main>
+</body>
+</html>
+"""
+
+
+# ---------- Servidor HTTP ----------
 
 class Manejador(http.server.SimpleHTTPRequestHandler):
+    """Sirve el juego y sus rutas propias. No sirve archivos ocultos ni datos."""
+
+    visitas = None
+    hosts_validos = frozenset()
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("Pragma", "no-cache")
         self.send_header("Expires", "0")
+        self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
     def log_message(self, formato, *args):
         pass
 
+    # --- utilidades ---
+
+    def responder(self, codigo, tipo, cuerpo="", cabeceras=()):
+        datos = cuerpo.encode("utf-8")
+        self.send_response(codigo)
+        self.send_header("Content-Type", tipo)
+        if codigo != 204:
+            self.send_header("Content-Length", str(len(datos)))
+        for nombre, valor in cabeceras:
+            self.send_header(nombre, valor)
+        self.end_headers()
+        if codigo != 204 and self.command != "HEAD":
+            self.wfile.write(datos)
+
+    def texto(self, codigo, mensaje):
+        self.responder(codigo, "text/plain; charset=utf-8", mensaje)
+
+    def host_valido(self):
+        """Solo se aceptan peticiones dirigidas a esta máquina.
+
+        Así una página de internet no puede llegar al panel ni al juego
+        colgando un nombre de dominio que apunte a esta IP.
+        """
+        host = (self.headers.get("Host") or "").strip().lower()
+        if not host:
+            return True
+        if host.startswith("["):
+            host = host.split("]")[0] + "]"
+        else:
+            host = host.split(":")[0]
+        return host in self.hosts_validos
+
+    def es_local(self):
+        return self.client_address[0] in LOCALES
+
+    def mismo_origen(self):
+        """Evita que una página ajena borre las estadísticas desde el navegador."""
+        sitio = self.headers.get("Sec-Fetch-Site")
+        if sitio is not None and sitio != "same-origin":
+            return False
+        origen = self.headers.get("Origin")
+        if origen is not None:
+            host = urlsplit(origen).hostname
+            if host is None or host.lower() not in self.hosts_validos:
+                return False
+        return True
+
+    def ruta_oculta(self, ruta):
+        """Rutas que no se sirven: archivos ocultos, tools/ y visitas.json."""
+        partes = [p for p in unquote(ruta).split("/") if p not in ("", ".")]
+        if any(p.startswith(".") for p in partes):
+            return True
+        return bool(partes) and partes[0] in ("tools", "visitas.json")
+
+    def leer_json(self):
+        try:
+            largo = int(self.headers.get("Content-Length"))
+        except (TypeError, ValueError):
+            return None
+        if largo < 0 or largo > CUERPO_MAX:
+            return None
+        try:
+            return json.loads(self.rfile.read(largo).decode("utf-8"))
+        except (OSError, ValueError, UnicodeDecodeError):
+            return None
+
+    # --- peticiones ---
+
+    def do_GET(self):
+        self._atender(True)
+
+    def do_HEAD(self):
+        self._atender(False)
+
+    def _atender(self, escritura):
+        if not self.host_valido():
+            return self.texto(403, "Host no permitido\n")
+        ruta = urlsplit(self.path).path
+        if ruta == "/estadisticas":
+            return self._panel()
+        if ruta.startswith("/api/") or self.ruta_oculta(ruta):
+            return self.texto(404, "No encontrado\n")
+        if escritura:
+            return super().do_GET()
+        return super().do_HEAD()
+
+    def _panel(self):
+        if not self.es_local():
+            return self.texto(
+                403,
+                "Las estadísticas solo se ven desde esta computadora.\n"
+                "Abre http://127.0.0.1:%d/estadisticas en el equipo donde corre el servidor.\n"
+                % self.server.server_address[1],
+            )
+        borradas = "borradas=1" in urlsplit(self.path).query
+        pagina = pagina_estadisticas(self.visitas.listar(), borradas)
+        self.responder(
+            200,
+            "text/html; charset=utf-8",
+            pagina,
+            [("X-Frame-Options", "DENY"), ("Content-Security-Policy", "frame-ancestors 'none'")],
+        )
+
+    def do_POST(self):
+        if not self.host_valido():
+            return self.texto(403, "Host no permitido\n")
+        ruta = urlsplit(self.path).path
+        if ruta == "/api/visita":
+            return self._registrar_visita()
+        if ruta == "/api/borrar":
+            return self._borrar_visitas()
+        self.texto(404, "No encontrado\n")
+
+    def _registrar_visita(self):
+        datos = self.leer_json()
+        if not isinstance(datos, dict):
+            return self.texto(400, "Datos inválidos\n")
+        sesion = datos.get("sesion")
+        evento = datos.get("evento")
+        if not isinstance(sesion, str) or not ID_SESION.match(sesion):
+            return self.texto(400, "Sesión inválida\n")
+        if evento not in EVENTOS:
+            return self.texto(400, "Evento inválido\n")
+        capitulo = datos.get("capitulo")
+        if isinstance(capitulo, bool) or not isinstance(capitulo, int) or not 1 <= capitulo <= 99:
+            capitulo = 0
+        visible = datos.get("visible", True) is not False
+        self.visitas.registrar(
+            sesion,
+            self.client_address[0],
+            self.headers.get("User-Agent", ""),
+            evento,
+            capitulo,
+            visible,
+        )
+        self.responder(204, "text/plain; charset=utf-8")
+
+    def _borrar_visitas(self):
+        if not self.es_local() or not self.mismo_origen():
+            return self.texto(403, "Solo se puede borrar desde esta computadora\n")
+        self.visitas.borrar()
+        self.responder(303, "text/plain; charset=utf-8", "", [("Location", "/estadisticas?borradas=1")])
+
 
 def main():
-    puerto = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
-    carpeta = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    servidor = http.server.ThreadingHTTPServer(
-        ("127.0.0.1", puerto), partial(Manejador, directory=carpeta)
+    puerto = 8766
+    if len(sys.argv) > 1:
+        try:
+            puerto = int(sys.argv[1])
+        except ValueError:
+            print("El puerto debe ser un número: python3 tools/servidor.py 8766", file=sys.stderr)
+            sys.exit(2)
+    ip = sys.argv[2] if len(sys.argv) > 2 else ip_privada()
+
+    if ip == "0.0.0.0":
+        hosts = ["0.0.0.0"]          # ya incluye el loopback
+    else:
+        hosts = ["127.0.0.1"]
+        if ip and ip not in hosts:
+            hosts.append(ip)
+
+    Manejador.visitas = Visitas(ARCHIVO_VISITAS)
+    Manejador.hosts_validos = frozenset(
+        ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]
+        + [h.lower() for h in hosts]
+        + [socket.gethostname().lower(), socket.getfqdn().lower()]
     )
-    print("Juego en http://127.0.0.1:%d/" % puerto, flush=True)
-    servidor.serve_forever()
+
+    servidores = []
+    for h in hosts:
+        try:
+            servidores.append(
+                http.server.ThreadingHTTPServer((h, puerto), partial(Manejador, directory=RAIZ))
+            )
+        except OSError as e:
+            print("No se pudo escuchar en %s:%d (%s)" % (h, puerto, e), file=sys.stderr, flush=True)
+    if not servidores:
+        sys.exit(1)
+
+    def detener(signum, marco):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGINT, detener)
+    signal.signal(signal.SIGTERM, detener)
+
+    for servidor in servidores:
+        threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    threading.Thread(target=Manejador.visitas.hilo_guardado, daemon=True).start()
+
+    for h in hosts:
+        etiqueta = "En la red local:" if h == ip and h != "127.0.0.1" else "Juego en"
+        print("%s http://%s:%d/" % (etiqueta, h, puerto), flush=True)
+    print("Estadísticas: http://127.0.0.1:%d/estadisticas" % puerto, flush=True)
+
+    try:
+        while True:
+            time.sleep(3600)
+    except SystemExit:
+        pass
+    finally:
+        for servidor in servidores:
+            servidor.shutdown()
+        Manejador.visitas.guardar()
 
 
 if __name__ == "__main__":
