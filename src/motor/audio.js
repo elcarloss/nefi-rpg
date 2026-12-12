@@ -315,6 +315,13 @@ export function crearAudio() {
         tono(90, 0.12, "triangle", 0.07, i * 0.32);
       }
     },
+    // Detiene el sonido mientras la app o la pestaña están en segundo plano.
+    suspender() {
+      if (ctx && ctx.state === "running") ctx.suspend().catch(() => {});
+    },
+    reanudar() {
+      if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+    },
     silenciarAmbientes() {
       if (ambientes) ambientes.silenciar();
     }

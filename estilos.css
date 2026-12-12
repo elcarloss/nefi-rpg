@@ -10,6 +10,24 @@
   --radio: 10px;
   --sombra: 0 8px 30px rgba(0, 0, 0, 0.45);
 }
+
+/* Zonas seguras de la pantalla (muesca y bordes redondeados): en la app de
+   Android el juego va a pantalla completa y se dibuja también por debajo. */
+:root {
+  --segura-arriba: 0px;
+  --segura-derecha: 0px;
+  --segura-abajo: 0px;
+  --segura-izquierda: 0px;
+}
+@supports (padding: env(safe-area-inset-left)) {
+  :root {
+    --segura-arriba: env(safe-area-inset-top);
+    --segura-derecha: env(safe-area-inset-right);
+    --segura-abajo: env(safe-area-inset-bottom);
+    --segura-izquierda: env(safe-area-inset-left);
+  }
+}
+
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
@@ -40,8 +58,8 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 
 /* HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-#hud-izq { position: absolute; top: 14px; left: 14px; max-width: min(430px, 62vw); display: flex; flex-direction: column; gap: 8px; }
-#hud-der { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#hud-izq { position: absolute; top: calc(14px + var(--segura-arriba)); left: calc(14px + var(--segura-izquierda)); max-width: min(430px, 62vw); display: flex; flex-direction: column; gap: 8px; }
+#hud-der { position: absolute; top: calc(14px + var(--segura-arriba)); right: calc(14px + var(--segura-derecha)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 #hud-capitulo {
   background: var(--fondo); border-left: 3px solid var(--oro); border-radius: var(--radio);
   padding: 7px 12px; box-shadow: var(--sombra); font-family: Georgia, serif;
@@ -67,7 +85,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 .stat.subio b { animation: salto 0.6s ease; }
 @keyframes salto { 40% { transform: translateY(-5px); color: #fff; } }
 #dia {
-  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(14px + var(--segura-arriba)); left: 50%; transform: translateX(-50%);
   background: var(--fondo); border-radius: 999px; padding: 5px 16px; font-family: Georgia, serif; color: var(--oro);
   box-shadow: var(--sombra);
 }
@@ -80,7 +98,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
   background: var(--oro); color: #1a130c; border-radius: 5px; padding: 1px 7px; font: inherit; font-weight: 700; margin-right: 6px;
 }
 #ayuda {
-  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: calc(12px + var(--segura-abajo)); left: 50%; transform: translateX(-50%);
   color: var(--tenue); font-size: 0.78rem; background: rgba(0,0,0,0.35); padding: 4px 12px; border-radius: 999px;
   transition: opacity 1s; white-space: nowrap;
 }
@@ -92,8 +110,8 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
    jugador tiene que seguir viendose y poder pulsarse. Si el fundido lo tapa,
    el jugador se queda con la pantalla negra sin saber que tiene que continuar. */
 #dialogo {
-  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-  width: min(860px, calc(100vw - 24px)); z-index: 45;
+  position: fixed; left: 50%; bottom: calc(18px + var(--segura-abajo)); transform: translateX(-50%);
+  width: min(860px, calc(100vw - 24px - var(--segura-izquierda) - var(--segura-derecha))); z-index: 45;
   background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.45); border-radius: 14px;
   padding: 14px 18px 12px; box-shadow: var(--sombra); backdrop-filter: blur(3px);
 }
@@ -115,7 +133,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 /* Capas centradas */
 #intro, #titulo, #menu, #diario {
   position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
-  padding: 16px; background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
+  padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda)); background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
 }
 /* El panel final va por encima del fundido (z-index 40) a proposito: la pantalla
    final se enciende con el fundido puesto para tapar el mundo, y si el panel
@@ -123,13 +141,13 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
    nada. */
 #final {
   position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
-  padding: 16px; background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
+  padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda)); background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
 }
 #titulo { background: linear-gradient(180deg, rgba(8,6,4,0.25), rgba(8,6,4,0.7)); }
 .intro-caja, .titulo-caja, .panel {
   background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.45); border-radius: 16px;
   box-shadow: var(--sombra); padding: 26px 30px; max-width: 560px; width: 100%;
-  max-height: calc(100vh - 32px); overflow-y: auto;
+  max-height: calc(100vh - 32px - var(--segura-arriba) - var(--segura-abajo)); overflow-y: auto;
 }
 .panel-ancho { max-width: 720px; }
 .intro-caja, .titulo-caja { text-align: center; }
@@ -160,7 +178,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 #final-stats span { font-size: 0.78rem; color: var(--tenue); }
 
 #aviso {
-  position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 35;
+  position: fixed; top: calc(18% + var(--segura-arriba)); left: 50%; transform: translateX(-50%); z-index: 35;
   background: var(--fondo); border: 1px solid var(--oro); border-radius: 999px; padding: 8px 20px;
   box-shadow: var(--sombra); font-size: 0.95rem; animation: aparecer 0.3s ease;
 }
@@ -168,7 +186,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 
 /* Táctil */
 #tactil { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
-#joystick { position: absolute; left: 18px; bottom: 22px; width: 150px; height: 150px; pointer-events: auto; }
+#joystick { position: absolute; left: calc(18px + var(--segura-izquierda)); bottom: calc(22px + var(--segura-abajo)); width: 150px; height: 150px; pointer-events: auto; }
 #joystick-base {
   position: absolute; inset: 0; border-radius: 50%; background: rgba(20, 14, 8, 0.45);
   border: 2px solid rgba(230, 184, 92, 0.5);
@@ -177,7 +195,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
   position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px;
   border-radius: 50%; background: rgba(230, 184, 92, 0.7);
 }
-#tactil-botones { position: absolute; right: 18px; bottom: 26px; display: flex; flex-direction: column; gap: 12px; align-items: flex-end; pointer-events: auto; }
+#tactil-botones { position: absolute; right: calc(18px + var(--segura-derecha)); bottom: calc(26px + var(--segura-abajo)); display: flex; flex-direction: column; gap: 12px; align-items: flex-end; pointer-events: auto; }
 #tactil-botones button { width: 92px; height: 92px; border-radius: 50%; background: rgba(20, 14, 8, 0.6); font-size: 0.95rem; }
 #tbtn-accion { background: rgba(230, 184, 92, 0.35) !important; border-color: var(--oro) !important; }
 #tbtn-correr.activo { background: rgba(230, 184, 92, 0.45) !important; }
@@ -186,12 +204,13 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
    (z-index 12) para que en móvil se pueda mover el corazón. */
 #reto {
   position: fixed; inset: 0; z-index: 11; background: #000;
-  display: flex; align-items: center; justify-content: center; padding: 16px;
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda));
   animation: aparecerReto 0.35s ease;
 }
 @keyframes aparecerReto { from { opacity: 0; } }
 .reto-caja {
-  width: min(600px, 100%, max(240px, calc((100vh - 200px) * 1.54)));
+  width: min(600px, 100%, max(240px, calc((100vh - 200px - var(--segura-arriba) - var(--segura-abajo)) * 1.54)));
   display: flex; flex-direction: column; gap: 12px;
 }
 #reto-texto { font-family: Georgia, serif; font-size: 1.1rem; line-height: 1.45; min-height: 3.1em; white-space: pre-line; }
@@ -220,5 +239,5 @@ body.en-reto #tactil-botones { display: none; }
 }
 @media (max-height: 520px) {
   #hud-inventario { display: none; }
-  #dialogo { bottom: 8px; padding: 10px 14px; }
+  #dialogo { bottom: calc(8px + var(--segura-abajo)); padding: 10px 14px; }
 }

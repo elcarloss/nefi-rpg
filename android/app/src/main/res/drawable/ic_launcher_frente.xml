@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La Liahona: una esfera con una aguja que señala el camino. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"
+        android:fillColor="#1F160D" />
+    <path
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"
+        android:strokeColor="#E6B85C"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M54,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0"
+        android:strokeColor="#C9A063"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M54,32L61,54L47,54Z"
+        android:fillColor="#F6EEDC" />
+    <path
+        android:pathData="M54,76L61,54L47,54Z"
+        android:fillColor="#C9A063" />
+    <path
+        android:pathData="M54,54m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0"
+        android:fillColor="#1F160D"
+        android:strokeColor="#E6B85C"
+        android:strokeWidth="1.5" />
+</vector>

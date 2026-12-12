@@ -1277,6 +1277,11 @@ entrada.on("sonido", () => {
   ui.aviso(activo ? "Sonido activado" : "Sonido silenciado", 1400);
 });
 window.addEventListener("pointerdown", () => audio.iniciar(), { once: true });
+// En segundo plano (pestaña oculta o app de Android) el sonido se detiene.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") audio.suspender();
+  else audio.reanudar();
+});
 document.getElementById("btn-diario").addEventListener("click", () => abrirDiario());
 document.getElementById("btn-pausa").addEventListener("click", () => abrirMenu());
 document.getElementById("intro-boton").addEventListener("keydown", (e) => {
@@ -1298,6 +1303,7 @@ window.__juegoApi = {
   camara,
   THREE,
   entrada,
+  audio,
   ESCENAS,
   CAPITULOS,
   resolver: (x, z) => resolver(x, z, 0.4),

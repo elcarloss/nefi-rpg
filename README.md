@@ -37,6 +37,41 @@ Luego abre <http://127.0.0.1:8766/>.
 
 En móvil aparece un joystick virtual y botones táctiles.
 
+## Android
+
+El juego también se puede instalar como una app de Android: un APK que lleva dentro todos los
+archivos y funciona sin servidor y sin internet. El proyecto está en `android/`: una sola
+pantalla (`MainActivity`) con un WebView que sirve los archivos del APK desde un origen `https`
+propio, para que los módulos ES y los modelos `.glb` carguen igual que en un servidor web.
+
+- No pide permisos: no usa internet ni almacenamiento.
+- Va a pantalla completa y en horizontal, y separa los controles de la muesca.
+- El botón de atrás abre el menú, lo cierra, cierra el diario o sale desde el título.
+- El sonido se detiene cuando la app pasa a segundo plano.
+- Las partidas se guardan en el propio teléfono.
+- Requiere Android 8.0 o superior.
+
+Para compilarlo hace falta un JDK 17 o superior (con `javac`) y el SDK de Android:
+
+```bash
+android/compilar.sh debug     # genera android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Los archivos del juego se copian dentro del APK en cada compilación (la tarea
+`sincronizarJuego`), así que el APK siempre lleva la última versión de `index.html`,
+`estilos.css`, `src/`, `vendor/` y `modelos/`: no hay una copia de ellos en el repositorio.
+
+Para instalarlo en un teléfono, activa «Instalar apps desconocidas» y abre el APK, o con el
+teléfono conectado por USB:
+
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+El APK de depuración está firmado con la clave de pruebas de Android: sirve para instalarlo
+directamente, no para Google Play. Para publicarlo hay que firmarlo con una clave propia
+(`assembleRelease`) y generar un `.aab`.
+
 ## Pruebas
 
 Las pruebas cubren datos, lógica de juego y geometría. No necesitan navegador: el mundo 3D se
@@ -85,6 +120,7 @@ src/
 tools/
   servidor.py         Servidor local de desarrollo, sin caché
   pruebas.mjs         Suite de pruebas sin navegador
+android/              Proyecto de Android: el APK con el juego dentro (ver «Android»)
 modelos/              Los 19 modelos .glb: la familia, la gente de la ciudad, los animales,
                       Zoram, Labán y el ángel
 vendor/

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- El mismo fondo que usa el juego, para que al arrancar no se vea un destello. -->
+    <color name="fondo">#0D0A07</color>
+</resources>
