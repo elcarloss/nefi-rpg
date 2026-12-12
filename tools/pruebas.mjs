@@ -68,11 +68,29 @@ for (const cap of CAPITULOS) {
   estado.paso = 0;
   estado.progreso = 0;
   estado.eventosHechos = [];
+  estado.retoSuperado = false;
   estado.terminado = false;
   let vueltas = 0;
+  const aplicar = (lista) => {
+    for (const l of lista) {
+      if (l.eleccion) {
+        const op = l.eleccion[0];
+        J.aplicarEfectos(estado, op.ef);
+        aplicar(op.sigue || []);
+      } else {
+        J.aplicarEfectos(estado, l.ef);
+      }
+    }
+  };
   while (!estado.terminado && vueltas < 100) {
     vueltas++;
     const paso = J.pasoActual(estado);
+    // Un reto "al inicio" se supera antes que los eventos del paso.
+    if (paso.reto && paso.reto.alInicio && !estado.retoSuperado) {
+      const exito = J.obtenerDialogo(paso.reto.exito);
+      if (exito) aplicar(exito.lineas);
+      J.superarReto(estado);
+    }
     const pendientes = (paso.eventos || []).filter((e) => !estado.eventosHechos.includes(J.claveEvento(e.tipo, e.id)));
     if (!pendientes.length) {
       comprobar(false, "Capítulo " + cap.id + ", paso " + paso.id + ": sin eventos pendientes");
@@ -83,19 +101,14 @@ for (const cap of CAPITULOS) {
     comprobar(!!encontrado, "Capítulo " + cap.id + ": no se encontró " + e.tipo + ":" + e.id);
     J.marcarEvento(estado, encontrado.clave);
     const dialogo = J.obtenerDialogo(e.dialogo);
-    const aplicar = (lista) => {
-      for (const l of lista) {
-        if (l.eleccion) {
-          const op = l.eleccion[0];
-          J.aplicarEfectos(estado, op.ef);
-          aplicar(op.sigue || []);
-        } else {
-          J.aplicarEfectos(estado, l.ef);
-        }
-      }
-    };
     aplicar(dialogo.lineas);
     estado.progreso += e.suma === undefined ? 1 : e.suma;
+    if (J.eventosCompletos(estado) && !J.pasoCompletado(estado)) {
+      // El paso tiene un reto: en el recorrido simulado se da por superado.
+      const exito = J.obtenerDialogo(paso.reto.exito);
+      if (exito) aplicar(exito.lineas);
+      J.superarReto(estado);
+    }
     if (J.pasoCompletado(estado)) J.avanzarPaso(estado);
   }
   comprobar(estado.terminado, "El capítulo " + cap.id + " no se completó");
@@ -954,6 +967,382 @@ for (const id of familiaIsmael) {
     comprobar((cap.pasos[0].mostrar || []).includes(id), "El capitulo " + idCap + " debe mostrar a " + id + " en su primer paso");
   }
 }
+
+// ---------- 13. Las ligaduras de Nefi (1 Nefi 7:16-18) ----------
+seccion("13. Las ligaduras de Nefi: lo atan, clama y es suelto");
+const { POSTURAS, buscarNodo, crearPostura, crearCuerdas } = await import("../src/motor/atado.js");
+
+// La postura de atado lleva las manos a la espalda, los pies juntos y la cabeza baja.
+for (const nombre of ["brazo_izq", "brazo_der", "muslo_izq", "muslo_der", "torso", "cabeza"]) {
+  comprobar(!!POSTURAS.atado[nombre], "POSTURAS.atado: falta " + nombre);
+}
+comprobar(POSTURAS.atado.gesto === "atado", "La postura de atado debe marcar el gesto 'atado'");
+const abajo = new THREE.Vector3(0, -1, 0);
+const dirBrazo = abajo.clone().applyQuaternion(POSTURAS.atado.brazo_izq);
+comprobar(dirBrazo.z < -0.2 && dirBrazo.y < -0.5, "Los brazos atados deben quedar a la espalda y hacia abajo (z " + dirBrazo.z.toFixed(2) + ", y " + dirBrazo.y.toFixed(2) + ")");
+const dirMuslo = abajo.clone().applyQuaternion(POSTURAS.atado.muslo_izq);
+comprobar(Math.abs(dirMuslo.x) < 0.1 && dirMuslo.y < -0.95, "Los pies atados deben quedar juntos");
+const dirAgarre = abajo.clone().applyQuaternion(POSTURAS.atar.brazo_izq);
+comprobar(dirAgarre.z > 0.5, "Los hermanos deben extender los brazos hacia Nefi (z " + dirAgarre.z.toFixed(2) + ")");
+
+// buscarNodo encuentra los nodos del esqueleto por su nombre.
+const raizFalsa = new THREE.Group();
+for (const nombre of Object.keys(POSTURAS.atado)) {
+  if (nombre === "gesto") continue;
+  const n = new THREE.Group();
+  n.name = nombre;
+  raizFalsa.add(n);
+}
+const nodoBrazo = buscarNodo(raizFalsa, "brazo_izq");
+comprobar(nodoBrazo === raizFalsa.children[0], "buscarNodo deberia encontrar el brazo izquierdo");
+comprobar(buscarNodo(raizFalsa, "mano_der") === null, "buscarNodo no debe inventar nodos");
+
+// crearPostura lleva los nodos a la postura y, al soltar, los devuelve.
+const personajeFalso = { userData: { modelo3d: true, raiz: raizFalsa, postura: null } };
+const control = crearPostura(personajeFalso, POSTURAS.atado, { duracion: 0.5 });
+comprobar(typeof personajeFalso.userData.postura === "function", "crearPostura debe instalar la postura en el personaje");
+const poseInicial = nodoBrazo.quaternion.clone();
+for (let i = 0; i < 40 && personajeFalso.userData.postura; i++) personajeFalso.userData.postura(0.05, i * 0.05);
+comprobar(nodoBrazo.quaternion.angleTo(poseInicial) > 0.3, "La postura debe llevar el brazo a su sitio");
+control.soltar();
+for (let i = 0; i < 80 && personajeFalso.userData.postura; i++) personajeFalso.userData.postura(0.05, i * 0.05);
+comprobar(personajeFalso.userData.postura === null, "Al soltar, la postura debe desaparecer");
+comprobar(nodoBrazo.quaternion.angleTo(poseInicial) < 0.01, "Al soltar, el brazo vuelve a su pose inicial");
+
+// Sin modelo 3D, la figura de primitivas cambia de gesto.
+const figuraFalsa = { userData: { modelo3d: false, gesto: "quieto" } };
+const controlFigura = crearPostura(figuraFalsa, POSTURAS.atado);
+comprobar(figuraFalsa.userData.gesto === "atado", "La figura de primitivas debe adoptar el gesto de atado");
+controlFigura.soltar();
+comprobar(figuraFalsa.userData.gesto === "quieto", "Al soltar, la figura vuelve al gesto quieto");
+
+// Las cuerdas: seis piezas que siguen a las muñecas y a los tobillos y caen al soltarse.
+const cuerdas = crearCuerdas();
+comprobar(cuerdas.grupo.children.length === 6, "Las cuerdas deben tener seis piezas");
+comprobar(cuerdas.estado.modo === "oculto" && !cuerdas.grupo.visible, "Las cuerdas empiezan ocultas");
+cuerdas.mostrar(true);
+const origen = new THREE.Vector3(3, 0.4, -5);
+const eje = new THREE.Vector3(0, 1, 0);
+const puntos = {
+  munecaIzq: { p: new THREE.Vector3(3.06, 1.3, -5.2), e: eje },
+  munecaDer: { p: new THREE.Vector3(2.94, 1.3, -5.2), e: eje },
+  tobilloIzq: { p: new THREE.Vector3(3.05, 0.45, -5), e: eje },
+  tobilloDer: { p: new THREE.Vector3(2.95, 0.45, -5), e: eje }
+};
+cuerdas.actualizar(0.016, { origen, puntos });
+comprobar(cuerdas.grupo.children.every((c) => c.visible), "Atado, todas las piezas de las cuerdas se ven");
+comprobar(cuerdas.grupo.position.equals(origen), "Las cuerdas siguen al jugador");
+cuerdas.soltar();
+comprobar(cuerdas.estado.modo === "cayendo", "Al soltar, las cuerdas caen");
+let minimo = Infinity;
+let pasosCaida = 0;
+while (cuerdas.estado.modo === "cayendo" && pasosCaida < 400) {
+  cuerdas.actualizar(0.02, { origen, puntos });
+  for (const pieza of cuerdas.grupo.children) minimo = Math.min(minimo, pieza.position.y);
+  pasosCaida++;
+}
+comprobar(cuerdas.estado.modo === "suelo", "Las cuerdas deben quedar en el suelo");
+comprobar(minimo >= 0.02, "Ninguna pieza de las cuerdas debe hundirse bajo el suelo (minimo " + minimo.toFixed(3) + ")");
+comprobar(cuerdas.grupo.visible, "Las cuerdas siguen visibles en el suelo");
+for (let i = 0; i < 400 && cuerdas.estado.modo !== "oculto"; i++) cuerdas.actualizar(0.02, { origen, puntos });
+comprobar(cuerdas.estado.modo === "oculto" && !cuerdas.grupo.visible, "Las cuerdas acaban desapareciendo");
+cuerdas.mostrar(true);
+cuerdas.actualizar(0.016, { origen, puntos });
+comprobar(cuerdas.grupo.children.every((c) => c.visible), "Las cuerdas deben poder volver a mostrarse");
+cuerdas.ocultar();
+
+// El guion del capitulo 7: lo atan, no puede caminar, clama y es suelto.
+const cap7Atado = CAPITULOS.find((c) => c.id === 7);
+const pasoAtado = cap7Atado.pasos.find((p) => p.id === "atado");
+comprobar(!!pasoAtado, "El capitulo 7 debe tener el paso 'atado'");
+comprobar(pasoAtado.atado === true, "El paso 'atado' debe empezar con Nefi atado");
+comprobar(!pasoAtado.guia, "Atado, Nefi no puede caminar: el paso no debe tener guia");
+comprobar((pasoAtado.eventos || []).some((e) => e.tipo === "clamar" && e.dialogo === "c7_atado"), "Atado, el unico evento debe ser clamar al Senor");
+comprobar(!!ESCENAS.desiertoSur.npcs.laman && !!ESCENAS.desiertoSur.npcs.lemuel, "Laman y Lemuel deben estar en el desierto del sur");
+
+const recorrer = (lineas, fn) => {
+  for (const l of lineas || []) {
+    fn(l);
+    if (l.eleccion) for (const op of l.eleccion) recorrer(op.sigue, fn);
+    recorrer(l.sigue, fn);
+  }
+};
+const lineasDe = (clave) => {
+  const vistas = [];
+  recorrer(DIALOGOS[clave].lineas, (l) => vistas.push(l));
+  return vistas;
+};
+const atan = lineasDe("c7_rebelion").filter((l) => l.atado === true);
+comprobar(atan.length === 1, "c7_rebelion debe tener una linea que ate a Nefi");
+comprobar((atan[0].por || ["laman", "lemuel"]).every((id) => !!ESCENAS.desiertoSur.npcs[id]), "Los que atan a Nefi deben existir en la escena");
+// Las ligaduras no caen al clamar, sino al superar el reto que va después.
+comprobar(!lineasDe("c7_atado").some((l) => l.atado === false), "c7_atado no debe soltar las ligaduras antes del reto");
+comprobar(!lineasDe("c7_atado").some((l) => l.atado === true), "c7_atado no debe volver a atar a Nefi");
+const sueltan = lineasDe("c7_atado_exito").filter((l) => l.atado === false);
+comprobar(sueltan.length === 1, "c7_atado_exito debe soltar las ligaduras al superar el reto");
+comprobar(sueltan.every((l) => l.sonido === "desatado"), "Las ligaduras deben sonar al caer");
+comprobar(!!pasoAtado.reto && pasoAtado.reto.tipo === "liberarse", "El paso 'atado' debe tener el reto de liberarse");
+const acercan = [];
+for (const clave of Object.keys(DIALOGOS).filter((c) => c.startsWith("c7_"))) {
+  recorrer(DIALOGOS[clave].lineas, (l) => {
+    if (l.acercar) acercan.push([clave, l.acercar]);
+  });
+}
+comprobar(acercan.length >= 2, "El capitulo 7 debe tener acercamientos (los que se lanzan sobre Nefi)");
+for (const [clave, ids] of acercan) {
+  // El diálogo puede ser un evento del paso o uno de los del reto.
+  const usa = (p) => (p.eventos || []).some((e) => e.dialogo === clave) ||
+    (!!p.reto && [p.reto.intro, p.reto.exito, p.reto.fallo].includes(clave));
+  const indice = cap7Atado.pasos.findIndex(usa);
+  const escena = indice >= 0 ? J.escenaDePaso(cap7Atado, indice) : null;
+  for (const id of ids) {
+    comprobar(!!(escena && (ESCENAS[escena].npcs || {})[id]), clave + ": " + id + " no esta en " + escena);
+  }
+}
+
+// El motor conecta las ligaduras: bloquea el movimiento y hace correr a los que se lanzan.
+const mainJs = fs.readFileSync(path.resolve("src/main.js"), "utf8");
+comprobar(mainJs.includes("motor/atado.js"), "main.js debe importar el modulo de las ligaduras");
+comprobar(mainJs.includes("!G.atado"), "main.js debe bloquear el movimiento mientras Nefi esta atado");
+comprobar(mainJs.includes("e.tipo === \"clamar\""), "main.js debe ofrecer clamar al Senor mientras Nefi esta atado");
+comprobar(mainJs.includes("velocidadRuta"), "main.js debe hacer correr a los que se lanzan sobre Nefi");
+const personajesJs = fs.readFileSync(path.resolve("src/motor/personajes.js"), "utf8");
+comprobar(personajesJs.includes("postura: null"), "personajes.js debe empezar sin postura manual");
+comprobar(personajesJs.includes("if (u.postura)"), "personajes.js debe dejar mandar a la postura manual");
+
+// ---------- 14. Los retos ----------
+seccion("14. Los retos: no se pasa de nivel sin superarlos");
+const { crearBatalla, TIPOS_RETO } = await import("../src/motor/reto.js");
+
+const cap1Reto = CAPITULOS.find((c) => c.id === 1);
+const pasoReto = cap1Reto.pasos.find((p) => p.reto);
+comprobar(!!pasoReto, "El capitulo 1 debe tener un paso con reto");
+comprobar(!!pasoReto && TIPOS_RETO.includes(pasoReto.reto.tipo), "El reto del capitulo 1 debe ser de un tipo conocido");
+
+// El paso con reto no se completa hasta superarlo.
+const estadoReto = J.crearEstado(1);
+estadoReto.paso = cap1Reto.pasos.indexOf(pasoReto);
+estadoReto.progreso = pasoReto.requeridos || 1;
+comprobar(J.eventosCompletos(estadoReto), "Con los eventos hechos, el paso debe tener sus eventos completos");
+comprobar(!J.pasoCompletado(estadoReto), "El paso con reto no debe completarse sin superarlo");
+J.superarReto(estadoReto);
+comprobar(J.pasoCompletado(estadoReto), "Tras superar el reto, el paso debe completarse");
+
+// Un azar con semilla: las pruebas tienen que salir igual en cada ejecucion.
+function azarFijo(semilla) {
+  let s = semilla >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// Un jugador que no se mueve pierde; uno que va hacia la piedra mas cercana gana.
+function botEscudo(b) {
+  let mejor = null;
+  let mejorDistancia = Infinity;
+  for (const p of b.piedras) {
+    const d = Math.hypot(p.x - b.objetivo.x, p.y - b.objetivo.y);
+    if (d < mejorDistancia) {
+      mejorDistancia = d;
+      mejor = p;
+    }
+  }
+  if (!mejor) return [0, 0];
+  const dx = mejor.x - b.objetivo.x;
+  const dy = mejor.y - b.objetivo.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const mx = b.objetivo.x + (dx / d) * 48 - b.jugador.x;
+  const my = b.objetivo.y + (dy / d) * 48 - b.jugador.y;
+  const largo = Math.hypot(mx, my);
+  return largo < 2 ? [0, 0] : [mx / largo, my / largo];
+}
+
+function jugarReto(datos, semilla, bot) {
+  const b = crearBatalla(datos, azarFijo(semilla));
+  // Los retos por tiempo acaban en su duración; el de las ligaduras, cuando se rompen todas.
+  const tope = b.duracion ? b.duracion + 2 : 120;
+  let t = 0;
+  while (b.estado === "jugando" && t < tope) {
+    const [mx, my] = bot ? bot(b) : [0, 0];
+    b.actualizar(1 / 60, mx, my);
+    t += 1 / 60;
+  }
+  return b;
+}
+
+for (const semilla of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  const quieto = jugarReto(pasoReto.reto, semilla, null);
+  comprobar(quieto.estado === "perdido", "Semilla " + semilla + ": un jugador que no se mueve debe perder");
+  const bot = jugarReto(pasoReto.reto, semilla, botEscudo);
+  comprobar(bot.estado === "ganado", "Semilla " + semilla + ": el bot deberia ganar, quedo en " + bot.estado + " con vida " + bot.objetivo.vida);
+}
+
+// El corazon no puede tapar a Lehi poniendose encima.
+const bTope = crearBatalla(pasoReto.reto, azarFijo(9));
+for (let i = 0; i < 180; i++) bTope.actualizar(1 / 60, 1, 0);
+const separacion = Math.hypot(bTope.jugador.x - bTope.objetivo.x, bTope.jugador.y - bTope.objetivo.y);
+comprobar(separacion >= bTope.objetivo.r + bTope.jugador.r, "El corazon no debe poder quedar encima de Lehi");
+
+// ---------- Los retos de esquivar: la huida y la tempestad ----------
+const pasoHuirReto = CAPITULOS.find((c) => c.id === 3).pasos.find((p) => p.id === "huir");
+const pasoTempestad = CAPITULOS.find((c) => c.id === 18).pasos.find((p) => p.id === "tempestad");
+comprobar(!!pasoHuirReto.reto && pasoHuirReto.reto.tipo === "esquivar", "El paso de la huida debe tener un reto de esquivar");
+comprobar(!!pasoHuirReto.reto && pasoHuirReto.reto.alInicio === true, "El reto de la huida debe ir al inicio del paso");
+comprobar(!!pasoHuirReto.persecucion, "La carrera por la ciudad debe seguir en el paso de la huida");
+comprobar(!!pasoTempestad.reto && pasoTempestad.reto.variante === "tempestad", "El paso de la tempestad debe tener un reto de esquivar la tempestad");
+
+const DIRECCIONES = [
+  [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1],
+  [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]
+];
+
+// Un jugador que esquiva: prueba las nueve direcciones y se queda con la que
+// lo deja más lejos de todas las piedras que vienen.
+function botEsquivar(b) {
+  const j = b.jugador;
+  let mejor = DIRECCIONES[0];
+  let mejorPuntos = -Infinity;
+  for (const dir of DIRECCIONES) {
+    let puntos = 400;
+    for (const p of b.peligros) {
+      // La menor distancia a la piedra en el próximo segundo y medio.
+      let lejos = Infinity;
+      for (let t = 0; t <= 1.5; t += 0.02) {
+        const x = Math.min(b.ancho - j.r, Math.max(j.r, j.x + dir[0] * 185 * t));
+        const y = Math.min(b.alto - j.r, Math.max(j.r, j.y + dir[1] * 185 * t));
+        const d = Math.hypot(p.x + p.vx * t - x, p.y + p.vy * t - y) - p.r - j.r - 6;
+        if (d < lejos) lejos = d;
+      }
+      if (lejos < 0) lejos *= 100;
+      if (lejos < puntos) puntos = lejos;
+    }
+    // Sin choques a la vista: mejor quedarse cerca del centro.
+    const x = Math.min(b.ancho - j.r, Math.max(j.r, j.x + dir[0] * 185 * 0.4));
+    const y = Math.min(b.alto - j.r, Math.max(j.r, j.y + dir[1] * 185 * 0.4));
+    puntos -= 0.02 * Math.hypot(x - b.ancho / 2, y - b.alto / 2);
+    if (puntos > mejorPuntos) {
+      mejorPuntos = puntos;
+      mejor = dir;
+    }
+  }
+  return mejor;
+}
+
+// Un jugador como una persona: solo reacciona a una piedra cuando lleva un
+// instante a la vista, y se aparta de la trayectoria de la que llega antes.
+function botHumano(b, espera = 0.4) {
+  const j = b.jugador;
+  let mejor = null;
+  let tMin = Infinity;
+  for (const p of b.peligros) {
+    if (b.tiempo - p.t0 < espera) continue;
+    const rx = p.x - j.x;
+    const ry = p.y - j.y;
+    const v2 = p.vx * p.vx + p.vy * p.vy;
+    if (v2 < 1) continue;
+    const t = Math.max(0, -(rx * p.vx + ry * p.vy) / v2);
+    const d = Math.hypot(rx + p.vx * t, ry + p.vy * t);
+    if (d < p.r + j.r + 16 && t < tMin) {
+      tMin = t;
+      mejor = p;
+    }
+  }
+  if (!mejor) {
+    const dx = b.ancho / 2 - j.x;
+    const dy = b.alto / 2 - j.y;
+    return Math.hypot(dx, dy) > 30 ? [Math.sign(dx), Math.sign(dy)] : [0, 0];
+  }
+  const v = Math.hypot(mejor.vx, mejor.vy);
+  let mx = -mejor.vy / v;
+  let my = mejor.vx / v;
+  if ((j.x - mejor.x) * mx + (j.y - mejor.y) * my < 0) {
+    mx = -mx;
+    my = -my;
+  }
+  // Si la pared no le deja apartarse, lo hace por el otro lado.
+  const dentro = (x, y) => x > j.r + 20 && x < b.ancho - j.r - 20 && y > j.r + 20 && y < b.alto - j.r - 20;
+  if (!dentro(j.x + mx * 40, j.y + my * 40)) {
+    mx = -mx;
+    my = -my;
+  }
+  return [mx, my];
+}
+
+// En la tempestad: se coloca en el hueco de la ola que llega antes y se aparta de los rayos.
+function botTempestad(b) {
+  const j = b.jugador;
+  let mx = 0;
+  let my = 0;
+  let ola = null;
+  let tOla = Infinity;
+  let rayo = null;
+  let tRayo = Infinity;
+  for (const p of b.peligros) {
+    if (p.tipo === "ola") {
+      const t = (j.x - p.x) / p.vx;
+      if (t > -0.3 && t < tOla) { tOla = t; ola = p; }
+    } else if (!p.golpeado && Math.abs(p.x - j.x) < p.ancho / 2 + j.r + 12 && p.t < tRayo) {
+      tRayo = p.t;
+      rayo = p;
+    }
+  }
+  if (ola && Math.abs(ola.hueco - j.y) > 5) my = Math.sign(ola.hueco - j.y);
+  if (rayo) mx = rayo.x > b.ancho / 2 ? -1 : 1;
+  else if (Math.abs(j.x - b.ancho / 2) > 40) mx = Math.sign(b.ancho / 2 - j.x);
+  return [mx, my];
+}
+
+for (const semilla of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  const quieto = jugarReto(pasoHuirReto.reto, semilla, null);
+  comprobar(quieto.estado === "perdido", "Huida, semilla " + semilla + ": un jugador que no se mueve debe perder");
+  const bot = jugarReto(pasoHuirReto.reto, semilla, botEsquivar);
+  comprobar(bot.estado === "ganado", "Huida, semilla " + semilla + ": el bot deberia ganar, quedo en " + bot.estado + " con vida " + bot.vida);
+  const persona = jugarReto(pasoHuirReto.reto, semilla, (b) => botHumano(b, 0.4));
+  comprobar(persona.estado === "ganado", "Huida, semilla " + semilla + ": un jugador que reacciona como una persona deberia ganar, quedo en " + persona.estado + " con vida " + persona.vida);
+  const quieto2 = jugarReto(pasoTempestad.reto, semilla, null);
+  comprobar(quieto2.estado === "perdido", "Tempestad, semilla " + semilla + ": un jugador que no se mueve debe perder");
+  const bot2 = jugarReto(pasoTempestad.reto, semilla, botTempestad);
+  comprobar(bot2.estado === "ganado", "Tempestad, semilla " + semilla + ": el bot deberia ganar, quedo en " + bot2.estado + " con vida " + bot2.vida);
+}
+
+// ---------- El reto de las ligaduras ----------
+// Solo vale tirar cuando la cuerda está roja, y en dirección contraria.
+function botLiberarse(b) {
+  const c = b.activa;
+  if (c && c.estado === "tirando" && c.t >= c.ventana * 0.5) return [-c.dx, -c.dy];
+  return [0, 0];
+}
+
+for (const semilla of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  const quieto = jugarReto(pasoAtado.reto, semilla, null);
+  comprobar(quieto.estado === "perdido", "Ligaduras, semilla " + semilla + ": un jugador que no tira debe perder");
+  const bot = jugarReto(pasoAtado.reto, semilla, botLiberarse);
+  comprobar(bot.estado === "ganado", "Ligaduras, semilla " + semilla + ": el bot deberia ganar, quedo en " + bot.estado + " con " + bot.logrados + " de " + bot.necesarias);
+  comprobar(bot.logrados === bot.necesarias, "Ligaduras, semilla " + semilla + ": todas las cuerdas deben quedar rotas");
+}
+const siempre = jugarReto(pasoAtado.reto, 1, (b) => {
+  const c = b.activa;
+  return c ? [-c.dx, -c.dy] : [0, 0];
+});
+comprobar(siempre.estado === "perdido", "Tirar antes de tiempo no debe contar: el que mantiene el tirón pierde");
+const aFavor = jugarReto(pasoAtado.reto, 1, (b) => {
+  const c = b.activa;
+  return c && c.estado === "tirando" ? [c.dx, c.dy] : [0, 0];
+});
+comprobar(aFavor.estado === "perdido", "Tirar a favor de la cuerda debe hacer perder");
+
+// El motor principal presenta el reto y no avanza sin superarlo.
+const mainReto = fs.readFileSync(path.resolve("src/main.js"), "utf8");
+comprobar(mainReto.includes("motor/retoUI.js"), "main.js debe importar la interfaz del reto");
+comprobar(mainReto.includes("J.superarReto"), "main.js debe marcar el reto como superado");
+comprobar(mainReto.includes("retoUI.activo()"), "main.js debe detener el mundo 3D mientras se juega un reto");
+comprobar(mainReto.includes("retoPendiente"), "main.js debe saber qué reto queda pendiente en el paso");
+comprobar(mainReto.includes("alInicio"), "main.js debe presentar los retos que van al inicio del paso");
+const retoUiJs = fs.readFileSync(path.resolve("src/motor/retoUI.js"), "utf8");
+comprobar(retoUiJs.includes("dibujarLiberarse") && retoUiJs.includes("dibujarEsquivar"), "La interfaz del reto debe dibujar los tres tipos");
+const indexHtml = fs.readFileSync(path.resolve("index.html"), "utf8");
+comprobar(indexHtml.includes('id="reto-vida-etiqueta"') && indexHtml.includes('id="reto-tiempo-etiqueta"'), "Las barras del reto deben poder cambiar de nombre");
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

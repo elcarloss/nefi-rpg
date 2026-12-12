@@ -32,7 +32,25 @@ export const CAPITULOS = [
         objetivo: "Acompaña a tu padre a la plaza, al norte de la puerta.",
         guia: { zona: "plaza" },
         mover: { lehi: { x: 0, z: -33, via: [[3, -8], [0, -26]] } },
-        eventos: [{ tipo: "zona", id: "plaza", dialogo: "c1_predica", esperar: "lehi" }]
+        eventos: [{ tipo: "zona", id: "plaza", dialogo: "c1_predica", esperar: "lehi" }],
+        // El paso no termina hasta superar el reto: la multitud quiere
+        // apedrear a Lehi y Nefi tiene que interponerse.
+        reto: {
+          id: "apedrear",
+          tipo: "proteger",
+          intro: "c1_apedrear",
+          exito: "c1_apedrear_exito",
+          fallo: "c1_apedrear_fallo",
+          texto: "* La multitud lanza piedras contra tu padre.\n* Ponte entre las piedras y Lehi.",
+          textoExito: "* Las piedras dejan de caer. ¡Lehi está a salvo!",
+          textoFallo: "* Las piedras alcanzan a Lehi.",
+          duracion: 24,
+          vida: 6,
+          ritmo: 1.2,
+          ritmoMin: 0.7,
+          velocidad: 62,
+          velocidadMax: 92
+        }
       },
       {
         id: "mercader",
@@ -202,7 +220,32 @@ export const CAPITULOS = [
           velocidad: 5.0,
           espera: 2.5
         },
-        eventos: [{ tipo: "zona", id: "oquedad", dialogo: "c3_oquedad" }]
+        eventos: [{ tipo: "zona", id: "oquedad", dialogo: "c3_oquedad" }],
+        // El reto va al empezar el paso: los siervos salen tras vosotros y hay
+        // que esquivar lo que lanzan antes de echar a correr hacia la roca.
+        reto: {
+          id: "huir",
+          tipo: "esquivar",
+          variante: "persecucion",
+          alInicio: true,
+          intro: "c3_huir",
+          exito: "c3_huir_exito",
+          fallo: "c3_huir_fallo",
+          texto: "* Los siervos de Labán os persiguen.\n* Esquiva las piedras y no te detengas.",
+          textoExito: "* ¡Los siervos se quedan atrás un momento!",
+          textoFallo: "* Los siervos de Labán te han alcanzado.",
+          etiquetaVida: "Aliento",
+          etiquetaTiempo: "Camino",
+          // Medido con jugadores simulados: el que no se mueve pierde siempre, el que
+          // aprieta las teclas al azar pierde la mayoría de las veces, y el que aparta
+          // la piedra que le llega antes gana.
+          duracion: 20,
+          vida: 3,
+          ritmo: 1.0,
+          ritmoMin: 0.6,
+          velocidad: 80,
+          velocidadMax: 115
+        }
       },
       {
         id: "angel",
@@ -428,10 +471,31 @@ export const CAPITULOS = [
       {
         ambiente: "tarde",
         id: "atado",
-        objetivo: "Te han atado con cuerdas. Clama al Señor.",
-        guia: { zona: "manantial" , sonido: "cadenas" },
+        // Nefi ya está atado: no puede caminar, solo clamar al Señor.
+        atado: true,
+        objetivo: "Te han atado con cuerdas y te han abandonado en el desierto. Clama al Señor.",
         mover: { laman: { x: -4, z: -46, yaw: 1.2 }, lemuel: { x: -6, z: -47, yaw: 1.4 } },
-        eventos: [{ tipo: "zona", id: "manantial", dialogo: "c7_atado" }]
+        eventos: [{ tipo: "clamar", id: "atado", dialogo: "c7_atado" }],
+        // Tras clamar al Señor, el reto: las cuerdas se tensan y hay que tirar
+        // en contra de cada una hasta que las ligaduras caigan.
+        reto: {
+          id: "liberarse",
+          tipo: "liberarse",
+          intro: "c7_atado_reto",
+          exito: "c7_atado_exito",
+          fallo: "c7_atado_fallo",
+          texto: "* Las cuerdas se tensan una a una.\n* Cuando una se ponga roja, tira en dirección contraria.",
+          textoExito: "* ¡Las ligaduras caen al suelo!",
+          textoFallo: "* Las cuerdas aprietan más.",
+          etiquetaVida: "Tirones",
+          etiquetaTiempo: "Ligaduras",
+          tirones: 2,
+          vida: 3,
+          esperaMin: 0.7,
+          esperaMax: 1.5,
+          ventana: 0.9,
+          ventanaMin: 0.55
+        }
       },
       {
         id: "perdono",
@@ -989,7 +1053,30 @@ export const CAPITULOS = [
         mostrar: ["tormenta"],
         objetivo: "La brújula ha dejado de funcionar y se desata una tempestad. Ve a popa.",
         guia: { zona: "tempestad" },
-        eventos: [{ tipo: "zona", id: "tempestad", dialogo: "c18_tempestad" }]
+        eventos: [{ tipo: "zona", id: "tempestad", dialogo: "c18_tempestad" }],
+        // El reto va al terminar el diálogo: la tempestad se desata contra el
+        // barco y hay que aguantar el embate hasta que amanezca.
+        reto: {
+          id: "tempestad",
+          tipo: "esquivar",
+          variante: "tempestad",
+          intro: "c18_tempestad_reto",
+          exito: "c18_tempestad_exito",
+          fallo: "c18_tempestad_fallo",
+          texto: "* La tempestad se desata contra el barco.\n* Pasa entre las olas y apártate de los rayos.",
+          textoExito: "* El barco resiste el embate.",
+          textoFallo: "* El mar se cierra sobre el barco.",
+          etiquetaVida: "Barco",
+          etiquetaTiempo: "Amanecer",
+          duracion: 26,
+          vida: 4,
+          ritmo: 2.2,
+          ritmoMin: 1.4,
+          ritmoRayos: 2.6,
+          ritmoRayosMin: 1.6,
+          velocidad: 70,
+          velocidadMax: 100
+        }
       },
       {
         id: "oracion",
@@ -1249,7 +1336,28 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "La gente se dispersa. Tu padre se queda un momento en silencio, mirando hacia el templo.", ef: { diario: { ref: "1 Nefi 1:18-20", texto: "Lehi profetiza en la plaza. Los judíos se burlan de él y procuran quitarle la vida." } } }
+      { narracion: true, t: "La gente no se dispersa. Alguien recoge una piedra del suelo, y luego otro, y otro más." }
+    ]
+  },
+  // El reto del capítulo 1: la multitud quiere apedrear a Lehi y Nefi lo protege.
+  c1_apedrear: {
+    lineas: [
+      { narracion: true, t: "La multitud se cierra en torno a tu padre. Las piedras empiezan a volar." },
+      { q: "lehi", t: "¡No temáis! El Señor me ha mandado deciros estas cosas.", gesto: { lehi: "alabar" } },
+      { narracion: true, t: "Tu padre no se mueve de la plaza. Si lo dejan solo, lo van a alcanzar." }
+    ]
+  },
+  c1_apedrear_exito: {
+    lineas: [
+      { narracion: true, t: "Te interpones una y otra vez. Las piedras chocan contra tus brazos y tu manto, y ninguna llega a tocar a tu padre." },
+      { narracion: true, t: "La multitud se detiene. Las piedras caen al suelo y la gente se dispersa, murmurando. Tu padre se queda un momento en silencio, mirando hacia el templo.", ef: { amor: 1, diario: { ref: "1 Nefi 1:18-20", texto: "Lehi profetiza en la plaza. Los judíos se burlan de él y procuran quitarle la vida, pero Nefi lo protege de las piedras." } } },
+      { narracion: true, t: "Las tiernas misericordias del Señor se han extendido sobre tu padre, y también sobre ti.", ref: "1 Nefi 1:20" }
+    ]
+  },
+  c1_apedrear_fallo: {
+    lineas: [
+      { narracion: true, t: "Una piedra alcanza a tu padre, y luego otra. La multitud grita más fuerte." },
+      { narracion: true, t: "No puedes dejar que lo apedreen. Vuelve a intentarlo." }
     ]
   },
   // Un mercader intenta apartar a Nefi en Jerusalem: la tentacion de quedarse.
@@ -1632,6 +1740,22 @@ export const DIALOGOS = {
       { narracion: true, t: "Los siervos de Labán vienen por vosotros. ¡Corred!", ef: { diario: { ref: "1 Nefi 3:23-26", texto: "Labán codicia sus bienes, los echa fuera y ordena a sus siervos que los maten. Huyen y abandonan los bienes." } } }
     ]
   },
+  // El reto de la huida: los siervos de Labán persiguen a la familia.
+  c3_huir: {
+    lineas: [
+      { narracion: true, t: "Las piedras y los palos vuelan a vuestro alrededor. No te detengas." }
+    ]
+  },
+  c3_huir_exito: {
+    lineas: [
+      { narracion: true, t: "Los siervos se quedan atrás un momento. ¡Corre a la oquedad de la roca!" }
+    ]
+  },
+  c3_huir_fallo: {
+    lineas: [
+      { narracion: true, t: "Los siervos de Labán os han alcanzado. Vuelve a intentarlo." }
+    ]
+  },
   c3_oquedad: {
     lineas: [
       { narracion: true, v: [3, 27], cita: true },
@@ -2010,39 +2134,50 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "De pronto, Lamán te agarra. Te atan con cuerdas.", ref: "1 Nefi 7:16", ef: { diario: { ref: "1 Nefi 7:6-7, 15-16", texto: "Lamán, Lemuel y los hijos de Ismael se rebelan contra Nefi y contra Sam, y lo atan con cuerdas para abandonarlo en el desierto." } } }
+      { narracion: true, t: "De pronto, Lamán y Lemuel se lanzan sobre ti.", atado: true, enfocar: "nefi" },
+      { narracion: true, v: [7, 16], cita: true },
+      { narracion: true, t: "Te han abandonado en el desierto, atado, para que te devoren los animales salvajes.", ef: { diario: { ref: "1 Nefi 7:6-7, 15-16", texto: "Lamán, Lemuel y los hijos de Ismael se rebelan contra Nefi y contra Sam, y lo atan con cuerdas para abandonarlo en el desierto." } } }
     ]
   },
   c7_atado: {
     lineas: [
-      { narracion: true, t: "Las cuerdas aprietan tus muñecas. Los que se han rebelado se alejan para no mirar atrás." },
+      { narracion: true, t: "Las cuerdas aprietan tus muñecas y tus tobillos. Los que se han rebelado se alejan para no mirar atrás." },
       { narracion: true, v: [7, 17], cita: true },
       {
         eleccion: [
           {
             t: "«¡Oh Señor, líbrame de las manos de mis hermanos!»",
             ef: { fe: 2 },
-            sigue: [
-              { narracion: true, v: [7, 18], cita: true },
-              { narracion: true, t: "Las ligaduras de tus manos y de tus pies caen al suelo." , sonido: "desatado" }
-            ]
+            sigue: [{ narracion: true, v: [7, 18], cita: true }]
           },
           {
             t: "«¡Oh Señor, dame fuerzas para romper estas ligaduras!»",
-            ef: { fe: 1, obediencia: 2 },
-            sigue: [
-              { narracion: true, v: [7, 17], cita: true },
-              { narracion: true, t: "Las cuerdas se aflojan. Te levantas solo." }
-            ]
+            ef: { fe: 1, obediencia: 2 }
           }
         ]
-      },
-      { narracion: true, t: "Tus hermanos vuelven a enfurecerse y se lanzan sobre ti.", ef: { diario: { ref: "1 Nefi 7:17-18", texto: "Nefi ora al Señor y las ligaduras de sus manos y pies son sueltas; la ira de sus hermanos no puede contra el Señor." } } }
+      }
+    ]
+  },
+  // El reto de las ligaduras: el Señor oye el clamor y Nefi forcejea hasta soltarse.
+  c7_atado_reto: {
+    lineas: [
+      { narracion: true, t: "El Señor ha oído tu clamor. Forcejea contra las cuerdas hasta que caigan." }
+    ]
+  },
+  c7_atado_exito: {
+    lineas: [
+      { narracion: true, t: "Las ligaduras de tus manos y de tus pies caen al suelo. Te levantas solo.", atado: false, sonido: "desatado" },
+      { narracion: true, t: "Tus hermanos vuelven a enfurecerse y se lanzan sobre ti.", acercar: ["laman", "lemuel"], ef: { diario: { ref: "1 Nefi 7:17-18", texto: "Nefi ora al Señor y las ligaduras de sus manos y pies son sueltas; la ira de sus hermanos no puede contra el Señor." } } }
+    ]
+  },
+  c7_atado_fallo: {
+    lineas: [
+      { narracion: true, t: "Las cuerdas aprietan más y no ceden. Vuelve a clamar al Señor." }
     ]
   },
   c7_perdono: {
     lineas: [
-      { narracion: true, t: "Una de las hijas de Ismael, con su madre, se interpone entre tú y tus hermanos. Arrodillan." },
+      { narracion: true, t: "Una de las hijas de Ismael, con su madre y uno de sus hijos, se interpone entre tú y tus hermanos. Arrodillan.", acercar: ["ismaelHija1", "ismaelEsposa", "ismaelHijo"] },
       { narracion: true, v: [7, 19], cita: true },
       { narracion: true, v: [7, 20], cita: true },
       {
@@ -3745,6 +3880,22 @@ export const DIALOGOS = {
         t: "Se desata una fuerte tempestad, y estáis a punto de ser tragados por el mar.",
         ef: { diario: { ref: "1 Nefi 18:13-15", texto: "Al no funcionar la brújula, se desata una fuerte tempestad y la familia está a punto de ser tragada por el mar." } }
       }
+    ]
+  },
+  // El reto de la tempestad: olas y rayos contra el barco.
+  c18_tempestad_reto: {
+    lineas: [
+      { narracion: true, t: "Las olas se levantan por encima del barco y los rayos caen a vuestro alrededor. Aguantad hasta que amanezca." }
+    ]
+  },
+  c18_tempestad_exito: {
+    lineas: [
+      { narracion: true, t: "El barco resiste el embate. El mar os arrastra, pero no os hunde." }
+    ]
+  },
+  c18_tempestad_fallo: {
+    lineas: [
+      { narracion: true, t: "El mar se cierra sobre el barco. Vuelve a intentarlo." }
     ]
   },
   c18_oracion: {

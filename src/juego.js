@@ -1,6 +1,7 @@
 // Lógica pura del juego (sin three.js): pasos, eventos, efectos y validación del guion.
 import { CAPITULOS, DIALOGOS, OBJETOS } from "./datos/guion.js";
 import { FICHAS } from "./datos/fichas.js";
+import { TIPOS_RETO, VARIANTES_ESQUIVAR } from "./motor/reto.js";
 import { ESCENAS } from "./datos/mapa.js";
 
 export { OBJETOS };
@@ -20,6 +21,8 @@ export function crearEstado(capitulo = 1) {
     amor: 0,
     inventario: [],
     diario: [],
+    // Un paso con reto no se completa hasta que el jugador lo supera.
+    retoSuperado: false,
     terminado: false
   };
 }
@@ -92,10 +95,21 @@ export function aplicarEfectos(estado, ef) {
   return cambios;
 }
 
-export function pasoCompletado(estado) {
+// Los eventos del paso ya están hechos (el reto, si lo hay, sigue pendiente).
+export function eventosCompletos(estado) {
   const paso = pasoActual(estado);
   if (!paso) return false;
   return estado.progreso >= (paso.requeridos || 1);
+}
+
+export function pasoCompletado(estado) {
+  const paso = pasoActual(estado);
+  if (!paso || !eventosCompletos(estado)) return false;
+  return !paso.reto || estado.retoSuperado === true;
+}
+
+export function superarReto(estado) {
+  estado.retoSuperado = true;
 }
 
 export function avanzarPaso(estado) {
@@ -104,6 +118,7 @@ export function avanzarPaso(estado) {
   estado.paso += 1;
   estado.progreso = 0;
   estado.eventosHechos = [];
+  estado.retoSuperado = false;
   if (estado.paso >= cap.pasos.length) {
     estado.terminado = true;
     return true;
@@ -114,6 +129,7 @@ export function avanzarPaso(estado) {
 export function reiniciarPaso(estado) {
   estado.progreso = 0;
   estado.eventosHechos = [];
+  estado.retoSuperado = false;
 }
 
 export function totalPasos(estado) {
@@ -184,9 +200,12 @@ export function validarGuion(versiculos) {
         aviso(`Capítulo ${cap.id}, paso ${paso.id}: los eventos no alcanzan para los requeridos`);
       }
       for (const e of eventos) {
-        if (!["zona", "hablar", "oracion"].includes(e.tipo)) aviso(`Paso ${paso.id}: tipo de evento inválido ${e.tipo}`);
-        const destino = e.tipo === "zona" ? datos.zonas : datos.npcs;
-        if (!destino || !destino[e.id]) aviso(`Paso ${paso.id}: ${e.tipo} "${e.id}" no existe en la escena ${escena}`);
+        if (!["zona", "hablar", "oracion", "clamar"].includes(e.tipo)) aviso(`Paso ${paso.id}: tipo de evento inválido ${e.tipo}`);
+        // "clamar" no necesita un destino: es la oración de Nefi mientras está atado.
+        if (e.tipo !== "clamar") {
+          const destino = e.tipo === "zona" ? datos.zonas : datos.npcs;
+          if (!destino || !destino[e.id]) aviso(`Paso ${paso.id}: ${e.tipo} "${e.id}" no existe en la escena ${escena}`);
+        }
         if (!DIALOGOS[e.dialogo]) aviso(`Paso ${paso.id}: diálogo desconocido ${e.dialogo}`);
         if (e.tipo === "oracion") aviso(`Paso ${paso.id}: la oración no debe ir en pasos`);
       }
@@ -215,6 +234,27 @@ export function validarGuion(versiculos) {
               aviso(`Paso ${paso.id}: punto de liahona invalido`);
             }
           }
+        }
+      }
+      if (paso.reto) {
+        const r = paso.reto;
+        const donde = `Capítulo ${cap.id}, paso ${paso.id}, reto`;
+        if (!r.id) aviso(`${donde}: sin id`);
+        if (!TIPOS_RETO.includes(r.tipo)) aviso(`${donde}: tipo desconocido ${r.tipo}`);
+        for (const clave of ["intro", "exito", "fallo"]) {
+          if (!DIALOGOS[r[clave]]) aviso(`${donde}: diálogo desconocido ${r[clave]}`);
+        }
+        for (const clave of [
+          "duracion", "vida", "ritmo", "ritmoMin", "ritmoRayos", "ritmoRayosMin", "velocidad", "velocidadMax",
+          "tirones", "esperaMin", "esperaMax", "ventana", "ventanaMin"
+        ]) {
+          if (r[clave] !== undefined && (typeof r[clave] !== "number" || !(r[clave] > 0))) {
+            aviso(`${donde}: ${clave} debe ser un número positivo`);
+          }
+        }
+        if (r.alInicio !== undefined && typeof r.alInicio !== "boolean") aviso(`${donde}: alInicio debe ser true o false`);
+        if (r.tipo === "esquivar" && r.variante !== undefined && !VARIANTES_ESQUIVAR.includes(r.variante)) {
+          aviso(`${donde}: variante desconocida ${r.variante}`);
         }
       }
       const conocidos = new Set(["angel", "pilar", ...(datos.especiales || []), ...Object.keys(datos.npcs || {})]);
@@ -279,6 +319,13 @@ function validarLinea(l, donde, aviso, versiculos) {
   if (l.q && l.q !== "narrador" && !FICHAS[l.q]) aviso(`${donde}: personaje desconocido ${l.q}`);
   if (!l.narracion && !l.q) aviso(`${donde}: falta quién habla`);
   if (l.ref && !/^1 Nefi \d+:\d+(-\d+)?(, ?\d+(:\d+(-\d+)?)?)*$/.test(l.ref)) aviso(`${donde}: referencia con formato inválido ${l.ref}`);
+  // Las ligaduras de Nefi: quién lo ata y quién se lanza sobre él.
+  if (l.atado !== undefined && typeof l.atado !== "boolean") aviso(`${donde}: "atado" debe ser true o false`);
+  for (const clave of ["por", "acercar"]) {
+    if (l[clave] === undefined) continue;
+    if (!Array.isArray(l[clave]) || !l[clave].length) aviso(`${donde}: "${clave}" debe ser una lista de personajes`);
+    else for (const id of l[clave]) if (!FICHAS[id]) aviso(`${donde}: "${clave}" con un personaje desconocido ${id}`);
+  }
   if (tieneVersiculo) {
     const [c, a, b] = l.v;
     if (versiculos) {
@@ -292,11 +339,13 @@ function validarLinea(l, donde, aviso, versiculos) {
     }
     if (b !== undefined && b < a) aviso(`${donde}: rango de versículos inválido`);
   }
-  if (l.ef) {
-    for (const a of ATRIBUTOS) {
-      if (l.ef[a] !== undefined && typeof l.ef[a] !== "number") aviso(`${donde}: efecto ${a} no numérico`);
-    }
-    if (l.ef.objeto && !OBJETOS[l.ef.objeto]) aviso(`${donde}: objeto desconocido ${l.ef.objeto}`);
-    if (l.ef.diario && (!l.ef.diario.ref || !l.ef.diario.texto)) aviso(`${donde}: entrada de diario incompleta`);
+  if (l.ef) validarEfectos(l.ef, donde, aviso);
+}
+
+function validarEfectos(ef, donde, aviso) {
+  for (const a of ATRIBUTOS) {
+    if (ef[a] !== undefined && typeof ef[a] !== "number") aviso(`${donde}: efecto ${a} no numérico`);
   }
+  if (ef.objeto && !OBJETOS[ef.objeto]) aviso(`${donde}: objeto desconocido ${ef.objeto}`);
+  if (ef.diario && (!ef.diario.ref || !ef.diario.texto)) aviso(`${donde}: entrada de diario incompleta`);
 }

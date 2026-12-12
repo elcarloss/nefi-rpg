@@ -5,6 +5,7 @@ import { crearAudio } from "./motor/audio.js";
 import { cargarGuardado, guardar, borrarGuardado } from "./motor/guardado.js";
 import { crearInterfaz } from "./motor/ui.js";
 import { crearPersonaje, FICHAS } from "./motor/personajes.js";
+import { crearCuerdas, crearPostura, POSTURAS, buscarNodo } from "./motor/atado.js";
 import { precargarModelos } from "./motor/modelos3d.js";
 import { AMBIENTES, mezclarAmbiente, crearCielo, crearLuces, crearNiebla, crearMarcador, crearOrbe, crearLiahona, crearArbolVida } from "./motor/mundo.js";
 import { construirEscena, liberarEscena } from "./escenas.js";
@@ -13,6 +14,7 @@ import { ESCENAS } from "./datos/mapa.js";
 import { VERSICULOS } from "./datos/versiculos.js";
 import * as J from "./juego.js";
 import { resolverColision } from "./motor/colisiones.js";
+import { crearRetoUI } from "./motor/retoUI.js";
 
 const ui = crearInterfaz();
 const lienzo = document.getElementById("lienzo");
@@ -36,6 +38,7 @@ const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(55, 1, 0.3, 1800);
 const entrada = crearEntrada({ lienzo });
 const audio = crearAudio();
+const retoUI = crearRetoUI({ entrada, ui, audio });
 
 // Donde aparece el ángel en cada escena. Se coloca junto a la roca, a la
 // oquedad o al árbol, que es donde Nefi lo ve en la visión.
@@ -76,8 +79,13 @@ const G = {
   enfoque: null,
   objetivoCercano: null,
   fondoNegro: false,
-  maxCapitulo: 1
+  maxCapitulo: 1,
+  // Las ligaduras de Nefi (1 Nefi 7:16-18).
+  atado: false,
+  posturaAtado: null,
+  cuerdas: crearCuerdas()
 };
+escena.add(G.cuerdas.grupo);
 
 let cielo = null;
 let luces = null;
@@ -106,6 +114,10 @@ function prepararMundo(clave, ambiente) {
     escena.remove(G.mundo.grupo);
     liberarEscena(G.mundo);
   }
+  // Las ligaduras de Nefi no sobreviven a un cambio de escena.
+  G.atado = false;
+  G.posturaAtado = null;
+  G.cuerdas.ocultar();
   G.mundo = construirEscena(clave, { noche: ambiente === "noche" });
   G.claveEscena = clave;
   escena.add(G.mundo.grupo);
@@ -223,13 +235,127 @@ function estaCaminando(id) {
   return !!(n && n.userData.ruta && n.userData.ruta.length);
 }
 
-function moverNpc(id, destino) {
+function moverNpc(id, destino, rapido = false) {
   const n = G.npcs[id];
   if (!n) return;
   const ruta = (destino.via || []).map(([x, z]) => ({ x, z }));
   ruta.push({ x: destino.x, z: destino.z });
   n.userData.ruta = ruta;
   n.userData.yawFinal = destino.yaw;
+  // Los que se lanzan sobre Nefi van corriendo, no andando.
+  n.userData.velocidadRuta = rapido ? 6.6 : 3.4;
+}
+
+// ---------- Las ligaduras de Nefi (1 Nefi 7:16-18) ----------
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+// Espera a que los personajes dados terminen su ruta.
+async function esperarLlegada(ids, ms = 12000) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (ids.every((id) => !estaCaminando(id))) return true;
+    await esperar(60);
+  }
+  return false;
+}
+
+// Coloca a los personajes dados a los lados del jugador, mirándolo.
+function rodearJugador(ids, distancia = 0.95, rapido = false) {
+  const p = G.jugador.position;
+  const base = G.jugador.rotation.y;
+  const lista = ids.filter((id) => G.npcs[id] && G.npcs[id].visible);
+  lista.forEach((id, i) => {
+    const lado = i % 2 === 0 ? 1 : -1;
+    const ang = base + lado * (Math.PI / 2 - 0.3) + Math.floor(i / 2) * lado * 0.6;
+    const x = p.x + Math.sin(ang) * distancia;
+    const z = p.z + Math.cos(ang) * distancia;
+    moverNpc(id, { x, z, yaw: Math.atan2(p.x - x, p.z - z) }, rapido);
+  });
+  return lista;
+}
+
+// Los puntos del esqueleto donde van las cuerdas, en el espacio del mundo.
+function puntosDe(personaje) {
+  const u = personaje.userData;
+  const p = new THREE.Vector3();
+  const e = new THREE.Vector3();
+  const deNodo = (nodo) => {
+    if (!nodo) return null;
+    nodo.getWorldPosition(p);
+    e.set(0, 1, 0).transformDirection(nodo.matrixWorld);
+    return { p: p.clone(), e: e.clone() };
+  };
+  if (u.modelo3d && u.raiz) {
+    return {
+      munecaIzq: deNodo(buscarNodo(u.raiz, "mano_izq")),
+      munecaDer: deNodo(buscarNodo(u.raiz, "mano_der")),
+      tobilloIzq: deNodo(buscarNodo(u.raiz, "pie_izq")),
+      tobilloDer: deNodo(buscarNodo(u.raiz, "pie_der"))
+    };
+  }
+  const local = (objeto, x, y, z) => ({ p: objeto.localToWorld(new THREE.Vector3(x, y, z)), e: new THREE.Vector3(0, 1, 0) });
+  return {
+    munecaIzq: local(u.brazoIzq, 0, -0.58, 0),
+    munecaDer: local(u.brazoDer, 0, -0.58, 0),
+    tobilloIzq: local(u.cuerpo, -0.09, 0.09, 0),
+    tobilloDer: local(u.cuerpo, 0.09, 0.09, 0)
+  };
+}
+
+// Ata a Nefi sin animacion (al retomar la partida en mitad del episodio).
+function atarSinAnimacion() {
+  if (G.atado) return;
+  G.atado = true;
+  G.posturaAtado = crearPostura(G.jugador, POSTURAS.atado, { duracion: 0.02, oscilar: 0.05 });
+  G.cuerdas.mostrar(true);
+}
+
+// Lamán y Lemuel se lanzan sobre Nefi, le sujetan las muñecas y lo atan.
+async function animarAtado(por) {
+  G.enfoque = "nefi";
+  const ids = rodearJugador(por, 0.95, true);
+  if (!ids.length) {
+    atarSinAnimacion();
+    return;
+  }
+  await esperarLlegada(ids);
+  const posturas = ids.map((id) => crearPostura(G.npcs[id], POSTURAS.atar, { duracion: 0.4, oscilar: 0.22 }));
+  await esperar(420);
+  audio.cadenas();
+  G.atado = true;
+  // Con las cuerdas puestas, Nefi forcejea un poco para que se note la ligadura.
+  G.posturaAtado = crearPostura(G.jugador, POSTURAS.atado, { duracion: 0.5, oscilar: 0.05 });
+  G.cuerdas.mostrar();
+  await esperar(1200);
+  for (const postura of posturas) postura.soltar();
+  rodearJugador(ids, 1.7);
+  await esperar(450);
+  ui.aviso("Te han atado con cuerdas.", 2600);
+}
+
+// Las ligaduras de las manos y de los pies caen al suelo.
+async function soltarAtado() {
+  if (!G.atado) return;
+  G.atado = false;
+  if (G.posturaAtado) G.posturaAtado.soltar();
+  G.posturaAtado = null;
+  G.cuerdas.soltar();
+  await esperar(1000);
+}
+
+// Los que se lanzan sobre Nefi, o se interponen entre él y sus hermanos.
+async function animarAcercar(ids) {
+  const lista = rodearJugador(ids, 1.05, true);
+  if (!lista.length) return;
+  await esperarLlegada(lista);
+  await esperar(250);
+}
+
+function actualizarCuerdas(dt) {
+  const c = G.cuerdas;
+  if (!c || c.estado.modo === "oculto") return;
+  const p = G.jugador.position;
+  c.actualizar(dt, { origen: p, puntos: puntosDe(G.jugador) });
 }
 
 // ---------- Estado y pasos ----------
@@ -291,6 +417,8 @@ function aplicarPaso() {
   }
   for (const id of paso.mostrar || []) mostrarEntidad(id, true);
   for (const id of paso.ocultar || []) mostrarEntidad(id, false);
+  // Un paso puede empezar con Nefi ya atado (por ejemplo, al retomar la partida).
+  if (paso.atado) atarSinAnimacion();
   for (const [id, destino] of Object.entries(paso.mover || {})) moverNpc(id, destino);
 
   const anteriores = G.seguidores;
@@ -416,6 +544,10 @@ async function reproducirDialogo(dialogo) {
         if (linea.gesto) for (const [id, gesto] of Object.entries(linea.gesto)) ponerGesto(id, gesto);
         if (linea.mostrar) for (const id of linea.mostrar) mostrarEntidad(id, true);
         if (linea.ocultar) for (const id of linea.ocultar) mostrarEntidad(id, false);
+        // Las ligaduras de Nefi: lo atan, lo sueltan, o se lanzan sobre él.
+        if (linea.atado === true) await animarAtado(linea.por || ["laman", "lemuel"]);
+        if (linea.atado === false) await soltarAtado();
+        if (linea.acercar) await animarAcercar(linea.acercar);
         if (linea.sonido && audio[linea.sonido]) audio[linea.sonido]();
         // El fundido a oscuras se enciende aqui y se apaga al mostrar la linea
         // siguiente. La linea que lo enciende se queda esperando al jugador en
@@ -448,6 +580,84 @@ async function reproducirDialogo(dialogo) {
   }
 }
 
+// El reto que queda por superar en el paso actual, si lo hay. Los que van "al
+// inicio" se presentan en cuanto empieza el paso; los demás, al terminar sus eventos.
+function retoPendiente() {
+  const paso = J.pasoActual(G.estado);
+  if (!paso || !paso.reto || G.estado.retoSuperado) return null;
+  return paso.reto.alInicio || J.eventosCompletos(G.estado) ? paso.reto : null;
+}
+
+// Al terminar los eventos de un paso: si tiene reto, hay que superarlo antes de avanzar.
+async function resolverPaso() {
+  if (J.pasoCompletado(G.estado)) {
+    G.modo = "transicion";
+    await completarPaso();
+    if (G.modo === "transicion") G.modo = "jugando";
+    return;
+  }
+  const reto = retoPendiente();
+  if (!reto) return;
+  G.modo = "reto";
+  await presentarReto(reto);
+}
+
+// Un paso con reto no avanza hasta que el jugador lo supera. Si lo pierde,
+// puede intentarlo otra vez o volver al título; nunca pasa de nivel sin él.
+async function presentarReto(reto) {
+  for (;;) {
+    G.modo = "dialogo";
+    const intro = J.obtenerDialogo(reto.intro);
+    if (intro) await reproducirDialogo(intro);
+    G.modo = "reto";
+    const resultado = await retoUI.jugar(reto);
+    if (resultado === "salir") {
+      await mostrarTitulo();
+      return;
+    }
+    if (resultado === "ganado") {
+      G.modo = "dialogo";
+      const exito = J.obtenerDialogo(reto.exito);
+      if (exito) await reproducirDialogo(exito);
+      J.superarReto(G.estado);
+      if (!J.eventosCompletos(G.estado)) {
+        // El reto iba al inicio del paso: todavía faltan sus eventos.
+        G.modo = "jugando";
+        return;
+      }
+      G.modo = "transicion";
+      await completarPaso();
+      if (G.modo === "transicion") G.modo = "jugando";
+      return;
+    }
+    G.modo = "dialogo";
+    const fallo = J.obtenerDialogo(reto.fallo);
+    if (fallo) await reproducirDialogo(fallo);
+    const op = await ui.menu(
+      [
+        { id: "reintentar", texto: "Intentar de nuevo", principal: true },
+        { id: "titulo", texto: "Volver al título" }
+      ],
+      "No has superado el reto"
+    );
+    if (op === "titulo") {
+      await mostrarTitulo();
+      return;
+    }
+  }
+}
+
+// Al empezar un paso, o al retomar una partida que se quedó a medias en un
+// reto, se presenta el que quede pendiente.
+async function revisarRetoPendiente() {
+  const reto = retoPendiente();
+  if (!reto) return;
+  G.modo = "reto";
+  await presentarReto(reto);
+  actualizarHud();
+  guardarProgreso();
+}
+
 async function dispararEvento(evento, tipo, id) {
   if (G.modo !== "jugando") return;
   G.modo = "dialogo";
@@ -462,11 +672,7 @@ async function dispararEvento(evento, tipo, id) {
   if (dialogo) await reproducirDialogo(dialogo);
   if (tipo !== "oracion") {
     G.estado.progreso += evento.suma === undefined ? 1 : evento.suma;
-    if (J.pasoCompletado(G.estado)) {
-      G.modo = "transicion";
-      await completarPaso();
-      if (G.modo === "transicion") G.modo = "jugando";
-    }
+    await resolverPaso();
   }
   actualizarHud();
   guardarProgreso();
@@ -487,6 +693,8 @@ async function completarPaso() {
   } else {
     aplicarPaso();
   }
+  // El paso que empieza puede tener un reto al inicio.
+  await revisarRetoPendiente();
 }
 
 async function terminarCapitulo() {
@@ -502,6 +710,7 @@ async function terminarCapitulo() {
   estado.paso = 0;
   estado.progreso = 0;
   estado.eventosHechos = [];
+  estado.retoSuperado = false;
   estado.terminado = false;
   G.cap = siguiente;
   audio.capitulo(siguiente.id);
@@ -514,6 +723,7 @@ async function terminarCapitulo() {
   await ui.fundido(false, 700);
   await ui.introCapitulo({ cita: siguiente.cita, titulo: siguiente.titulo, texto: siguiente.intro });
   G.modo = "jugando";
+  await revisarRetoPendiente();
 }
 
 async function mostrarFinal() {
@@ -562,6 +772,7 @@ async function iniciarCapitulo(id, estadoGuardado) {
   await ui.introCapitulo({ cita: cap.cita, titulo: cap.titulo, texto: cap.intro });
   G.modo = "jugando";
   if (id === 1) ui.mostrarAyuda();
+  await revisarRetoPendiente();
 }
 
 async function elegirCapitulo() {
@@ -661,7 +872,8 @@ function actualizarJugador(dt) {
   const dx = -Math.sin(yaw) * e.moverY + Math.cos(yaw) * e.moverX;
   const dz = -Math.cos(yaw) * e.moverY - Math.sin(yaw) * e.moverX;
   const largo = Math.hypot(dx, dz);
-  if (G.modo === "jugando" && largo > 0.05) {
+  // Atado con cuerdas, Nefi no puede caminar.
+  if (G.modo === "jugando" && largo > 0.05 && !G.atado) {
     const vel = (e.correr ? 6.6 : 4.2) * Math.min(1, largo);
     let nx = p.x + (dx / largo) * vel * dt;
     let nz = p.z + (dz / largo) * vel * dt;
@@ -697,7 +909,7 @@ function moverPorRuta(dt, npc) {
     const dx = destino.x - npc.position.x;
     const dz = destino.z - npc.position.z;
     const d = Math.hypot(dx, dz);
-    const vel = 3.4;
+    const vel = u.velocidadRuta || 3.4;
     if (d < 0.18) {
       u.ruta.shift();
       if (!u.ruta.length && u.yawFinal !== undefined) npc.rotation.y = u.yawFinal;
@@ -784,6 +996,8 @@ function actualizarPersecucion(dt) {
   const p = G.persecucion;
   if (!p) return;
   if (!p.activo) {
+    // La espera solo corre mientras el jugador puede moverse (no durante un diálogo o un reto).
+    if (G.modo !== "jugando") return;
     p.t += dt;
     if (p.t < p.espera) return;
     p.activo = true;
@@ -814,7 +1028,10 @@ function actualizarPersecucion(dt) {
     minima = Math.min(minima, Math.hypot(jugador.x - s.position.x, jugador.z - s.position.z));
   }
   if (minima < 1.25 && G.modo === "jugando") {
+    // Si el reto del paso ya se superó, no se repite: solo vuelve a empezar la carrera.
+    const superado = G.estado.retoSuperado;
     J.reiniciarPaso(G.estado);
+    G.estado.retoSuperado = superado;
     const z = (ESCENAS[G.claveEscena].zonas || {}).puertaLaban;
     if (z) colocarJugador(z.x, z.z, 0);
     for (const id of p.siervos) {
@@ -918,6 +1135,13 @@ function revisarZonas() {
 function revisarInteraccion() {
   const paso = J.pasoActual(G.estado);
   const p = G.jugador.position;
+  // Atado, la única acción posible es clamar al Señor.
+  if (G.atado) {
+    const clamar = ((paso && paso.eventos) || []).find((e) => e.tipo === "clamar");
+    G.objetivoCercano = clamar ? { tipo: "clamar", id: clamar.id, evento: clamar, texto: "Clamar al Señor" } : null;
+    ui.mostrarPrompt(G.objetivoCercano ? G.objetivoCercano.texto : null);
+    return;
+  }
   let mejor = null;
   let mejorD = 2.5;
   for (const e of (paso && paso.eventos) || []) {
@@ -980,7 +1204,8 @@ function cuadro(ahora) {
   requestAnimationFrame(cuadro);
   const dt = Math.min(0.05, Math.max(0, (ahora - ultimo) / 1000));
   ultimo = ahora;
-  if (!G.mundo) return;
+  // Mientras se juega un reto, el mundo 3D queda tapado por la caja de combate.
+  if (!G.mundo || retoUI.activo()) return;
   // Seguro: un fundido de dialogo solo tiene sentido mientras hay dialogo.
   // Si quedo encendido fuera de el, se apaga para que la pantalla no se quede
   // negra para siempre.
@@ -1001,6 +1226,7 @@ function cuadro(ahora) {
   }
   actualizarOrbe(dt);
   actualizarLiahona(dt);
+  actualizarCuerdas(dt);
   actualizarMarcador();
   if (G.marcador && G.marcador.visible) G.marcador.userData.actualizar(G.tiempo);
   if (G.mundo) for (const fn of G.mundo.animados) fn(G.tiempo);
@@ -1071,7 +1297,9 @@ window.__juegoApi = {
   entrada,
   ESCENAS,
   CAPITULOS,
-  resolver: (x, z) => resolver(x, z, 0.4)
+  resolver: (x, z) => resolver(x, z, 0.4),
+  retoUI,
+  revisarRetoPendiente
 };
 
 const parametros = new URLSearchParams(window.location.search);

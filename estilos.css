@@ -181,6 +181,28 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 #tbtn-accion { background: rgba(230, 184, 92, 0.35) !important; border-color: var(--oro) !important; }
 #tbtn-correr.activo { background: rgba(230, 184, 92, 0.45) !important; }
 
+/* Reto: caja de combate sobre fondo negro. Queda por debajo del joystick
+   (z-index 12) para que en móvil se pueda mover el corazón. */
+#reto {
+  position: fixed; inset: 0; z-index: 11; background: #000;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  animation: aparecerReto 0.35s ease;
+}
+@keyframes aparecerReto { from { opacity: 0; } }
+.reto-caja {
+  width: min(600px, 100%, max(240px, calc((100vh - 200px) * 1.54)));
+  display: flex; flex-direction: column; gap: 12px;
+}
+#reto-texto { font-family: Georgia, serif; font-size: 1.1rem; line-height: 1.45; min-height: 3.1em; white-space: pre-line; }
+#reto-lienzo { width: 100%; aspect-ratio: 400 / 260; border: 3px solid #fff; background: #000; display: block; }
+.reto-barras { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.reto-barra { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
+.reto-pista { flex: 1; height: 14px; border: 2px solid #fff; background: #000; }
+#reto-vida, #reto-tiempo { height: 100%; width: 100%; background: var(--verde); transition: width 0.12s linear; }
+#reto-tiempo { background: var(--oro); }
+#reto-ayuda { color: var(--tenue); font-size: 0.82rem; text-align: center; }
+body.en-reto #tactil-botones { display: none; }
+
 #error, #noscript {
   position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
   background: #120d08; color: var(--texto); padding: 24px; text-align: center; line-height: 1.6;

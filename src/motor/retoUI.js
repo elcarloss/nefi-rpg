@@ -1,0 +1,298 @@
+// Interfaz del reto: pantalla negra, caja de combate y barras, al estilo de Undertale.
+import { crearBatalla } from "./reto.js";
+
+// [teclado, táctil]
+const AYUDAS = {
+  proteger: ["Mueve el corazón con WASD o las flechas · Esc: pausa", "Mueve el corazón con el joystick"],
+  esquivar: ["Esquiva con WASD o las flechas · Esc: pausa", "Esquiva con el joystick"],
+  liberarse: [
+    "Espera a que una cuerda se ponga roja y tira en dirección contraria · Esc: pausa",
+    "Espera a que una cuerda se ponga roja y tira con el joystick en dirección contraria"
+  ]
+};
+
+export function crearRetoUI({ entrada, ui, audio }) {
+  const capa = document.getElementById("reto");
+  const lienzo = document.getElementById("reto-lienzo");
+  const texto = document.getElementById("reto-texto");
+  const barraVida = document.getElementById("reto-vida");
+  const barraTiempo = document.getElementById("reto-tiempo");
+  const etiquetaVida = document.getElementById("reto-vida-etiqueta");
+  const etiquetaTiempo = document.getElementById("reto-tiempo-etiqueta");
+  const ayuda = document.getElementById("reto-ayuda");
+  const ctx = lienzo.getContext("2d");
+  let activa = false;
+  let batallaActual = null;
+
+  function circulo(x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function piedra(p) {
+    ctx.fillStyle = "#9a958c";
+    circulo(p.x, p.y, p.r);
+    ctx.fillStyle = "#5c5852";
+    circulo(p.x - 1.5, p.y - 1.5, p.r * 0.45);
+  }
+
+  function corazon(j, destello) {
+    ctx.fillStyle = destello ? "#fff" : "#e2483d";
+    ctx.beginPath();
+    ctx.moveTo(j.x, j.y + j.r);
+    ctx.bezierCurveTo(j.x - j.r * 1.7, j.y - j.r * 0.2, j.x - j.r * 0.8, j.y - j.r * 1.4, j.x, j.y - j.r * 0.4);
+    ctx.bezierCurveTo(j.x + j.r * 0.8, j.y - j.r * 1.4, j.x + j.r * 1.7, j.y - j.r * 0.2, j.x, j.y + j.r);
+    ctx.fill();
+  }
+
+  function dibujarProteger(b) {
+    // Lehi, en el centro de la caja.
+    const o = b.objetivo;
+    const herido = b.golpe > 0;
+    ctx.fillStyle = herido ? "rgba(226, 72, 61, 0.6)" : "rgba(230, 184, 92, 0.2)";
+    circulo(o.x, o.y, o.r + 12);
+    ctx.fillStyle = herido ? "#f3b0a6" : "#e8dcc0";
+    ctx.beginPath();
+    ctx.moveTo(o.x - 11, o.y + 15);
+    ctx.lineTo(o.x + 11, o.y + 15);
+    ctx.lineTo(o.x + 7, o.y - 4);
+    ctx.lineTo(o.x - 7, o.y - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = herido ? "#f3b0a6" : "#d9b08c";
+    circulo(o.x, o.y - 9, 6);
+    for (const p of b.piedras) piedra(p);
+  }
+
+  function ola(p, b) {
+    const arriba = p.hueco - p.huecoAlto / 2;
+    const abajo = p.hueco + p.huecoAlto / 2;
+    ctx.fillStyle = "#3f86d8";
+    ctx.fillRect(p.x - p.ancho / 2, 0, p.ancho, Math.max(0, arriba));
+    ctx.fillRect(p.x - p.ancho / 2, abajo, p.ancho, Math.max(0, b.alto - abajo));
+    // La cresta.
+    ctx.fillStyle = "#a9d0f7";
+    for (let y = 8; y < b.alto; y += 16) {
+      if (y > arriba - 5 && y < abajo + 5) continue;
+      circulo(p.x, y, 4);
+    }
+  }
+
+  function rayo(p, b) {
+    if (p.t < p.aviso) {
+      // El aviso: la columna se va encendiendo.
+      const k = p.t / p.aviso;
+      ctx.fillStyle = "rgba(245, 225, 120, " + (0.06 + 0.18 * k).toFixed(3) + ")";
+      ctx.fillRect(p.x - p.ancho / 2, 0, p.ancho, b.alto);
+      return;
+    }
+    ctx.fillStyle = "rgba(255, 244, 170, 0.9)";
+    ctx.fillRect(p.x - p.ancho / 2, 0, p.ancho, b.alto);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p.x - 7, 0);
+    for (let y = 26, i = 1; y <= b.alto; y += 26, i++) ctx.lineTo(p.x + (i % 2 ? 8 : -8), y);
+    ctx.stroke();
+  }
+
+  function dibujarEsquivar(b) {
+    const j = b.jugador;
+    if (b.variante === "tempestad") {
+      for (const p of b.peligros) {
+        if (p.tipo === "ola") ola(p, b);
+        else rayo(p, b);
+      }
+      // El barco: el casco y el mástil bajo el corazón.
+      ctx.fillStyle = "#8a5a2b";
+      ctx.beginPath();
+      ctx.moveTo(j.x - 18, j.y + 5);
+      ctx.lineTo(j.x + 18, j.y + 5);
+      ctx.lineTo(j.x + 11, j.y + 15);
+      ctx.lineTo(j.x - 11, j.y + 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#d2b07a";
+      ctx.fillRect(j.x - 1, j.y - 18, 2, 23);
+    } else {
+      // La oquedad de la roca, al final del camino.
+      ctx.fillStyle = "#5a534a";
+      ctx.beginPath();
+      ctx.arc(b.ancho + 4, b.alto / 2, 34, Math.PI / 2, Math.PI * 1.5);
+      ctx.fill();
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.arc(b.ancho + 4, b.alto / 2, 19, Math.PI / 2, Math.PI * 1.5);
+      ctx.fill();
+      for (const p of b.peligros) piedra(p);
+    }
+  }
+
+  function dibujarLiberarse(b) {
+    const j = b.jugador;
+    for (const c of b.cuerdas) {
+      if (c.estado === "rota") continue;
+      const x0 = j.x + c.dx * (j.r + 3);
+      const y0 = j.y + c.dy * (j.r + 3);
+      const largoX = c.dx > 0 ? b.ancho - x0 : c.dx < 0 ? x0 : Infinity;
+      const largoY = c.dy > 0 ? b.alto - y0 : c.dy < 0 ? y0 : Infinity;
+      const largo = Math.min(largoX, largoY);
+      ctx.lineWidth = c.estado === "tirando" ? 5 : 3;
+      ctx.strokeStyle = c.estado === "tirando" ? "#e2483d" : c.estado === "tensando" ? "#f1e3b8" : "#9c8a63";
+      // Una cuerda ya aflojada se dibuja a trazos.
+      ctx.setLineDash(c.estado === "floja" && c.tirones > 0 ? [7, 6] : []);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      if (c.estado === "tensando") {
+        // La cuerda se va poniendo tensa: la onda se achica.
+        const onda = 7 * (1 - Math.min(1, c.t / c.espera));
+        const pasos = 8;
+        for (let i = 1; i <= pasos; i++) {
+          const f = i / pasos;
+          const lado = i === pasos ? 0 : (i % 2 ? 1 : -1) * onda;
+          ctx.lineTo(x0 + c.dx * largo * f - c.dy * lado, y0 + c.dy * largo * f + c.dx * lado);
+        }
+      } else {
+        ctx.lineTo(x0 + c.dx * largo, y0 + c.dy * largo);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = ctx.strokeStyle;
+      circulo(x0, y0, 3.5);
+    }
+  }
+
+  function dibujar(b) {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, b.ancho, b.alto);
+    if (b.tipo === "proteger") dibujarProteger(b);
+    else if (b.tipo === "esquivar") dibujarEsquivar(b);
+    else dibujarLiberarse(b);
+    corazon(b.jugador, b.golpe > 0 || b.acierto > 0);
+  }
+
+  function actualizarBarras(b) {
+    const v = Math.max(0, b.vida / b.vidaMax);
+    barraVida.style.width = v * 100 + "%";
+    barraVida.style.background = v > 0.5 ? "#8fd19e" : v > 0.25 ? "#e6b85c" : "#e2483d";
+    const avance = b.tipo === "liberarse" ? b.logrados / b.necesarias : Math.min(1, b.tiempo / b.duracion);
+    barraTiempo.style.width = avance * 100 + "%";
+  }
+
+  // Juega un reto y devuelve "ganado", "perdido" o "salir".
+  function jugar(datos) {
+    return new Promise((resolver) => {
+      const batalla = crearBatalla(datos);
+      batallaActual = batalla;
+      let pausado = false;
+      let terminado = false;
+      let ultimo = performance.now();
+      let animacion = 0;
+      let bloqueadasPrevias = batalla.bloqueadas || 0;
+      let vidaPrevia = batalla.vida;
+      let aciertosPrevios = batalla.logrados || 0;
+      let rayosPrevios = batalla.rayos || 0;
+
+      const tactil = document.body.classList.contains("tactil");
+      const ayudas = AYUDAS[datos.tipo] || AYUDAS.proteger;
+      ayuda.textContent = tactil ? ayudas[1] : ayudas[0];
+      texto.textContent = datos.texto || "";
+      etiquetaVida.textContent = datos.etiquetaVida || (datos.tipo === "proteger" ? "Lehi" : "Vida");
+      etiquetaTiempo.textContent = datos.etiquetaTiempo || "Tiempo";
+
+      function cerrar(resultado) {
+        cancelAnimationFrame(animacion);
+        window.removeEventListener("keydown", alPulsar);
+        activa = false;
+        batallaActual = null;
+        capa.classList.add("oculto");
+        document.body.classList.remove("en-reto");
+        resolver(resultado);
+      }
+
+      async function pausar() {
+        if (pausado || terminado) return;
+        pausado = true;
+        const op = await ui.menu(
+          [
+            { id: "continuar", texto: "Continuar", principal: true },
+            { id: "salir", texto: "Salir del reto" }
+          ],
+          "Pausa"
+        );
+        if (op === "salir") {
+          terminado = true;
+          cerrar("salir");
+          return;
+        }
+        pausado = false;
+        ultimo = performance.now();
+      }
+
+      function alPulsar(e) {
+        if (e.code === "Escape" || e.code === "KeyP") {
+          e.preventDefault();
+          pausar();
+        }
+      }
+
+      function cuadro(ahora) {
+        animacion = requestAnimationFrame(cuadro);
+        const dt = Math.min(0.05, Math.max(0, (ahora - ultimo) / 1000));
+        ultimo = ahora;
+        if (pausado || terminado) return;
+        const e = entrada.actualizar();
+        batalla.actualizar(dt, e.moverX, -e.moverY);
+        const bloqueadas = batalla.bloqueadas || 0;
+        if (bloqueadas > bloqueadasPrevias) {
+          bloqueadasPrevias = bloqueadas;
+          if (audio && audio.clic) audio.clic();
+        }
+        if (batalla.vida < vidaPrevia) {
+          vidaPrevia = batalla.vida;
+          if (audio && audio.cadenas) audio.cadenas();
+        }
+        const aciertos = batalla.logrados || 0;
+        if (aciertos > aciertosPrevios) {
+          aciertosPrevios = aciertos;
+          if (audio && audio.clic) audio.clic();
+        }
+        const rayos = batalla.rayos || 0;
+        if (rayos > rayosPrevios) {
+          rayosPrevios = rayos;
+          if (audio && audio.tormenta) audio.tormenta();
+        }
+        dibujar(batalla);
+        actualizarBarras(batalla);
+        if (batalla.estado !== "jugando") {
+          terminado = true;
+          texto.textContent = batalla.estado === "ganado"
+            ? datos.textoExito || "¡Lo has logrado!"
+            : datos.textoFallo || "No lo has logrado.";
+          setTimeout(() => cerrar(batalla.estado), 1500);
+        }
+      }
+
+      activa = true;
+      capa.classList.remove("oculto");
+      document.body.classList.add("en-reto");
+      // El lienzo se ajusta al tamaño real en pantalla para que no se vea borroso.
+      const escala = Math.min(3, Math.max(1, (lienzo.clientWidth / batalla.ancho) * (window.devicePixelRatio || 1)));
+      lienzo.width = Math.round(batalla.ancho * escala);
+      lienzo.height = Math.round(batalla.alto * escala);
+      ctx.setTransform(escala, 0, 0, escala, 0, 0);
+      dibujar(batalla);
+      actualizarBarras(batalla);
+      window.addEventListener("keydown", alPulsar);
+      animacion = requestAnimationFrame(cuadro);
+    });
+  }
+
+  return {
+    jugar,
+    activo: () => activa,
+    // La batalla en curso, para pruebas.
+    batalla: () => batallaActual
+  };
+}

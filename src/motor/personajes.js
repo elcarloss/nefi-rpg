@@ -21,7 +21,9 @@ const POSES = {
   arrodillado: { bi: -0.9, bd: -0.9, cab: 0.42, cx: 0.08, cy: -0.42, dx: 0 },
   acostado: { bi: 0, bd: 0, cab: 0, cx: -Math.PI / 2, cy: 0.28, dx: 0 },
   golpear: { bi: 0, bd: -1.9, cab: 0, cx: 0.05, cy: 0, dx: 0 },
-  reprender: { bi: -0.6, bd: -1.2, cab: 0, cx: 0.02, cy: 0, dx: 0 }
+  reprender: { bi: -0.6, bd: -1.2, cab: 0, cx: 0.02, cy: 0, dx: 0 },
+  // Atado: los brazos hacia atras, las manos juntas a la espalda y la cabeza baja.
+  atado: { bi: 0.5, bd: 0.5, zi: 0.45, zd: -0.45, cab: 0.3, cx: 0.06, cy: 0, dx: 0 }
 };
 
 function material(color, brillante, opciones = {}) {
@@ -198,6 +200,8 @@ export function crearPersonaje(id, opciones = {}) {
     etiqueta,
     modelo3d: false,
     gesto: "quieto",
+    // Postura manual (las ligaduras de Nefi): si esta puesta, manda sobre la animacion.
+    postura: null,
     pose: { ...POSES.quieto },
     paso: 0,
     fase: Math.abs((id.length * 37) % 10),
@@ -212,7 +216,8 @@ export function crearPersonaje(id, opciones = {}) {
     const objetivo = POSES[u.gesto] || POSES.quieto;
     const k = Math.min(1, dt * 9);
     for (const clave of Object.keys(objetivo)) {
-      u.pose[clave] += (objetivo[clave] - u.pose[clave]) * k;
+      const actual = u.pose[clave] || 0;
+      u.pose[clave] = actual + (objetivo[clave] - actual) * k;
     }
     u.paso += ((u.moviendose ? 1 : 0) - u.paso) * Math.min(1, dt * 10);
     u.fase += dt * (u.velocidad > 5 ? 11.5 : 8) * u.paso;
@@ -224,12 +229,18 @@ export function crearPersonaje(id, opciones = {}) {
     fig.cabeza.rotation.x = p.cab;
     fig.brazoIzq.rotation.x = p.bi + s * 0.55 * u.paso;
     fig.brazoDer.rotation.x = p.bd - s * 0.55 * u.paso;
+    fig.brazoIzq.rotation.z = p.zi || 0;
+    fig.brazoDer.rotation.z = p.zd || 0;
     if (etiqueta) {
       etiqueta.material.opacity = 1;
     }
   };
 
   u.actualizar = (dt, t) => {
+    if (u.postura) {
+      u.postura(dt, t);
+      return;
+    }
     u.actualizarPrimitiva(dt, t);
   };
 
@@ -272,6 +283,11 @@ export function crearPersonaje(id, opciones = {}) {
       // animales se mantiene baja, porque son mucho mas pequeños.
       if (etiqueta) etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 1.95;
       u.actualizar = (dt, t) => {
+        // Una postura manual (las ligaduras de Nefi) manda sobre la animacion.
+        if (u.postura) {
+          u.postura(dt, t);
+          return;
+        }
         const anim = animacionPara(u, {
           gesto: u.gesto,
           moviendose: u.moviendose,
