@@ -21,6 +21,8 @@ export function crearEstado(capitulo = 1) {
     amor: 0,
     inventario: [],
     diario: [],
+    // La ropa que lleva Nefi (las ropas de Labán en el capítulo 4); null = la suya.
+    aspecto: null,
     // Un paso con reto no se completa hasta que el jugador lo supera.
     retoSuperado: false,
     terminado: false
@@ -79,6 +81,10 @@ export function aplicarEfectos(estado, ef) {
     estado.inventario.push(ef.objeto);
     cambios.push("objeto:" + ef.objeto);
   }
+  if (ef.aspecto) {
+    estado.aspecto = { tunica: ef.aspecto.tunica, manto: ef.aspecto.manto };
+    cambios.push("aspecto");
+  }
   if (ef.quitarObjeto) {
     if (estado.inventario.includes(ef.quitarObjeto)) {
       estado.inventario = estado.inventario.filter((o) => o !== ef.quitarObjeto);
@@ -93,6 +99,26 @@ export function aplicarEfectos(estado, ef) {
     }
   }
   return cambios;
+}
+
+// Marca el evento como hecho y devuelve cuánto suma al progreso del paso.
+// Devuelve null si ese evento no es del paso actual o ya estaba hecho: cada
+// personaje o zona cuenta una sola vez por paso.
+export function registrarEvento(estado, tipo, id) {
+  const encontrado = buscarEvento(estado, tipo, id);
+  if (!encontrado) return null;
+  marcarEvento(estado, encontrado.clave);
+  return encontrado.evento.suma === undefined ? 1 : encontrado.evento.suma;
+}
+
+// La ropa que lleva Nefi. Las ropas de Labán (el aspecto que fija el guion en
+// el capítulo 4) se conservan durante ese capítulo, aunque se guarde y se
+// continue la partida; a partir del capítulo 5 Nefi vuelve a llevar la suya.
+export function aspectoDe(estado) {
+  if (!estado || estado.capitulo !== 4) return null;
+  const a = estado.aspecto;
+  if (!a || typeof a.tunica !== "number" || typeof a.manto !== "number") return null;
+  return { tunica: a.tunica, manto: a.manto };
 }
 
 // Los eventos del paso ya están hechos (el reto, si lo hay, sigue pendiente).
@@ -348,4 +374,9 @@ function validarEfectos(ef, donde, aviso) {
   }
   if (ef.objeto && !OBJETOS[ef.objeto]) aviso(`${donde}: objeto desconocido ${ef.objeto}`);
   if (ef.diario && (!ef.diario.ref || !ef.diario.texto)) aviso(`${donde}: entrada de diario incompleta`);
+  if (ef.aspecto) {
+    for (const clave of ["tunica", "manto"]) {
+      if (typeof ef.aspecto[clave] !== "number") aviso(`${donde}: el aspecto necesita ${clave} numérico`);
+    }
+  }
 }

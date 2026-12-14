@@ -88,6 +88,9 @@ const G = {
   cuerdas: crearCuerdas()
 };
 escena.add(G.cuerdas.grupo);
+// El modelo 3D de Nefi llega después: cuando cambia sus materiales, hay que
+// volver a pintarle la ropa que lleva.
+G.jugador.userData.alCargarModelo = aplicarAspecto;
 
 let cielo = null;
 let luces = null;
@@ -173,6 +176,8 @@ function prepararMundo(clave, ambiente) {
   G.seguidores = [];
   G.persecucion = null;
   G.enfoque = null;
+  // Sin persecución no hay peligro: la melodia vuelve a su intensidad normal.
+  audio.intensidad(0);
   aplicarAmbiente(AMBIENTES[ambiente] || AMBIENTES.dia);
   G.ambienteDesde = G.ambienteActual;
   G.ambienteObjetivo = G.ambienteActual;
@@ -528,6 +533,14 @@ function cambiarAspecto(aspecto) {
   repintar(m.manto, aspecto.manto);
 }
 
+// La ropa de Nefi: la suya de siempre, o las ropas de Labán mientras dura el
+// capítulo 4 (se guardan con la partida y se recuperan al empezar el 5).
+const ROPA_NORMAL = { tunica: FICHAS.nefi.tunica, manto: FICHAS.nefi.manto };
+
+function aplicarAspecto() {
+  cambiarAspecto(J.aspectoDe(G.estado) || ROPA_NORMAL);
+}
+
 async function reproducirDialogo(dialogo) {
   try {
     await ui.reproducir(dialogo, {
@@ -542,7 +555,7 @@ async function reproducirDialogo(dialogo) {
             ui.aviso("Guardas contigo: " + (J.OBJETOS ? J.OBJETOS[nuevo.slice(7)] : nuevo.slice(7)));
           }
         }
-        if (linea.ef && linea.ef.aspecto) cambiarAspecto(linea.ef.aspecto);
+        if (linea.ef && linea.ef.aspecto) aplicarAspecto();
         if (linea.gesto) for (const [id, gesto] of Object.entries(linea.gesto)) ponerGesto(id, gesto);
         if (linea.mostrar) for (const id of linea.mostrar) mostrarEntidad(id, true);
         if (linea.ocultar) for (const id of linea.ocultar) mostrarEntidad(id, false);
@@ -566,6 +579,7 @@ async function reproducirDialogo(dialogo) {
       },
       alElegir: async (ef) => {
         J.aplicarEfectos(G.estado, ef);
+        if (ef && ef.aspecto) aplicarAspecto();
         actualizarHud();
       },
       alTerminar: async () => {
@@ -606,7 +620,17 @@ async function resolverPaso() {
 
 // Un paso con reto no avanza hasta que el jugador lo supera. Si lo pierde,
 // puede intentarlo otra vez o volver al título; nunca pasa de nivel sin él.
+// Un reto es un evento importante: mientras dura, suena la música de acción.
 async function presentarReto(reto) {
+  audio.accion(true);
+  try {
+    return await jugarReto(reto);
+  } finally {
+    audio.accion(false);
+  }
+}
+
+async function jugarReto(reto) {
   for (;;) {
     G.modo = "dialogo";
     const intro = J.obtenerDialogo(reto.intro);
@@ -662,18 +686,22 @@ async function revisarRetoPendiente() {
 
 async function dispararEvento(evento, tipo, id) {
   if (G.modo !== "jugando") return;
-  G.modo = "dialogo";
-  ui.mostrarPrompt(null);
-  G.objetivoCercano = null;
+  // Cada personaje o zona del paso cuenta una sola vez: si el evento ya se
+  // hizo, no se repite el diálogo ni suma al progreso.
+  let suma = 0;
   if (tipo === "oracion") {
     G.estado.oracionesHechas.push(id);
   } else {
-    J.marcarEvento(G.estado, J.claveEvento(tipo, id));
+    suma = J.registrarEvento(G.estado, tipo, id);
+    if (suma === null) return;
   }
+  G.modo = "dialogo";
+  ui.mostrarPrompt(null);
+  G.objetivoCercano = null;
   const dialogo = J.obtenerDialogo(evento.dialogo);
   if (dialogo) await reproducirDialogo(dialogo);
   if (tipo !== "oracion") {
-    G.estado.progreso += evento.suma === undefined ? 1 : evento.suma;
+    G.estado.progreso += suma;
     await resolverPaso();
   }
   actualizarHud();
@@ -715,6 +743,8 @@ async function terminarCapitulo() {
   estado.retoSuperado = false;
   estado.terminado = false;
   G.cap = siguiente;
+  // Al cambiar de capítulo, Nefi recupera su ropa normal.
+  aplicarAspecto();
   audio.capitulo(siguiente.id);
   await ui.fundido(true, 700);
   const claveSiguiente = J.escenaDePaso(siguiente, 0);
@@ -761,6 +791,7 @@ async function iniciarCapitulo(id, estadoGuardado) {
     G.estado = estadoInicialDe(id);
   }
   G.maxCapitulo = Math.max(G.maxCapitulo, id);
+  aplicarAspecto();
   audio.capitulo(id);
   ui.ocultarDialogo();
   G.modo = "intro";
@@ -834,6 +865,7 @@ async function mostrarTitulo() {
   G.modo = "titulo";
   G.cap = null;
   G.estado = null;
+  aplicarAspecto();
   ui.mostrarHud(false);
   ui.ocultarDialogo();
   await ui.fundido(true, 500);
@@ -880,7 +912,7 @@ function actualizarJugador(dt) {
     const vel = (e.correr ? 6.6 : 4.2) * Math.min(1, largo);
     let nx = p.x + (dx / largo) * vel * dt;
     let nz = p.z + (dz / largo) * vel * dt;
-    [nx, nz] = resolver(nx, nz, 0.4);
+    // Los personajes le ceden el sitio a Nefi...
     for (const id of Object.keys(G.npcs)) {
       const n = G.npcs[id];
       if (!n.visible || n.userData.gesto === "acostado") continue;
@@ -892,6 +924,9 @@ function actualizarJugador(dt) {
         nz = n.position.z + (ddz / d) * 0.72;
       }
     }
+    // ...y los obstáculos mandan: el trayecto se recorre desde donde estaba
+    // Nefi, así que ningún empujón lo pasa al otro lado de un banco.
+    [nx, nz] = resolverColision(nx, nz, 0.4, ESCENAS[G.claveEscena].limites, G.obstaculos, [p.x, p.z]);
     p.x = nx;
     p.z = nz;
     G.jugador.rotation.y = Math.atan2(dx, dz);
@@ -997,8 +1032,12 @@ function actualizarNpcs(dt) {
 // ---------- Persecución ----------
 function actualizarPersecucion(dt) {
   const p = G.persecucion;
-  if (!p) return;
+  if (!p) {
+    audio.intensidad(0);
+    return;
+  }
   if (!p.activo) {
+    audio.intensidad(0);
     // La espera solo corre mientras el jugador puede moverse (no durante un diálogo o un reto).
     if (G.modo !== "jugando") return;
     p.t += dt;
@@ -1030,6 +1069,9 @@ function actualizarPersecucion(dt) {
     }
     minima = Math.min(minima, Math.hypot(jugador.x - s.position.x, jugador.z - s.position.z));
   }
+  // La melodia se vuelve más intensa cuanto más cerca están los siervos:
+  // 0,4 al empezar la carrera y 1 cuando los tiene encima (a 3 m o menos).
+  audio.intensidad(0.4 + 0.6 * Math.max(0, Math.min(1, (14 - minima) / 11)));
   if (minima < 1.25 && G.modo === "jugando") {
     // Si el reto del paso ya se superó, no se repite: solo vuelve a empezar la carrera.
     const superado = G.estado.retoSuperado;
@@ -1126,6 +1168,8 @@ function revisarZonas() {
   const p = G.jugador.position;
   for (const e of paso.eventos || []) {
     if (e.tipo !== "zona") continue;
+    // Una zona ya visitada no vuelve a disparar su evento.
+    if (!J.buscarEvento(G.estado, e.tipo, e.id)) continue;
     const z = (ESCENAS[G.claveEscena].zonas || {})[e.id];
     if (!z) continue;
     if (Math.hypot(p.x - z.x, p.z - z.z) > z.r) continue;
@@ -1140,7 +1184,7 @@ function revisarInteraccion() {
   const p = G.jugador.position;
   // Atado, la única acción posible es clamar al Señor.
   if (G.atado) {
-    const clamar = ((paso && paso.eventos) || []).find((e) => e.tipo === "clamar");
+    const clamar = ((paso && paso.eventos) || []).find((e) => e.tipo === "clamar" && J.buscarEvento(G.estado, e.tipo, e.id));
     G.objetivoCercano = clamar ? { tipo: "clamar", id: clamar.id, evento: clamar, texto: "Clamar al Señor" } : null;
     ui.mostrarPrompt(G.objetivoCercano ? G.objetivoCercano.texto : null);
     return;
@@ -1149,6 +1193,9 @@ function revisarInteraccion() {
   let mejorD = 2.5;
   for (const e of (paso && paso.eventos) || []) {
     if (e.tipo !== "hablar") continue;
+    // Con quien ya hablaste en este paso no vuelve a ofrecerte el diálogo:
+    // hay que hablar una vez con cada uno.
+    if (!J.buscarEvento(G.estado, e.tipo, e.id)) continue;
     const n = G.npcs[e.id];
     if (!n || !n.visible || estaCaminando(e.id)) continue;
     const d = Math.hypot(p.x - n.position.x, p.z - n.position.z);

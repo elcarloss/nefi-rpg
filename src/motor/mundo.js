@@ -870,7 +870,9 @@ export function crearPuesto({ x, z, rot = 0, color = 0xb8563f, semilla = 1 } = {
     grupo.add(vasija);
   }
 
-  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 1.5 }];
+  // El puesto entero (mesa y postes) es un obstaculo: una caja girada que
+  // sigue la forma del puesto, no un circulo que sobresale por los lados.
+  grupo.userData.obstaculos = [{ tipo: "caja", x, z, ancho: ancho + 0.14, fondo: fondo + 0.14, rot }];
   return grupo;
 }
 
@@ -944,6 +946,8 @@ export function crearBanco({ x, z, rot = 0, largo = 1.8 } = {}) {
     pata.position.set(dx, 0.23, 0);
     grupo.add(pata);
   }
+  // El banco no se atraviesa: una caja girada del tamaño del asiento.
+  grupo.userData.obstaculos = [{ tipo: "caja", x, z, ancho: largo, fondo: 0.5, rot }];
   return grupo;
 }
 

@@ -81,9 +81,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **4524 comprobaciones, 0 fallos**.
+Estado actual: **5502 comprobaciones, 0 fallos**.
 
-La suite tiene once secciones:
+La suite tiene dieciséis secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -98,6 +98,11 @@ La suite tiene once secciones:
 | 9. Las elecciones del diálogo | Que el diálogo del Espíritu ofrezca sus dos opciones y que ningún fundido deje la pantalla a oscuras para siempre |
 | 10. Las texturas de detalle de los personajes | Que cada pieza lleve la textura de su rol, que las UVs no crucen la costura y que el cambio de ropas se vea en el modelo |
 | 11. Los capítulos 9 a 18 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
+| 12. Ismael | Que Ismael sea un hombre mayor y que su casa esté a las afueras de Jerusalén |
+| 13. Las ligaduras de Nefi | Que lo aten, que clame y que sea suelto |
+| 14. Los retos | Que no se pase de nivel sin superarlos |
+| 15. La música | Las pistas nuevas de los capítulos 1 a 3, la música de acción, la intensidad de la persecución y el volumen del polvo |
+| 16. La ropa, las hitboxes y la misión del capítulo 1 | Las ropas de Labán, los bancos y los puestos con hitbox, y que cada personaje cuente una sola vez |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -346,12 +351,14 @@ para que la noche sea una sucesión de charcos de luz y no un baño de color.
 ### La música y los efectos
 
 Todo el sonido se sintetiza con WebAudio, sin ficheros de audio externos. `src/motor/ambientes.js`
-define trece temas musicales y el motor los elige por capítulo:
+define diecisiete temas musicales y el motor los elige por capítulo:
 
 | Tema | Capítulo | Carácter |
 | --- | --- | --- |
-| `jerusalen` | 1 y 3 | Modo frigio, solemne y antiguo |
-| `desierto` | 2 | Pentatónica menor, árida y solitaria |
+| `plaza` | 1 | Modo frigio en fa, ritmo de maqsum y arpegio punteado: el mercado de día |
+| `arena` | 2 | Pentatónica con bordón de fa y do y paso de camello: la marcha por el desierto |
+| `mision` | 3 | Frigio oscuro, ritmo de said y arpegio continuo: el regreso por las planchas |
+| `accion` | Retos | Malfuf a 156 pulsos por minuto, bajo en negras y melodía aguda |
 | `tension` | 4 | Frigio acelerado, con pulso marcado |
 | `campamento` | 5 y 10 | Apertura luminosa al regresar al valle |
 | `anales` | 6 y 9 | Tema pausado de lectura |
@@ -362,13 +369,23 @@ define trece temas musicales y el motor los elige por capítulo:
 | `astillero` | 17 | Ritmo de trabajo, con golpes de madera |
 | `travesia` | 18 | Balanceo de mar abierto |
 
-Los temas `arbol` y `fruto` están en el motor pero ningún capítulo los usa: se guardan para
-acompañar la visión del árbol cuando el guion quiera cambiar de música a mitad de capítulo.
+Las pistas de los capítulos 1 a 3 van por secciones (A, B y vuelta a A), cada una con su melodía,
+su bajo, su arpegio y su percusión, y duran entre 38 y 46 s antes de repetirse. La música se
+programa por adelantado (unos 0,4 s), así que puede cambiar a mitad de compás.
+
+Cuando empieza un reto, la música del capítulo se sustituye por `accion` y vuelve al terminar.
+Cuando los siervos de Labán persiguen a Nefi, la intensidad sube con la cercanía: la melodía suena
+una octava más aguda y entra una percusión tensa; con los siervos encima se añade un arpegio rápido
+de tónica y quinta y el tempo sube un 12 %.
+
+Los temas `jerusalen` y `desierto` (los que sonaban antes en los capítulos 1 a 3) y `arbol` y
+`fruto` están en el motor pero ningún capítulo los usa: se guardan para cuando el guion quiera
+cambiar de música a mitad de capítulo.
 
 Sobre la música se superpone el paisaje continuo (viento, polvo y animales según la hora y el
 lugar) y los efectos puntuales: `campana`, `tension`, `liahona`, `agua`, `fruto`, `escribir`,
 `amanecer`, `cadenas`, `desatado`, `tinieblas`, `sembrar`, `voz`, `madera`, `olas` y
-`tormenta`.
+`tormenta`. El lecho de polvo del desierto suena a la mitad que antes (ganancia 0,035).
 
 ### La tentación: el mercader de la plaza
 

@@ -1344,5 +1344,389 @@ comprobar(retoUiJs.includes("dibujarLiberarse") && retoUiJs.includes("dibujarEsq
 const indexHtml = fs.readFileSync(path.resolve("index.html"), "utf8");
 comprobar(indexHtml.includes('id="reto-vida-etiqueta"') && indexHtml.includes('id="reto-tiempo-etiqueta"'), "Las barras del reto deben poder cambiar de nombre");
 
+// ---------- 15. La música ----------
+seccion("15. La música: pistas nuevas, acción e intensidad");
+const { TEMAS, partituraDe, crearAmbientes } = await import("../src/motor/ambientes.js");
+
+const temasPrimeros = { 1: "plaza", 2: "arena", 3: "mision" };
+for (const [cap, tema] of Object.entries(temasPrimeros)) {
+  comprobar(ambienteDeCapitulo(Number(cap)).tema === tema, "El capítulo " + cap + " debe usar el tema " + tema);
+  comprobar(TEMAS_DISPONIBLES.includes(tema), "El tema " + tema + " no está en el motor");
+}
+comprobar(new Set(Object.values(temasPrimeros)).size === 3, "Los tres primeros capítulos deben tener tres temas distintos");
+
+const sumaPulsos = (lista) => (lista || []).reduce((a, n) => a + n[1], 0);
+for (const tema of [...Object.values(temasPrimeros), "accion"]) {
+  const conf = TEMAS[tema];
+  const part = partituraDe(tema);
+  let total = 0;
+  conf.secciones.forEach((sec, i) => {
+    const mel = sumaPulsos(sec.notas);
+    comprobar(mel > 0 && mel % conf.compas === 0, tema + ", sección " + (i + 1) + ": la melodía no dura un número entero de compases (" + mel + ")");
+    for (const capa of ["bajo", "arpegio", "bordon", "quinta"]) {
+      if (sec[capa]) comprobar(sumaPulsos(sec[capa]) === mel, tema + ", sección " + (i + 1) + ": la capa " + capa + " no mide lo mismo que la melodía");
+    }
+    for (const patron of sec.percusion) {
+      comprobar(patron.length === conf.compas, tema + ", sección " + (i + 1) + ": patrón de percusión de " + patron.length + " pulsos");
+      comprobar(/^[DTsd.]+$/.test(patron), tema + ", sección " + (i + 1) + ": carácter desconocido en la percusión");
+    }
+    total += mel;
+  });
+  comprobar(part.total === total, tema + ": la partitura no dura lo que el tema");
+  comprobar(part.eventos.every((e, i) => i === 0 || e.p >= part.eventos[i - 1].p), tema + ": los eventos no están ordenados por pulso");
+  comprobar(
+    part.eventos.every((e) => e.p >= 0 && e.p < part.total && (e.voz === "percusion" || (e.vol > 0 && e.vol <= 0.2))),
+    tema + ": evento fuera de la partitura o con volumen fuera de rango"
+  );
+  const melodia = part.eventos.filter((e) => e.voz === "melodia");
+  const bajo = part.eventos.filter((e) => e.voz === "bajo");
+  comprobar(melodia.every((e) => e.midi >= 48 && e.midi <= 80), tema + ": la melodía sale del registro previsto");
+  comprobar(bajo.length > 0 && bajo.every((e) => e.midi >= 36 && e.midi <= 56), tema + ": el bajo sale del registro previsto");
+  comprobar(part.eventos.some((e) => e.voz === "octava" && e.capa === "tension"), tema + ": falta la melodía una octava arriba para la persecución");
+  comprobar(part.eventos.some((e) => e.voz === "arpegioRapido" && e.capa === "maximo"), tema + ": falta el arpegio rápido para la persecución");
+}
+
+// Las pistas nuevas son más largas, con más notas, más tonos y más ritmos que las que sustituyen.
+const metricas = (tema) => {
+  const part = partituraDe(tema);
+  const mel = part.eventos.filter((e) => e.voz === "melodia");
+  return {
+    tonos: new Set(mel.map((e) => e.midi)).size,
+    duraciones: new Set(mel.map((e) => e.d)).size,
+    notas: mel.length,
+    segundos: part.total * part.pulso
+  };
+};
+for (const [nuevo, viejo] of [["plaza", "jerusalen"], ["arena", "desierto"]]) {
+  const a = metricas(nuevo);
+  const b = metricas(viejo);
+  comprobar(a.tonos > b.tonos, nuevo + " debería tener más notas distintas que " + viejo + " (" + a.tonos + " y " + b.tonos + ")");
+  comprobar(a.duraciones > b.duraciones, nuevo + " debería tener más ritmos distintos que " + viejo);
+  comprobar(a.notas > b.notas * 5, nuevo + " debería tener muchas más notas que " + viejo);
+  comprobar(a.segundos >= 35 && a.segundos > b.segundos * 2, nuevo + " debería durar al menos el doble que " + viejo);
+}
+const pulsoAccion = partituraDe("accion").pulso;
+for (const tema of Object.values(temasPrimeros)) {
+  comprobar(pulsoAccion < partituraDe(tema).pulso, "La música de acción debe ser más rápida que la del tema " + tema);
+}
+
+// El polvo del desierto: la ganancia del lecho de viento tiene que ser baja.
+const ambientesJs = fs.readFileSync(path.resolve("src/motor/ambientes.js"), "utf8");
+const polvo = /desierto:\s*\{\s*filtro:\s*380,\s*ganancia:\s*([\d.]+)/.exec(ambientesJs);
+comprobar(!!polvo && Number(polvo[1]) <= 0.04, "El polvo del desierto debe sonar más bajo (ganancia " + (polvo ? polvo[1] : "?") + ")");
+comprobar(typeof motorAudio.accion === "function" && typeof motorAudio.intensidad === "function", "El motor de audio debe ofrecer accion() e intensidad()");
+
+// Un AudioContext simulado: apunta cada nota programada y cada orden de un parámetro.
+function crearCtxFalso() {
+  let reloj = 0;
+  const parametros = [];
+  const inicios = [];
+  const objetivos = [];
+  const nodo = (extra = {}) => ({
+    connect(destino) {
+      (this.destinos ||= []).push(destino);
+      return destino;
+    },
+    disconnect() {},
+    ...extra
+  });
+  const param = (valor) => {
+    const p = {
+      value: valor,
+      eventos: [],
+      setValueAtTime(v, t) {
+        if (!(t >= 0)) throw new Error("tiempo negativo");
+        this.eventos.push(t);
+      },
+      linearRampToValueAtTime(v, t) {
+        if (!(t >= 0)) throw new Error("tiempo negativo");
+        this.eventos.push(t);
+      },
+      exponentialRampToValueAtTime(v, t) {
+        if (!(v > 0)) throw new Error("rampa exponencial hasta " + v);
+        if (!(t >= 0)) throw new Error("tiempo negativo");
+        this.eventos.push(t);
+      },
+      setTargetAtTime(v, t, tc) {
+        if (!(tc > 0)) throw new Error("constante de tiempo no positiva");
+        this.eventos.push(t);
+        objetivos.push({ v, t, tc, reloj });
+      },
+      cancelScheduledValues() {}
+    };
+    parametros.push(p);
+    return p;
+  };
+  const ctx = {
+    sampleRate: 8000,
+    destination: nodo(),
+    get currentTime() {
+      return reloj;
+    },
+    createGain: () => nodo({ gain: param(1) }),
+    createOscillator: () => {
+      const o = nodo({ type: "sine", frequency: param(440), detune: param(0) });
+      o.start = (t = reloj) => {
+        if (!(t >= reloj - 0.02)) throw new Error("nota programada en el pasado: " + t + " < " + reloj);
+        inicios.push({ t, reloj, hz: o.frequency.value, tipo: o.type });
+      };
+      o.stop = () => {};
+      return o;
+    },
+    createBiquadFilter: () => nodo({ type: "lowpass", frequency: param(350), Q: param(1) }),
+    createBuffer: (canales, largo) => ({ getChannelData: () => new Float32Array(largo) }),
+    createBufferSource: () => {
+      const f = nodo({ buffer: null, loop: false });
+      f.start = (t = reloj) => {
+        if (!(t >= reloj - 0.02)) throw new Error("ruido programado en el pasado");
+        inicios.push({ t, reloj, hz: 0, tipo: "ruido" });
+      };
+      f.stop = () => {};
+      return f;
+    },
+    avanzar(segundos) {
+      reloj += segundos;
+    }
+  };
+  return { ctx, parametros, inicios, objetivos };
+}
+
+const { ctx: ctxAudio, parametros, inicios, objetivos } = crearCtxFalso();
+const maestro = ctxAudio.createGain();
+const motor = crearAmbientes(ctxAudio, maestro);
+const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+// El reloj de audio solo avanza cuando lo movemos; cada paso deja correr el temporizador real.
+const avanzar = async (segundos, pasos = 1) => {
+  for (let i = 0; i < pasos; i++) {
+    ctxAudio.avanzar(segundos / pasos);
+    await esperar(120);
+  }
+};
+const notasEn = (desde, hasta) => inicios.filter((n) => n.tipo !== "ruido" && n.t >= desde && n.t < hasta).length;
+// El menor salto entre dos instantes de nota: el pulso, o medio pulso con la persecución.
+const saltoMinimo = (desde, hasta) => {
+  const tiempos = [...new Set(inicios.filter((n) => n.t >= desde && n.t < hasta).map((n) => Math.round(n.t * 1e4) / 1e4))].sort((a, b) => a - b);
+  let min = Infinity;
+  for (let i = 1; i < tiempos.length; i++) min = Math.min(min, tiempos[i] - tiempos[i - 1]);
+  return min;
+};
+
+// El capítulo 3, con la persecución: la música sola, luego con los siervos encima.
+motor.cambiar(ambienteDeCapitulo(3));
+comprobar(motor.error === null, "El ambiente del capítulo 3 no debería dar error: " + motor.error);
+await avanzar(0.4, 2);
+await avanzar(2.0, 8);
+comprobar(motor.error === null, "Programar la música del capítulo 3 no debería dar error: " + motor.error);
+const tranquilas = notasEn(0.4, 2.4);
+comprobar(tranquilas >= 10, "La música del capítulo 3 debería programar notas, programó " + tranquilas);
+const saltoTranquilo = saltoMinimo(0.4, 2.4);
+
+motor.intensidad(1);
+await avanzar(2.4, 10);
+const peligrosas = notasEn(2.8, 4.8);
+comprobar(peligrosas > tranquilas * 1.5, "Con la persecución cerca debe sonar más instrumentación (" + peligrosas + " frente a " + tranquilas + ")");
+const valoresObjetivo = objetivos.map((o) => o.v);
+comprobar(valoresObjetivo.includes(1) && valoresObjetivo.includes(1.2), "La persecución debe subir las capas de tensión y de máximo");
+const saltoPeligro = saltoMinimo(2.8, 4.8);
+comprobar(saltoPeligro < saltoTranquilo * 0.6, "Con la persecución la música debe acelerarse y entrar el arpegio rápido (" + saltoPeligro.toFixed(3) + " s frente a " + saltoTranquilo.toFixed(3) + " s)");
+
+motor.intensidad(0);
+await avanzar(2.0, 8);
+await avanzar(2.0, 8);
+const calmadas = notasEn(7.2, 9.2);
+comprobar(calmadas > tranquilas * 0.6 && calmadas < tranquilas * 1.4, "Al terminar la persecución, la instrumentación debe volver a la normal (" + calmadas + " frente a " + tranquilas + ")");
+
+// Un reto: la música cambia a la de acción y después vuelve la del capítulo.
+motor.evento("accion");
+comprobar(motor.error === null, "La música de acción no debería dar error: " + motor.error);
+await avanzar(2.4, 10);
+const saltoAccion = saltoMinimo(9.4, 11.4);
+comprobar(saltoAccion > 0 && saltoAccion < saltoTranquilo, "La música de acción debe ser más rápida que la del capítulo (" + saltoAccion.toFixed(3) + " s frente a " + saltoTranquilo.toFixed(3) + " s)");
+motor.evento(null);
+comprobar(motor.error === null, "Al quitar la música de acción no debería dar error: " + motor.error);
+await avanzar(1.6, 7);
+comprobar(notasEn(12.0, 13.0) > 0, "Al quitar la música de acción debe volver la del capítulo");
+
+// Un tirón largo (el reloj da un salto) no debe amontonar la música atrasada.
+const antesDelTiron = inicios.length;
+ctxAudio.avanzar(3);
+await esperar(150);
+comprobar(inicios.length - antesDelTiron <= 40, "Tras un tirón, no debe amontonarse la música atrasada (" + (inicios.length - antesDelTiron) + " notas)");
+comprobar(motor.error === null, "El tirón no debería dar error: " + motor.error);
+
+// Las envolventes de las notas se programan en orden (si no, suenan clics).
+const desordenados = parametros.filter((p) => p.eventos.some((t, i) => i > 0 && t < p.eventos[i - 1] - 1e-9));
+comprobar(desordenados.length === 0, "Las envolventes deben programarse en orden (" + desordenados.length + " fuera de orden)");
+
+motor.silenciar();
+await esperar(150);
+const trasSilenciar = inicios.length;
+await avanzar(1.0, 4);
+comprobar(inicios.length === trasSilenciar, "Con el sonido silenciado no debe programarse música");
+
+// Todos los capítulos, también los que siguen con los temas antiguos.
+for (let cap = 1; cap <= CAPITULOS.length; cap++) {
+  motor.cambiar(ambienteDeCapitulo(cap));
+  comprobar(motor.error === null, "El ambiente del capítulo " + cap + " no debería dar error: " + motor.error);
+}
+motor.silenciar();
+
+comprobar(mainReto.includes("audio.accion(true)") && mainReto.includes("audio.accion(false)"), "Los retos deben poner y quitar la música de acción");
+comprobar(mainReto.includes("audio.intensidad("), "La persecución debe subir la intensidad de la melodía");
+
+// ---------- 16. Ropa, hitboxes y la misión de la familia ----------
+seccion("16. La ropa de Labán, las hitboxes y la misión del capítulo 1");
+
+// La ropa: las ropas de Labán se guardan con la partida y solo duran el capítulo 4.
+const estadoRopa = J.crearEstado(4);
+comprobar(estadoRopa.aspecto === null, "Una partida nueva empieza con la ropa normal");
+const lineaRopa = DIALOGOS.c4_espiritu.lineas.find((l) => l.ef && l.ef.aspecto);
+comprobar(!!lineaRopa, "El diálogo del Espíritu debe darle a Nefi las ropas de Labán");
+J.aplicarEfectos(estadoRopa, lineaRopa.ef);
+comprobar(
+  estadoRopa.aspecto && estadoRopa.aspecto.tunica === lineaRopa.ef.aspecto.tunica && estadoRopa.aspecto.manto === lineaRopa.ef.aspecto.manto,
+  "Las ropas de Labán deben guardarse en el estado"
+);
+const guardadoRopa = JSON.parse(JSON.stringify(estadoRopa));
+comprobar(!!J.aspectoDe(guardadoRopa), "Al guardar y continuar en el capítulo 4, Nefi sigue con las ropas de Labán");
+comprobar(J.aspectoDe(estadoRopa).tunica === lineaRopa.ef.aspecto.tunica, "En el capítulo 4 Nefi lleva las ropas de Labán");
+guardadoRopa.capitulo = 5;
+comprobar(J.aspectoDe(guardadoRopa) === null, "Al empezar el capítulo 5, Nefi debe recuperar su ropa normal");
+for (const cap of [1, 2, 3, 6, 18]) {
+  comprobar(J.aspectoDe({ ...guardadoRopa, capitulo: cap }) === null, "En el capítulo " + cap + " Nefi debe llevar su ropa normal");
+}
+comprobar(J.aspectoDe(null) === null, "Sin partida, Nefi lleva su ropa normal");
+comprobar(J.aspectoDe(estadoFinal) === null, "Al final del recorrido, Nefi lleva su ropa normal");
+comprobar(estadoFinal.inventario.includes("ropas"), "Las ropas de Labán siguen en el inventario");
+comprobar(
+  /function terminarCapitulo[\s\S]*?aplicarAspecto\(\)/.test(mainReto) && /function iniciarCapitulo[\s\S]*?aplicarAspecto\(\)/.test(mainReto),
+  "La ropa debe actualizarse al cambiar de capítulo y al continuar"
+);
+
+// Las hitboxes: cajas giradas en el motor de colisiones.
+const cajaLarga = { tipo: "caja", x: 0, z: 0, ancho: 2, fondo: 0.5, rot: Math.PI / 2 };
+const cajaDiagonal = { tipo: "caja", x: 0, z: 0, ancho: 2, fondo: 0.5, rot: Math.PI / 4 };
+const limitesPrueba = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
+comprobar(!estaLibre(0, 0.8, 0.4, [cajaLarga]), "Un banco girado debe bloquear a lo largo");
+comprobar(estaLibre(0.8, 0, 0.4, [cajaLarga]), "Un banco girado no debe bloquear a lo ancho");
+comprobar(!estaLibre(0.7, -0.7, 0.4, [cajaDiagonal]), "Un banco en diagonal debe bloquear en su diagonal");
+comprobar(estaLibre(0.7, 0.7, 0.4, [cajaDiagonal]), "Un banco en diagonal no debe bloquear fuera de ella");
+const [fx, fz] = resolverColision(0, 0.1, 0.4, limitesPrueba, [cajaDiagonal]);
+// En los ejes del banco, el jugador queda en el borde (a 0,25 + 0,4 del centro).
+const localZ = fx * Math.sin(Math.PI / 4) + fz * Math.cos(Math.PI / 4);
+comprobar(Math.abs(localZ - 0.65) < 1e-6, "La colisión debe sacar al jugador por el lado más cercano del banco");
+// Un salto largo (un tirón del reloj, un empujón) tampoco atraviesa un banco
+// si se recorre desde donde se viene.
+const salto = resolverColision(0, -3, 0.4, limitesPrueba, [cajaLarga], [0, 3]);
+comprobar(salto[1] > 0.25, "Un salto de 6 m recorrido por pasos no debe atravesar el banco (acaba en z = " + salto[1].toFixed(2) + ")");
+const sinOrigen = resolverColision(0, -3, 0.4, limitesPrueba, [cajaLarga]);
+comprobar(sinOrigen[1] < -0.25, "Sin indicar el origen se resuelve un punto, no un trayecto: el salto sí lo atraviesa");
+comprobar(
+  /resolverColision\(nx, nz, 0\.4, [^;]*\[p\.x, p\.z\]\)/.test(mainReto),
+  "El movimiento debe recorrer el trayecto desde donde estaba Nefi"
+);
+
+// Cada banco y cada puesto del mercado es un obstáculo, y no se puede cruzar andando.
+// El paso más largo que da el juego: corriendo a 6,6 m/s con el peor dt (0,05 s).
+const pasoJuego = 6.6 * 0.05;
+// Intenta cruzar una caja girada por su lado corto, como en el juego, y dice
+// a qué distancia del centro acaba Nefi (en el lado de partida es positivo).
+const cruzar = (mundo, limites, o, holgura) => {
+  const c = Math.cos(o.rot || 0);
+  const s = Math.sin(o.rot || 0);
+  const lado = (px, pz) => (px - o.x) * s + (pz - o.z) * c;
+  const en = (dist) => [o.x + s * dist, o.z + c * dist];
+  const lejos = o.fondo / 2 + holgura;
+  const inicio = [en(lejos), en(-lejos)].find((p) => estaLibre(p[0], p[1], 0.4, mundo.obstaculos));
+  if (!inicio) return null;
+  const sg = Math.sign(lado(inicio[0], inicio[1]));
+  // Caminar en línea recta hacia el otro lado, un paso tras otro.
+  let [x, z] = inicio;
+  for (let i = 0; i < 60; i++) [x, z] = resolverColision(x - sg * s * pasoJuego, z - sg * c * pasoJuego, 0.4, limites, mundo.obstaculos);
+  const andando = lado(x, z) * sg;
+  // Con Nefi pegado al obstáculo, un empujón de un personaje (0,72 m) hacia dentro.
+  const borde = o.fondo / 2 + 0.4;
+  const [ex, ez] = resolverColision(...en(sg * (borde - 0.72)), 0.4, limites, mundo.obstaculos, en(sg * borde));
+  return { andando, empujado: lado(ex, ez) * sg };
+};
+const bancosPorEscena = { ciudad1: 6, ciudad3: 6, campamento: 5, casaIsmael: 2, vision: 5 };
+for (const [clave, cuantos] of Object.entries(bancosPorEscena)) {
+  const mundo = construirEscena(clave, {});
+  const limites = ESCENAS[clave].limites;
+  const bancos = mundo.obstaculos.filter((o) => o.tipo === "caja" && o.ancho !== undefined && o.fondo === 0.5);
+  comprobar(bancos.length === cuantos, clave + ": debería tener " + cuantos + " bancos con hitbox, hay " + bancos.length);
+  for (const b of bancos) {
+    comprobar(!estaLibre(b.x, b.z, 0.4, mundo.obstaculos), clave + ": el centro de un banco debería estar bloqueado");
+    const fin = cruzar(mundo, limites, b, 1.25);
+    comprobar(!!fin, clave + ": un banco no tiene sitio libre a ningún lado");
+    if (!fin) continue;
+    comprobar(fin.andando > 0.25, clave + ": no se debe poder cruzar un banco andando (acaba a " + fin.andando.toFixed(2) + " m)");
+    comprobar(fin.empujado > 0.25, clave + ": un empujón no debe pasar a Nefi al otro lado de un banco (acaba a " + fin.empujado.toFixed(2) + " m)");
+  }
+}
+for (const clave of ["ciudad1", "ciudad3"]) {
+  const mundo = construirEscena(clave, {});
+  const limites = ESCENAS[clave].limites;
+  const puestos = mundo.obstaculos.filter((o) => o.tipo === "caja" && o.ancho > 2.5 && o.fondo > 1.5);
+  comprobar(puestos.length === 8, clave + ": los ocho puestos del mercado deben tener su hitbox, hay " + puestos.length);
+  comprobar(puestos.every((o) => !estaLibre(o.x, o.z, 0.4, mundo.obstaculos)), clave + ": el centro de un puesto debería estar bloqueado");
+  for (const o of puestos) {
+    const fin = cruzar(mundo, limites, o, 1);
+    comprobar(!!fin, clave + ": un puesto no tiene sitio libre a ningún lado");
+    if (!fin) continue;
+    comprobar(fin.andando > o.fondo / 2, clave + ": no se debe poder cruzar un puesto andando (acaba a " + fin.andando.toFixed(2) + " m)");
+    comprobar(fin.empujado > o.fondo / 2, clave + ": un empujón no debe pasar a Nefi al otro lado de un puesto (acaba a " + fin.empujado.toFixed(2) + " m)");
+  }
+}
+comprobar(
+  construirEscena("ciudad4", { noche: true }).obstaculos.every((o) => o.ancho === undefined),
+  "De noche no hay mercado: la ciudad se queda sin puestos ni bancos"
+);
+
+// Ningún personaje acaba dentro de una hitbox cuando el guion lo mueve.
+const mundosHitbox = {};
+for (const cap of CAPITULOS) {
+  cap.pasos.forEach((paso, i) => {
+    const clave = J.escenaDePaso(cap, i);
+    if (!mundosHitbox[clave]) mundosHitbox[clave] = construirEscena(clave, { noche: clave === "ciudad4" });
+    for (const [id, destino] of Object.entries(paso.mover || {})) {
+      comprobar(
+        estaLibre(destino.x, destino.z, 0.3, mundosHitbox[clave].obstaculos),
+        "Capítulo " + cap.id + ", paso " + paso.id + ": " + id + " acaba dentro de un obstáculo"
+      );
+    }
+  });
+}
+
+// La misión del capítulo 1: hablar una vez con Saríah, Lamán, Lemuel y Sam.
+const estadoFamilia = J.crearEstado(1);
+const cap1Familia = CAPITULOS.find((c) => c.id === 1);
+estadoFamilia.paso = cap1Familia.pasos.findIndex((p) => p.id === "familia");
+const hablar = (id) => {
+  const suma = J.registrarEvento(estadoFamilia, "hablar", id);
+  if (suma !== null) estadoFamilia.progreso += suma;
+  return suma;
+};
+comprobar(hablar("saria") === 1, "La primera charla con Saríah debe contar");
+comprobar(hablar("saria") === null, "Hablar otra vez con Saríah no debe contar");
+comprobar(hablar("saria") === null && hablar("saria") === null, "Insistir con el mismo personaje no debe contar");
+comprobar(estadoFamilia.progreso === 1, "Hablar cuatro veces con la misma persona no debe completar el paso: " + estadoFamilia.progreso);
+comprobar(!J.eventosCompletos(estadoFamilia), "El paso de la familia no debe completarse con una sola persona");
+comprobar(hablar("mercader") === null, "Un personaje que no es del paso no debe contar");
+comprobar(J.buscarEvento(estadoFamilia, "hablar", "saria") === null, "Con quien ya hablaste no debe volver a ofrecerte el diálogo");
+comprobar(hablar("laman") === 1 && hablar("lemuel") === 1 && hablar("sam") === 1, "Cada hermano debe contar una vez");
+comprobar(estadoFamilia.progreso === 4 && J.eventosCompletos(estadoFamilia) && J.pasoCompletado(estadoFamilia), "Con los cuatro, el paso debe completarse");
+
+// En ningún paso se cuenta dos veces el mismo personaje o la misma zona.
+for (const cap of CAPITULOS) {
+  for (const paso of cap.pasos) {
+    const claves = (paso.eventos || []).map((e) => J.claveEvento(e.tipo, e.id));
+    comprobar(new Set(claves).size === claves.length, "Capítulo " + cap.id + ", paso " + paso.id + ": tiene un evento repetido");
+  }
+}
+comprobar(mainReto.includes("J.registrarEvento"), "Cada evento del paso debe contar una sola vez");
+comprobar(/function revisarInteraccion[\s\S]*?J\.buscarEvento/.test(mainReto), "No se debe ofrecer el diálogo a quien ya se le habló en el paso");
+comprobar(/function revisarZonas[\s\S]*?J\.buscarEvento/.test(mainReto), "Una zona ya visitada no debe repetir su evento");
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

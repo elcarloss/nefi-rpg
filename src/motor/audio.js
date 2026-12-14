@@ -135,7 +135,29 @@ export function crearAudio() {
       capituloActual = id;
       if (!ctx || !ambientes) return;
       try {
+        // Un capitulo nuevo empieza sin la musica de un evento ni la de persecucion.
+        ambientes.evento(null);
+        ambientes.intensidad(0);
         ambientes.cambiar(ambienteDeCapitulo(id));
+      } catch (e) {
+        /* sin ambientes */
+      }
+    },
+    // Musica de accion para los eventos importantes (los retos): sustituye a la
+    // del capitulo mientras dura el evento.
+    accion(activa) {
+      if (!ctx || !ambientes) return;
+      try {
+        ambientes.evento(activa ? "accion" : null);
+      } catch (e) {
+        /* sin ambientes */
+      }
+    },
+    // Intensidad de la melodia, de 0 a 1, cuando persiguen a Nefi.
+    intensidad(nivel) {
+      if (!ctx || !ambientes) return;
+      try {
+        ambientes.intensidad(nivel);
       } catch (e) {
         /* sin ambientes */
       }

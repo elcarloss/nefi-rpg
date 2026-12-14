@@ -156,7 +156,8 @@ export const ESCENAS = {
       escriba: { x: 6, z: -34.5, yaw: -2.4, ficha: "escriba" },
       sacerdote: { x: -6, z: -33.5, yaw: 2.3, ficha: "sacerdote" },
             nino: { x: 8.5, z: -36.5, yaw: 0.9, ficha: "nino" },
-      panadera: { x: -8.5, z: -38, yaw: 2.1, ficha: "panadera" },
+      // Al extremo del banco, no encima: el banco ahora es un obstaculo.
+      panadera: { x: -8.1, z: -38, yaw: 2.1, ficha: "panadera" },
       aguadora: { x: 2.5, z: -43, yaw: 1.2, ficha: "aguadora" },
       pastor: { x: -20, z: -30, yaw: 0.3, ficha: "pastor" },
       paloma1: { x: 2, z: -35.5, yaw: 0, ficha: "paloma" },

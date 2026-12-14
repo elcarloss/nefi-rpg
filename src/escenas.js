@@ -1371,7 +1371,7 @@ function construirCasaIsmael(ctx, datos) {
   for (const b of BANCOS_ISMAEL) {
     const banco = crearBanco({ x: b[0], z: b[1], rot: b[2], largo: b[3] });
     banco.position.y = altura(b[0], b[1]);
-    ctx.grupo.add(banco);
+    agregar(ctx, banco);
   }
   for (const a of ALFOMBRAS_ISMAEL) {
     const alfombra = crearAlfombra({ x: a[0], z: a[1], y: altura(a[0], a[1]), ancho: a[2], fondo: a[3], color: a[4] });

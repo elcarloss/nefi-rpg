@@ -279,6 +279,9 @@ export function crearPersonaje(id, opciones = {}) {
       u.animacionActual = creado.datos.animacionActual;
       // Los materiales del modelo permiten cambiar el aspecto del personaje.
       u.materiales = creado.datos.materiales;
+      // El motor vuelve a pintar la ropa (por ejemplo, las ropas de Labán)
+      // sobre los materiales nuevos.
+      if (u.alCargarModelo) u.alCargarModelo();
       // La etiqueta sube para quedar sobre la cabeza del modelo. En los
       // animales se mantiene baja, porque son mucho mas pequeños.
       if (etiqueta) etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 1.95;
