@@ -16,6 +16,7 @@ import {
   crearOquedad,
   crearBrillo,
   crearArbolVida,
+  crearBarraHierro,
   crearArbolFruta,
   crearPuesto,
   crearCesto,
@@ -979,6 +980,15 @@ function construirLiahona(ctx, datos) {
   }
 }
 
+// El recorrido de la barra de hierro: desde el oeste, junto al río, hasta el
+// árbol de la vida. Va por la orilla del lado del árbol, sin meterse en el agua.
+const RUTA_BARRA_ARBOL = [
+  [-34, -9.2], [-27, -9.0], [-20, -8.6], [-14, -8.2], [-9, -7.8], [-5.5, -8.6], [-3.4, -9.8], [-2.3, -10.6]
+];
+const RUTA_BARRA_VISION = [
+  [-34, -9.6], [-27, -9.4], [-20, -9.0], [-14, -8.6], [-9, -8.2], [-5.5, -9.2], [-3.4, -10.6], [-2.3, -11.6]
+];
+
 function construirArbol(ctx, datos) {
   const altura = datos.altura;
   ctx.grupo.add(
@@ -995,15 +1005,10 @@ function construirArbol(ctx, datos) {
   ctx.obstaculos.push(...arbol.userData.obstaculos);
   ctx.especiales.arbol = arbol;
 
-  // Barra de hierro a lo largo de la orilla.
-  const barra = new THREE.Mesh(
-    new THREE.BoxGeometry(46, 0.22, 0.34),
-    new THREE.MeshStandardMaterial({ color: 0x6e6e78, roughness: 0.42, metalness: 0.75 })
-  );
-  barra.position.set(-4, altura(-4, -6) + 0.4, -6.6);
-  barra.rotation.y = 0.08;
-  barra.castShadow = true;
+  // Barra de hierro a lo largo de la orilla, hasta el árbol.
+  const barra = crearBarraHierro({ puntos: RUTA_BARRA_ARBOL, altura });
   ctx.grupo.add(barra);
+  ctx.especiales.barra = barra;
 
   // Tienda del campamento familiar.
   const tienda = crearTienda({ x: 10, z: -26, ancho: 9, fondo: 6, alto: 3.4, rot: 0.15, color: 0x3a2e25 });
@@ -1435,15 +1440,10 @@ function construirVision(ctx, datos) {
   ctx.obstaculos.push(...arbol.userData.obstaculos);
   ctx.especiales.arbol = arbol;
 
-  // La barra de hierro, a lo largo de la orilla del oeste.
-  const barra = new THREE.Mesh(
-    new THREE.BoxGeometry(50, 0.24, 0.36),
-    new THREE.MeshStandardMaterial({ color: 0x6e6e78, roughness: 0.4, metalness: 0.78 })
-  );
-  barra.position.set(-5, altura(-5, -7) + 0.42, -7);
-  barra.rotation.y = 0.1;
-  barra.castShadow = true;
+  // La barra de hierro: desde el vapor de tinieblas del oeste hasta el árbol.
+  const barra = crearBarraHierro({ puntos: RUTA_BARRA_VISION, altura });
   ctx.grupo.add(barra);
+  ctx.especiales.barra = barra;
 
   // El vapor de tinieblas, al oeste: una masa de niebla oscura que se mueve.
   const vapor = new THREE.Group();
@@ -1458,9 +1458,9 @@ function construirVision(ctx, datos) {
     const r = 1.6 + hash(i, 3, 23) * 2.6;
     const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), matVapor);
     b.position.set(
-      -14 + (hash(i, 4, 23) - 0.5) * 9,
+      -15 + (hash(i, 4, 23) - 0.5) * 12,
       0.6 + hash(i, 5, 23) * 2.6,
-      -2 + (hash(i, 6, 23) - 0.5) * 11
+      -3.5 + (hash(i, 6, 23) - 0.5) * 13
     );
     vapor.add(b);
     bolas.push(b);
@@ -1470,7 +1470,7 @@ function construirVision(ctx, datos) {
   ctx.animados.push((t) => {
     for (let i = 0; i < bolas.length; i++) {
       bolas[i].position.y = 0.6 + hash(i, 5, 23) * 2.6 + Math.sin(t * 0.5 + i) * 0.5;
-      bolas[i].position.x = -14 + (hash(i, 4, 23) - 0.5) * 9 + Math.sin(t * 0.32 + i * 1.7) * 0.8;
+      bolas[i].position.x = -15 + (hash(i, 4, 23) - 0.5) * 12 + Math.sin(t * 0.32 + i * 1.7) * 0.8;
     }
   });
 
@@ -1595,15 +1595,10 @@ function construirVisionNefi(ctx, datos) {
   ctx.obstaculos.push(...arbol.userData.obstaculos);
   ctx.especiales.arbol = arbol;
 
-  // La barra de hierro, a lo largo de la orilla del oeste.
-  const barra = new THREE.Mesh(
-    new THREE.BoxGeometry(50, 0.24, 0.36),
-    new THREE.MeshStandardMaterial({ color: 0x6e6e78, roughness: 0.4, metalness: 0.78 })
-  );
-  barra.position.set(-5, altura(-5, -7) + 0.42, -7);
-  barra.rotation.y = 0.1;
-  barra.castShadow = true;
+  // La barra de hierro: desde el vapor de tinieblas del oeste hasta el árbol.
+  const barra = crearBarraHierro({ puntos: RUTA_BARRA_VISION, altura });
   ctx.grupo.add(barra);
+  ctx.especiales.barra = barra;
 
   // El vapor de tinieblas, al oeste.
   const vapor = new THREE.Group();
@@ -1612,7 +1607,7 @@ function construirVisionNefi(ctx, datos) {
   for (let i = 0; i < 22; i++) {
     const r = 1.6 + hash(i, 3, 23) * 2.6;
     const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), matVapor);
-    b.position.set(-14 + (hash(i, 4, 23) - 0.5) * 9, 0.6 + hash(i, 5, 23) * 2.6, -2 + (hash(i, 6, 23) - 0.5) * 11);
+    b.position.set(-15 + (hash(i, 4, 23) - 0.5) * 12, 0.6 + hash(i, 5, 23) * 2.6, -3.5 + (hash(i, 6, 23) - 0.5) * 13);
     vapor.add(b);
     bolas.push(b);
   }
@@ -1621,7 +1616,7 @@ function construirVisionNefi(ctx, datos) {
   ctx.animados.push((t) => {
     for (let i = 0; i < bolas.length; i++) {
       bolas[i].position.y = 0.6 + hash(i, 5, 23) * 2.6 + Math.sin(t * 0.5 + i) * 0.5;
-      bolas[i].position.x = -14 + (hash(i, 4, 23) - 0.5) * 9 + Math.sin(t * 0.32 + i * 1.7) * 0.8;
+      bolas[i].position.x = -15 + (hash(i, 4, 23) - 0.5) * 12 + Math.sin(t * 0.32 + i * 1.7) * 0.8;
     }
   });
 
@@ -1856,6 +1851,165 @@ function construirMar(ctx, datos) {
   ctx.especiales.tormenta = tormenta;
 }
 
+// ---------- La tienda de Lehi por dentro ----------
+// El nivel donde se reúne la familia para las pláticas. La lona solo se
+// dibuja por dentro: así la cámara, que queda fuera, ve el interior como si
+// la tienda estuviera abierta en canal.
+function colorTienda(x, z, h, c) {
+  const n = ruidoFbm(x * 0.14, z * 0.14, 141, 2);
+  c.copy(ARENA).lerp(ARENA_OSCURA, Math.min(1, Math.max(0, (z - 6) / 30)));
+  c.multiplyScalar(0.9 + n * 0.2);
+}
+
+// Un paño de lona con sus esquinas, vistas desde dentro de la tienda.
+function lonaGeo(esquinas) {
+  const geo = new THREE.BufferGeometry();
+  const posiciones = [];
+  for (const e of esquinas) posiciones.push(...e);
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(posiciones), 3));
+  const uvs = esquinas.length === 4 ? [0, 0, 1, 0, 1, 1, 0, 1] : [0, 0, 1, 0, 0.5, 1];
+  geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uvs), 2));
+  geo.setIndex(esquinas.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function construirTienda(ctx, datos, opciones = {}) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 170, fondo: 170, altura, color: colorTienda, segmentos: 64 }));
+
+  const W = 9; // medio ancho
+  const D = 6; // medio fondo
+  const H = 2.5; // altura de las paredes
+  const R = 4.9; // altura de la cumbrera
+  const PUERTA = 1.7; // medio ancho de la puerta
+
+  // La lona: tejida a franjas, como las tiendas de pelo de cabra.
+  const lienzo = document.createElement("canvas");
+  lienzo.width = 64;
+  lienzo.height = 64;
+  const g = lienzo.getContext("2d");
+  g.fillStyle = "#6b4f36";
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = "#8a6a48";
+  g.fillRect(0, 6, 64, 14);
+  g.fillRect(0, 40, 64, 10);
+  g.fillStyle = "#3d2c1f";
+  g.fillRect(0, 28, 64, 4);
+  g.fillRect(0, 58, 64, 6);
+  const textura = new THREE.CanvasTexture(lienzo);
+  textura.wrapS = THREE.RepeatWrapping;
+  textura.wrapT = THREE.RepeatWrapping;
+  textura.repeat.set(6, 3);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  const matLona = new THREE.MeshStandardMaterial({ map: textura, roughness: 1 });
+
+  // Los paños: los dos faldones del techo, las paredes y los hastiales. La
+  // entrada queda abierta en la pared del frente.
+  const panos = [
+    [[-W, H, -D], [W, H, -D], [W, R, 0], [-W, R, 0]],
+    [[W, H, D], [-W, H, D], [-W, R, 0], [W, R, 0]],
+    [[-W, 0, -D], [W, 0, -D], [W, H, -D], [-W, H, -D]],
+    [[-W, 0, D], [-W, 0, -D], [-W, H, -D], [-W, H, D]],
+    [[W, 0, -D], [W, 0, D], [W, H, D], [W, H, -D]],
+    [[-PUERTA, 0, D], [-W, 0, D], [-W, H, D], [-PUERTA, H, D]],
+    [[W, 0, D], [PUERTA, 0, D], [PUERTA, H, D], [W, H, D]],
+    [[-W, H, D], [-W, H, -D], [-W, R, 0]],
+    [[W, H, -D], [W, H, D], [W, R, 0]]
+  ];
+  for (const esquinas of panos) ctx.grupo.add(new THREE.Mesh(lonaGeo(esquinas), matLona));
+
+  // El maderamen: los postes de las esquinas, los dos del centro y la cumbrera.
+  const matMadera = new THREE.MeshStandardMaterial({ color: 0x5a4028, roughness: 0.9 });
+  const poste = (x, z, alto, r = 0.09) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, alto, 8), matMadera);
+    m.position.set(x, alto / 2, z);
+    m.castShadow = true;
+    ctx.grupo.add(m);
+    ctx.obstaculos.push({ tipo: "circulo", x, z, r: r + 0.12 });
+  };
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) poste(sx * (W - 0.15), sz * (D - 0.15), H);
+  }
+  poste(-5.6, 0, R, 0.11);
+  poste(5.6, 0, R, 0.11);
+  const cumbrera = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, W * 2, 8), matMadera);
+  cumbrera.rotation.z = Math.PI / 2;
+  cumbrera.position.set(0, R - 0.06, 0);
+  ctx.grupo.add(cumbrera);
+  const dintel = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, PUERTA * 2 + 0.3, 8), matMadera);
+  dintel.rotation.z = Math.PI / 2;
+  dintel.position.set(0, H - 0.05, D);
+  ctx.grupo.add(dintel);
+
+  // El suelo: una estera grande, la alfombra donde se reúne la familia y otra
+  // más pequeña encima.
+  ctx.grupo.add(crearAlfombra({ x: 0, z: 0, y: 0, ancho: W * 2 - 0.8, fondo: D * 2 - 0.8, color: 0x9a7b55 }));
+  ctx.grupo.add(crearAlfombra({ x: 0, z: -0.9, y: 0.03, ancho: 7.6, fondo: 4.8, color: 0x8c3b32 }));
+  ctx.grupo.add(crearAlfombra({ x: 0, z: -0.9, y: 0.06, ancho: 4.6, fondo: 2.6, color: 0x3b5a8c }));
+
+  // El atril bajo donde Lehi guarda las planchas de bronce (desde el capítulo 5).
+  const atril = new THREE.Group();
+  const tabla = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.8), matMadera);
+  tabla.position.y = 0.5;
+  tabla.rotation.x = -0.3;
+  tabla.castShadow = true;
+  atril.add(tabla);
+  for (const [dx, dz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) {
+    const pata = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), matMadera);
+    pata.position.set(dx, 0.25, dz);
+    atril.add(pata);
+  }
+  atril.position.set(1.7, 0, -3.9);
+  atril.rotation.y = -0.5;
+  ctx.grupo.add(atril);
+  ctx.obstaculos.push({ tipo: "circulo", x: 1.7, z: -3.9, r: 0.6 });
+  if (opciones.planchas) {
+    const planchas = crearPlanchas({ x: 0, z: 0.02, y: 0.5 });
+    planchas.rotation.x = -0.3;
+    atril.add(planchas);
+  }
+
+  // Un candil de aceite: la luz tibia de la tienda.
+  const candil = new THREE.Group();
+  const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.14, 1.3, 8), matMadera);
+  pie.position.y = 0.65;
+  const cuenco = new THREE.Mesh(
+    new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x9c6a3c, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })
+  );
+  cuenco.position.y = 1.42;
+  const llama = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 6), new THREE.MeshBasicMaterial({ color: 0xffc46b, fog: false }));
+  llama.position.y = 1.52;
+  const luz = new THREE.PointLight(0xffb060, 16, 16, 1.7);
+  luz.position.y = 1.6;
+  const halo = crearBrillo(0xffa64a, 2.6, 0.5);
+  halo.position.y = 1.55;
+  candil.add(pie, cuenco, llama, luz, halo);
+  candil.position.set(-1.9, 0, -4.5);
+  ctx.grupo.add(candil);
+  ctx.obstaculos.push({ tipo: "circulo", x: -1.9, z: -4.5, r: 0.3 });
+  ctx.animados.push((t) => {
+    const f = 0.88 + Math.sin(t * 9) * 0.07 + Math.sin(t * 21) * 0.05;
+    luz.intensity = 16 * f;
+    llama.scale.set(1, 0.85 + f * 0.3, 1);
+  });
+
+  // Los enseres de la familia, contra las paredes.
+  for (const [x, z, escala] of [[-7.6, -4.7, 1], [-6.5, -5.0, 0.8], [7.6, -4.7, 1], [6.6, -5.0, 0.85]]) {
+    ctx.grupo.add(crearJarra({ x, z, y: 0, escala }));
+    ctx.obstaculos.push({ tipo: "circulo", x, z, r: 0.42 * escala });
+  }
+  for (const [x, z, escala] of [[-7.8, 2.6, 1], [7.9, 2.4, 0.9]]) {
+    ctx.grupo.add(crearCesto({ x, z, y: 0, escala }));
+    ctx.obstaculos.push({ tipo: "circulo", x, z, r: 0.45 * escala });
+  }
+  for (const [x, z, escala] of [[-7.9, -1.2, 1], [7.9, -1.4, 0.9]]) {
+    ctx.grupo.add(crearFardo({ x, z, y: 0, escala, semilla: Math.round(x * 3 + z) }));
+    ctx.obstaculos.push({ tipo: "circulo", x, z, r: 0.5 * escala });
+  }
+}
+
 export function construirEscena(clave, opciones = {}) {
   const datos = ESCENAS[clave];
   if (!datos) throw new Error("Escena desconocida: " + clave);
@@ -1873,6 +2027,7 @@ export function construirEscena(clave, opciones = {}) {
   else if (datos.base === "desiertoLiahona") construirDesiertoLiahona(ctx, datos);
   else if (datos.base === "costa") construirCosta(ctx, datos);
   else if (datos.base === "mar") construirMar(ctx, datos);
+  else if (datos.base === "tienda") construirTienda(ctx, datos, { planchas: !!opciones.planchas });
   return {
     clave,
     datos,

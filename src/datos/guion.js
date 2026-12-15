@@ -138,18 +138,14 @@ export const CAPITULOS = [
       },
       {
         id: "poder",
-        objetivo: "Tu padre quiere hablar a todos sus hijos. Reúnete con él.",
+        escena: "tienda",
+        objetivo: "Tu padre quiere hablar a todos sus hijos. Reúnete con él en la tienda.",
         guia: { npc: "lehi" },
-        mover: {
-          lehi: { x: 1, z: -12, yaw: 3.14 },
-          laman: { x: -3, z: -10, yaw: 1.2 },
-          lemuel: { x: -4.5, z: -12.5, yaw: 1.0 },
-          sam: { x: 0.5, z: -9, yaw: 3.0 }
-        },
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c2_poder" }]
       },
       {
         id: "sam",
+        escena: "valle",
         objetivo: "Habla con Sam, tu hermano.",
         guia: { npc: "sam" },
         eventos: [{ tipo: "hablar", id: "sam", dialogo: "c2_sam" }]
@@ -379,8 +375,11 @@ export const CAPITULOS = [
     pasos: [
       {
         id: "proposito",
+        escena: "tienda",
         objetivo: "Escucha a tu padre mientras explica el propósito de sus anales.",
         guia: { npc: "lehi" },
+        // Zoram ya está con la familia desde el capítulo 5.
+        mostrar: ["zoram"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_proposito" }]
       },
       {
@@ -388,28 +387,30 @@ export const CAPITULOS = [
         id: "mandato",
         objetivo: "Tu padre te pide que te sientes y escuches sus palabras.",
         guia: { npc: "lehi" },
-        mover: { lehi: { x: 6, z: -14, yaw: 3.14 } },
+        mostrar: ["zoram"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_mandato" }]
       },
       {
         id: "genealogia",
         objetivo: "Tu padre ha hablado de sus antepasados: los planes del Señor no fallan. Pregúntale por la promesa.",
         guia: { npc: "lehi" },
-        mover: { lehi: { x: 2, z: -8, yaw: 3.0 } },
+        mostrar: ["zoram"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_genealogia" }]
       },
       {
         ambiente: "dia",
         id: "escritura",
+        escena: "campamento",
         objetivo: "Tu padre te pide que escribas y que leas en voz alta lo que has puesto.",
         guia: { zona: "altar" },
         eventos: [{ tipo: "zona", id: "altar", dialogo: "c6_escritura" }]
       },
       {
         id: "silencio",
+        escena: "tienda",
         objetivo: "Los anales están completos. Habla con tu padre una última vez.",
         guia: { npc: "lehi" },
-        mover: { lehi: { x: 5, z: -12, yaw: 3.14 } },
+        mostrar: ["zoram"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c6_silencio" }]
       }
     ]
@@ -592,16 +593,20 @@ export const CAPITULOS = [
     pasos: [
       {
         id: "escucha",
+        escena: "tienda",
         objetivo: "Tu padre sigue hablando en la tienda. Escúchalo.",
         guia: { npc: "lehi" },
         // La familia de Ismael ya esta en el valle: se muestra al empezar.
-        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
+        mostrar: ["zoram", "ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c9_escucha" }]
       },
       {
         id: "mandato",
+        escena: "campamento",
         objetivo: "El Señor te ha mandado hacer tus propias planchas. Ve junto al altar, donde están los anales.",
         guia: { zona: "altar" },
+        // La familia de Ismael vuelve a verse en el campamento.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "altar", dialogo: "c9_mandato" }]
       },
       {
@@ -636,16 +641,20 @@ export const CAPITULOS = [
     pasos: [
       {
         id: "profeta",
+        escena: "tienda",
         objetivo: "Tu padre va a hablaros a todos. Escúchalo.",
         guia: { npc: "lehi" },
         // La familia de Ismael ya esta en el valle: se muestra al empezar.
-        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
+        mostrar: ["zoram", "ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c10_profeta" }]
       },
       {
         id: "bautismo",
+        escena: "campamento",
         objetivo: "Tu padre habla de un profeta que preparará el camino del Señor. Ve junto al altar.",
         guia: { zona: "altar" },
+        // La familia de Ismael vuelve a verse en el campamento.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "altar", dialogo: "c10_bautismo" }]
       },
       {
@@ -878,22 +887,27 @@ export const CAPITULOS = [
     pasos: [
       {
         id: "vuelta",
+        escena: "tienda",
         objetivo: "Vuelves a la tienda de tu padre.",
         guia: { zona: "tienda" },
         // La familia de Ismael ya esta en el valle: se muestra al empezar.
-        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
+        mostrar: ["zoram", "ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "tienda", dialogo: "c15_vuelta" }]
       },
       {
         id: "disputa",
         objetivo: "Tus hermanos disputan. Pregúntales por qué.",
         guia: { npc: "laman" },
+        mostrar: ["zoram"],
         eventos: [{ tipo: "hablar", id: "laman", dialogo: "c15_disputa" }]
       },
       {
         id: "olivo",
+        escena: "campamento",
         objetivo: "Explícales el olivo: las ramas naturales y el injerto. Ve junto al altar.",
         guia: { zona: "altar" },
+        // La familia de Ismael vuelve a verse en el campamento.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "altar", dialogo: "c15_olivo" }]
       },
       {
@@ -922,17 +936,21 @@ export const CAPITULOS = [
     pasos: [
       {
         id: "bodas",
+        escena: "tienda",
         objetivo: "Tus hermanos se han humillado. Ve a la tienda de tu padre.",
         guia: { zona: "tienda" },
         // La familia de Ismael ya esta en el valle: se muestra al empezar.
-        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
+        mostrar: ["zoram", "ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "tienda", dialogo: "c16_bodas" }]
       },
       {
         id: "esfera",
+        escena: "campamento",
         objetivo: "Tu padre ha encontrado una esfera a la entrada de la tienda. Mírala junto al altar.",
         guia: { zona: "altar" },
         liahona: [[3, -10], [8, -16]],
+        // La familia de Ismael vuelve a verse en el campamento.
+        mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
         eventos: [{ tipo: "zona", id: "altar", dialogo: "c16_esfera" }]
       },
       {
@@ -4004,6 +4022,14 @@ export const DIALOGOS = {
       { narracion: true, t: "Te detienes y elevas el corazón al Señor.", gesto: { nefi: "orar" } },
       { narracion: true, t: "Recuerdas las palabras de tu padre: el Señor no deja perecer a los que acuden a él.", ref: "1 Nefi 1:14", sonido: "campana", ef: { fe: 1 } },
       { narracion: true, t: "Sigues tu camino con el ánimo más firme.", gesto: { nefi: "quieto" } }
+    ]
+  },
+  // La misma oración, pero de rodillas: en los valles, Nefi se hinca para orar.
+  oracion_3: {
+    lineas: [
+      { narracion: true, t: "Te arrodillas y elevas el corazón al Señor.", gesto: { nefi: "arrodillado" } },
+      { narracion: true, t: "Recuerdas las palabras de tu padre: el Señor no deja perecer a los que acuden a él.", ref: "1 Nefi 1:14", sonido: "campana", ef: { fe: 1 } },
+      { narracion: true, t: "Te levantas con el ánimo más firme.", gesto: { nefi: "quieto" } }
     ]
   }
 };

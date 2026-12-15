@@ -81,9 +81,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **5502 comprobaciones, 0 fallos**.
+Estado actual: **5990 comprobaciones, 0 fallos**.
 
-La suite tiene dieciséis secciones:
+La suite tiene diecisiete secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -93,16 +93,17 @@ La suite tiene dieciséis secciones:
 | 4. La Liahona y el árbol de la vida | El surco de la Liahona, el árbol, la barra y el río |
 | 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
 | 6. Los modelos 3D de los personajes | Que cada personaje con modelo lo declare y que los `.glb` traigan sus animaciones |
-| 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
+| 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, el cabello de los ángeles en las dos representaciones, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
 | 8. La decoración de los escenarios | Que cada escena tenga sus props, que la ciudad de noche se quede sin mercado y que ningún personaje quede dentro de un obstáculo |
 | 9. Las elecciones del diálogo | Que el diálogo del Espíritu ofrezca sus dos opciones y que ningún fundido deje la pantalla a oscuras para siempre |
-| 10. Las texturas de detalle de los personajes | Que cada pieza lleve la textura de su rol, que las UVs no crucen la costura y que el cambio de ropas se vea en el modelo |
+| 10. Las texturas de detalle de los personajes | Que cada pieza lleve la textura de su rol, que las UVs no crucen la costura, que los materiales que brillan no reciban mapa de normales y que el cambio de ropas se vea en el modelo |
 | 11. Los capítulos 9 a 18 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
 | 12. Ismael | Que Ismael sea un hombre mayor y que su casa esté a las afueras de Jerusalén |
 | 13. Las ligaduras de Nefi | Que lo aten, que clame y que sea suelto |
 | 14. Los retos | Que no se pase de nivel sin superarlos |
 | 15. La música | Las pistas nuevas de los capítulos 1 a 3, la música de acción, la intensidad de la persecución y el volumen del polvo |
 | 16. La ropa, las hitboxes y la misión del capítulo 1 | Las ropas de Labán, los bancos y los puestos con hitbox, y que cada personaje cuente una sola vez |
+| 17. La oración hincada, la tienda de Lehi y la barra de hierro | Las posturas de rodillas y de sentado, el agarre de la mano, la tienda con sus salidas, y la barra con los que caminan tomados de ella |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -120,7 +121,8 @@ src/
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
-                      atado.js: las ligaduras de Nefi (posturas y cuerdas) del capitulo 7
+                      atado.js: las ligaduras de Nefi (cuerdas; las posturas vienen de posturas.js)
+                      posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
 tools/
   servidor.py         Servidor local de desarrollo, sin caché
@@ -146,7 +148,7 @@ las 33 fichas de `src/datos/fichas.js` declaran su modelo.
 | `nefi`, `lehi`, `sariah`, `laman`, `lemuel`, `sam` | La familia (y María, la virgen de Nazaret) | idle, caminar, correr, saltar, saludar |
 | `zoram` | Zoram, el que libera a Nefi | idle, caminar, correr, saltar, saludar |
 | `laban` | Labán, y Labán dormido | las anteriores, más `dormido` |
-| `angel` | El ángel, y Juan, el apóstol del Cordero | las anteriores, más `flotar` y `aparecer` |
+| `angel` | El ángel (con su cabello castaño), y Juan, el apóstol del Cordero | las anteriores, más `flotar` y `aparecer` |
 | `ismael` | Ismael, el padre de la familia que Nefi va a buscar a Jerusalén: un hombre mayor, de pelo y barba canos | idle, caminar, correr, saltar, saludar |
 | `nino` | Los niños: los de la ciudad, el hijo de Ismael, Jacob, José y el Cordero de Dios | idle, caminar, correr, saltar, saludar |
 | `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad, la familia de Ismael, el escriba y los siervos de Labán | idle, caminar, correr, saltar, saludar |
@@ -160,6 +162,10 @@ que corresponde a cada uno. Los animales tienen sus gestos propios (`picotear`, 
 
 Las fichas de la visión llevan `repintar`: el mismo modelo cambia de túnica y de manto, y así
 María va de blanco y azul, el Cordero de blanco y Juan de blanco.
+
+Las fichas de los ángeles (`angel` y `angelArbol`) llevan `cabello`: la figura de primitivas
+construye el pelo con ese color y el modelo 3D repinta el suyo, para que se distinga bien de la
+piel y de la túnica blanca. Juan, que usa el mismo modelo, conserva su pelo dorado original.
 
 Labán Dormido no es un modelo aparte: es el mismo `laban.glb` reproducido con la animación
 `dormido`, que se activa con el gesto `acostado` del capítulo 4.
@@ -300,6 +306,41 @@ La escena vive en `src/motor/atado.js` y la dirige `src/main.js`:
 El guion lo dirige con tres directivas de línea: `atado: true` (lo atan; `por` indica quién),
 `atado: false` (las ligaduras caen) y `acercar` (los personajes que se lanzan sobre él o se
 interponen). Si se retoma una partida guardada en mitad del episodio, Nefi sigue atado.
+
+### La oración de rodillas, la tienda de Lehi y la barra de hierro
+
+**Orar de rodillas.** Las posturas de los modelos 3D viven en `src/motor/posturas.js`: una
+postura completa (las ligaduras, orar de rodillas), una postura base que se aplica encima de la
+animación (estar sentado en el suelo) y un agarre que lleva la mano a un punto del mundo (la barra
+de hierro). Cuando Nefi ora en los valles del árbol de la vida (`arbol` y `vision`) se usa el
+diálogo `oracion_3`, que pide el gesto `arrodillado`: las rodillas y las espinillas en el suelo,
+el cuerpo vencido, las manos juntas delante del pecho y una respiración lenta. En los demás
+lugares la oración sigue de pie (`oracion_1` y `oracion_2`). La figura de primitivas, que se
+dibuja mientras llega el modelo, resuelve la postura con su propio gesto.
+
+**La tienda de Lehi.** Las pláticas de Lehi a la familia ya no ocurren en el descampado: pasan a
+la escena `tienda`, el interior de la tienda de Lehi, construida en `src/escenas.js` a partir de
+los datos de `src/datos/mapa.js`. La lona va tejida a franjas y solo se dibuja por dentro, así
+que la cámara, que queda fuera, ve el interior como si la tienda estuviera abierta en canal. La
+familia está sentada en semicírculo sobre las alfombras; Lehi habla desde el fondo, junto al
+atril de las planchas de bronce cuando Nefi ya las trae. Hay un candil con luz animada, jarras,
+cestos y fardos, y todo ello tiene su hitbox. Los pasos que ocurren en la tienda son el `poder`
+del capítulo 2; `proposito`, `mandato`, `genealogia` y `silencio` del 6; `escucha` del 9;
+`profeta` del 10; `vuelta` y `disputa` del 15; y `bodas` del 16. Zoram y la familia de Ismael
+empiezan ocultos y el guion los muestra cuando están con ellos.
+
+Al salir de la tienda se aparece junto a su puerta en el valle o en el campamento
+(`salidas.tienda`), mirando hacia ella y con la cámara fuera: la tienda queda detrás de Nefi,
+nunca entre él y la cámara. Mientras alguien habla, la cámara se centra en el que habla y, si
+Nefi, que está de pie, queda entre la cámara y él, se abre a un lado para que no lo tape.
+
+**La barra de hierro.** `crearBarraHierro` (en `src/motor/mundo.js`) levanta un tubo redondo de
+hierro claro sobre postes con remate, que sigue el terreno desde el vapor de tinieblas del oeste
+hasta el árbol de la vida, por la orilla del lado del árbol. No estorba el paso: se camina a su
+lado, tomándola con la mano. En la visión del capítulo 8, tres personajes de la escena —el niño,
+la panadera y el pastor— caminan asidos a la barra con la mano derecha (`caminantes` en los datos
+de la escena), la sueltan al llegar al árbol, toman el fruto que cuelga más a mano, se lo comen y
+vuelven por el otro lado de la barra para empezar de nuevo.
 
 ### La decoración de los escenarios
 

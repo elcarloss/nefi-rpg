@@ -6,6 +6,7 @@ import { cargarGuardado, guardar, borrarGuardado } from "./motor/guardado.js";
 import { crearInterfaz } from "./motor/ui.js";
 import { crearPersonaje, FICHAS } from "./motor/personajes.js";
 import { crearCuerdas, crearPostura, POSTURAS, buscarNodo } from "./motor/atado.js";
+import { crearAgarre } from "./motor/posturas.js";
 import { precargarModelos } from "./motor/modelos3d.js";
 import { AMBIENTES, mezclarAmbiente, crearCielo, crearLuces, crearNiebla, crearMarcador, crearOrbe, crearLiahona, crearArbolVida } from "./motor/mundo.js";
 import { construirEscena, liberarEscena } from "./escenas.js";
@@ -63,6 +64,8 @@ const G = {
   npcs: {},
   especiales: {},
   seguidores: [],
+  // Los que caminan tomados de la barra de hierro.
+  caminantes: [],
   obstaculos: [],
   historial: [],
   ambienteActual: null,
@@ -123,7 +126,11 @@ function prepararMundo(clave, ambiente) {
   G.atado = false;
   G.posturaAtado = null;
   G.cuerdas.ocultar();
-  G.mundo = construirEscena(clave, { noche: ambiente === "noche" });
+  G.mundo = construirEscena(clave, {
+    noche: ambiente === "noche",
+    // Las planchas de bronce están en la tienda de Lehi desde que Nefi las trae.
+    planchas: !!(G.estado && G.estado.inventario.includes("planchas"))
+  });
   G.claveEscena = clave;
   escena.add(G.mundo.grupo);
   G.obstaculos = G.mundo.obstaculos;
@@ -134,6 +141,8 @@ function prepararMundo(clave, ambiente) {
     g.position.set(p.x, altura(p.x, p.z), p.z);
     g.rotation.y = p.yaw || 0;
     g.userData.gesto = p.gesto || "quieto";
+    // En la tienda, la familia está sentada en el suelo.
+    g.userData.sentado = !!p.sentado;
     // Los personajes que solo aparecen en un momento del guion (la virgen, el
     // Cordero, Juan) empiezan ocultos y el guion los muestra cuando toca.
     g.visible = !p.oculto;
@@ -172,6 +181,7 @@ function prepararMundo(clave, ambiente) {
   G.liahona = null;
 
   G.mundo.grupo.add(G.jugador);
+  prepararCaminantes();
   G.historial = [];
   G.seguidores = [];
   G.persecucion = null;
@@ -184,9 +194,12 @@ function prepararMundo(clave, ambiente) {
   G.ambienteT = 1;
 }
 
-function colocarEnInicio(clave, cap) {
+function colocarEnInicio(clave, cap, desde) {
   const datos = ESCENAS[clave];
-  const ini = (datos && datos.inicio) || cap.inicio;
+  // Si se viene de otra escena que tiene una salida hacia esta, se aparece
+  // allí: junto a la puerta de la tienda de Lehi al salir de ella.
+  const salida = datos && datos.salidas && desde ? datos.salidas[desde] : null;
+  const ini = salida || (datos && datos.inicio) || cap.inicio;
   colocarJugador(ini.x, ini.z, ini.yaw || 0);
 }
 
@@ -365,6 +378,267 @@ function actualizarCuerdas(dt) {
   c.actualizar(dt, { origen: p, puntos: puntosDe(G.jugador) });
 }
 
+// ---------- Los que caminan tomados de la barra de hierro ----------
+// En la visión de Lehi (capítulo 8), algunos de los que están en el valle
+// caminan asidos a la barra desde el vapor de tinieblas hasta el árbol de la
+// vida, toman un fruto y se lo comen.
+const VELOCIDAD_BARRA = 1.9;
+const DISTANCIA_BARRA = 0.42;
+const vBarra = new THREE.Vector3();
+const vFruto = new THREE.Vector3();
+
+// Un punto del recorrido de la barra: 0 es el extremo del oeste y 1 el árbol.
+function puntoDeRuta(ruta, s) {
+  const n = ruta.length;
+  const f = Math.max(0, Math.min(1, s)) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(f));
+  const k = f - i;
+  const a = ruta[i];
+  const b = ruta[i + 1];
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const d = Math.hypot(dx, dz) || 1;
+  return { x: a[0] + dx * k, z: a[1] + dz * k, dx: dx / d, dz: dz / d };
+}
+
+// El sitio donde camina el que va tomado de la barra: a un lado, con la barra
+// siempre a su derecha. direccion = 1 hacia el árbol, -1 de vuelta.
+function sitioEnBarra(ruta, s, direccion) {
+  const p = puntoDeRuta(ruta, s);
+  return {
+    x: p.x + p.dz * direccion * DISTANCIA_BARRA,
+    z: p.z - p.dx * direccion * DISTANCIA_BARRA,
+    yaw: Math.atan2(p.dx * direccion, p.dz * direccion),
+    punto: p
+  };
+}
+
+function situarEnBarra(npc, c) {
+  const sitio = sitioEnBarra(c.barra.userData.ruta, c.s, c.direccion);
+  npc.position.x = sitio.x;
+  npc.position.z = sitio.z;
+  npc.rotation.y = sitio.yaw;
+  c.punto = sitio.punto;
+}
+
+// El punto de la barra que el caminante tiene a su lado.
+function puntoDeAgarre(npc) {
+  const c = npc.userData.caminante;
+  if (!c || !c.punto) return null;
+  return vBarra.set(c.punto.x, altura(c.punto.x, c.punto.z) + c.barra.userData.alto, c.punto.z);
+}
+
+// El fruto que cuelga más a mano del caminante.
+function frutoCercano(npc) {
+  const arbol = G.especiales.arbol;
+  const frutos = arbol && arbol.userData.frutos;
+  if (!frutos) return null;
+  let mejor = null;
+  let mejorD = Infinity;
+  for (const f of frutos.children) {
+    // Solo los que cuelgan a la altura de la mano.
+    if (!f.visible || f.position.y > 1.6) continue;
+    f.getWorldPosition(vFruto);
+    const d = Math.hypot(vFruto.x - npc.position.x, vFruto.z - npc.position.z);
+    if (d < mejorD) {
+      mejorD = d;
+      mejor = f;
+    }
+  }
+  return mejor;
+}
+
+function puntoDeFruto(npc) {
+  const c = npc.userData.caminante;
+  if (!c || !c.fruto) return null;
+  c.fruto.getWorldPosition(vFruto);
+  return vFruto;
+}
+
+function puntoDeBoca(npc) {
+  const cabeza = npc.userData.raiz ? buscarNodo(npc.userData.raiz, "cabeza") : null;
+  if (!cabeza) return null;
+  cabeza.updateWorldMatrix(true, false);
+  return vFruto.set(0, 0.05, 0.2).applyMatrix4(cabeza.matrixWorld);
+}
+
+// La mano libre: primero sube hacia el fruto, después lo lleva a la boca.
+const objetivoMano = (npc) => (npc.userData.caminante.fase === "alcanzar" ? puntoDeFruto(npc) : puntoDeBoca(npc));
+
+function soltarAgarre(c) {
+  if (c.control) c.control.soltar();
+  c.control = null;
+}
+
+// Toma la barra con la mano derecha. No se puede hasta que el brazo anterior
+// ha terminado de soltarse.
+function tomarBarra(npc, c) {
+  if (npc.userData.superposicion) return false;
+  c.control = crearAgarre(npc, "der", () => puntoDeAgarre(npc));
+  return true;
+}
+
+// El fruto pasa del árbol a la mano del caminante.
+function darFruto(npc, c) {
+  const arbol = G.especiales.arbol;
+  const mat = arbol && arbol.userData.materialFruto;
+  const mano = npc.userData.raiz ? buscarNodo(npc.userData.raiz, "mano_izq") : null;
+  c.fruto.visible = false;
+  if (!mano || !mat) return;
+  const fruta = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mat);
+  fruta.position.set(0, -0.06, 0.07);
+  mano.add(fruta);
+  c.mano = fruta;
+}
+
+function quitarFruto(c) {
+  if (!c.mano) return;
+  c.mano.removeFromParent();
+  c.mano.geometry.dispose();
+  c.mano = null;
+}
+
+// Camina en línea recta hasta un punto; devuelve true al llegar.
+function moverHacia(npc, x, z, vel, dt) {
+  const dx = x - npc.position.x;
+  const dz = z - npc.position.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.1) return true;
+  const paso = Math.min(d, vel * dt);
+  npc.position.x += (dx / d) * paso;
+  npc.position.z += (dz / d) * paso;
+  npc.rotation.y = Math.atan2(dx, dz);
+  npc.userData.moviendose = true;
+  npc.userData.velocidad = vel;
+  return false;
+}
+
+function prepararCaminantes() {
+  G.caminantes = [];
+  const barra = G.especiales.barra;
+  const tabla = ESCENAS[G.claveEscena].caminantes;
+  if (!barra || !barra.userData.ruta || !tabla) return;
+  for (const [id, avance] of Object.entries(tabla)) {
+    const npc = G.npcs[id];
+    if (!npc) continue;
+    const c = { fase: "ida", t: 0, s: avance, direccion: 1, barra, punto: null, fruto: null, mano: null, control: null };
+    npc.userData.caminante = c;
+    G.caminantes.push(npc);
+    situarEnBarra(npc, c);
+    tomarBarra(npc, c);
+  }
+}
+
+// Al llegar al árbol, suelta la barra y va hacia el fruto.
+function irPorFruto(npc, c) {
+  const fruto = frutoCercano(npc);
+  if (!fruto) {
+    // No queda ningún fruto a mano: vuelve por donde vino.
+    c.fase = "regreso";
+    return;
+  }
+  soltarAgarre(c);
+  c.fruto = fruto;
+  c.fase = "fruto";
+}
+
+function actualizarCaminantes(dt) {
+  for (const npc of G.caminantes) {
+    if (!npc.visible) continue;
+    const u = npc.userData;
+    const c = u.caminante;
+    const ruta = c.barra.userData.ruta;
+    const largo = c.barra.userData.largo;
+    u.moviendose = false;
+    if (c.fase === "ida" || c.fase === "vuelta") {
+      c.s += ((c.fase === "ida" ? 1 : -1) * VELOCIDAD_BARRA * dt) / largo;
+      const fin = c.fase === "ida" ? c.s >= 1 : c.s <= 0;
+      c.s = Math.max(0, Math.min(1, c.s));
+      situarEnBarra(npc, c);
+      if (!fin) {
+        u.moviendose = true;
+        u.velocidad = VELOCIDAD_BARRA;
+      } else if (c.fase === "ida") {
+        irPorFruto(npc, c);
+      } else {
+        // Al final del recorrido suelta la barra y descansa.
+        soltarAgarre(c);
+        c.fase = "espera";
+        c.t = 2.5;
+      }
+      continue;
+    }
+    if (c.fase === "fruto") {
+      const arbol = G.especiales.arbol;
+      if (!c.fruto || !arbol) {
+        c.fase = "regreso";
+        continue;
+      }
+      // El fruto gira con la copa: se va siempre hacia donde está ahora.
+      c.fruto.getWorldPosition(vFruto);
+      const dx = vFruto.x - arbol.position.x;
+      const dz = vFruto.z - arbol.position.z;
+      const d = Math.hypot(dx, dz) || 1;
+      if (moverHacia(npc, vFruto.x + (dx / d) * 0.3, vFruto.z + (dz / d) * 0.3, VELOCIDAD_BARRA * 1.2, dt)) {
+        npc.rotation.y = Math.atan2(arbol.position.x - npc.position.x, arbol.position.z - npc.position.z);
+        c.fase = "alcanzar";
+        c.t = 0;
+      }
+      continue;
+    }
+    if (c.fase === "alcanzar") {
+      if (!c.control && !u.superposicion) c.control = crearAgarre(npc, "izq", objetivoMano);
+      c.t += dt;
+      if (c.t >= 0.8) {
+        darFruto(npc, c);
+        c.fase = "comer";
+        c.t = 0;
+      }
+      continue;
+    }
+    if (c.fase === "comer") {
+      c.t += dt;
+      if (c.mano) c.mano.scale.setScalar(Math.max(0.02, 1 - c.t / 1.9));
+      if (c.t >= 2.4) {
+        quitarFruto(c);
+        soltarAgarre(c);
+        c.fase = "regreso";
+      }
+      continue;
+    }
+    if (c.fase === "regreso") {
+      // Vuelve al extremo de la barra, por el otro lado, y la toma otra vez.
+      const sitio = sitioEnBarra(ruta, 1, -1);
+      if (moverHacia(npc, sitio.x, sitio.z, VELOCIDAD_BARRA, dt)) {
+        npc.rotation.y = sitio.yaw;
+        c.s = 1;
+        c.direccion = -1;
+        situarEnBarra(npc, c);
+        if (tomarBarra(npc, c)) c.fase = "vuelta";
+      }
+      continue;
+    }
+    if (c.fase === "espera") {
+      c.t -= dt;
+      if (c.t <= 0) c.fase = "cruzar";
+      continue;
+    }
+    if (c.fase === "cruzar") {
+      // Rodea el extremo de la barra para volver a tomarla por el otro lado.
+      const sitio = sitioEnBarra(ruta, 0, 1);
+      if (moverHacia(npc, sitio.x, sitio.z, VELOCIDAD_BARRA, dt)) {
+        npc.rotation.y = sitio.yaw;
+        c.s = 0;
+        c.direccion = 1;
+        situarEnBarra(npc, c);
+        if (c.fruto) c.fruto.visible = true;
+        c.fruto = null;
+        if (tomarBarra(npc, c)) c.fase = "ida";
+      }
+    }
+  }
+}
+
 // ---------- Estado y pasos ----------
 function estadoInicialDe(capitulo) {
   const estado = J.crearEstado(capitulo);
@@ -411,8 +685,9 @@ function aplicarPaso() {
   }
   const clave = J.escenaDePaso(cap, G.estado.paso);
   if (G.claveEscena !== clave) {
+    const anterior = G.claveEscena;
     prepararMundo(clave, paso.ambiente || cap.ambiente);
-    colocarEnInicio(clave, cap);
+    colocarEnInicio(clave, cap, anterior);
   }
   const ambiente = AMBIENTES[paso.ambiente || cap.ambiente];
   // El paisaje sonoro sigue a la escena y a la hora del paso.
@@ -574,7 +849,10 @@ async function reproducirDialogo(dialogo) {
           G.fondoNegro = false;
           await ui.fundido(false, 700);
         }
-        G.enfoque = linea.enfocar || null;
+        // En la tienda, los que hablan están sentados y Nefi, de pie, puede
+        // taparlos: la cámara se centra en el que habla.
+        const hablante = G.claveEscena === "tienda" && linea.q && posicionDe(linea.q) ? linea.q : null;
+        G.enfoque = linea.enfocar || hablante || null;
         prepararLinea(linea);
       },
       alElegir: async (ef) => {
@@ -1002,7 +1280,9 @@ function actualizarNpcs(dt) {
   for (const id of Object.keys(G.npcs)) {
     const npc = G.npcs[id];
     if (!npc.visible) continue;
-    if (pers.includes(id)) {
+    if (npc.userData.caminante) {
+      // el movimiento lo lleva la barra de hierro
+    } else if (pers.includes(id)) {
       // el movimiento lo lleva la persecución
     } else if (G.seguidores.includes(id)) {
       moverSeguidor(dt, npc, G.seguidores.indexOf(id));
@@ -1226,6 +1506,21 @@ function actualizarCamara(dt) {
   } else if (G.modo === "titulo") {
     c.yaw += dt * 0.1;
   }
+  // En la tienda, los que hablan están sentados y Nefi, de pie, puede taparlos:
+  // si queda entre la cámara y el que habla, la cámara se abre a un lado.
+  if (G.enfoque && G.claveEscena === "tienda") {
+    const foco = posicionDe(G.enfoque);
+    if (foco && foco !== G.jugador.position) {
+      const hacia = Math.atan2(G.jugador.position.x - foco.x, G.jugador.position.z - foco.z);
+      const desfase = Math.atan2(Math.sin(c.yaw - hacia), Math.cos(c.yaw - hacia));
+      if (Math.abs(desfase) < 0.8) {
+        // Hacia el centro de la tienda, para ver a la familia detrás del que habla.
+        const lado = foco.x > 0.5 ? -1 : foco.x < -0.5 ? 1 : desfase >= 0 ? 1 : -1;
+        const abrir = Math.atan2(Math.sin(hacia + lado * 0.8 - c.yaw), Math.cos(hacia + lado * 0.8 - c.yaw));
+        c.yaw += abrir * Math.min(1, dt * 4);
+      }
+    }
+  }
   const objetivo = (G.enfoque && posicionDe(G.enfoque)) || G.jugador.position;
   const dist = G.enfoque ? 6.2 : c.dist;
   const desplazamiento = new THREE.Vector3(
@@ -1266,6 +1561,7 @@ function cuadro(ahora) {
   G.tiempo += dt;
 
   actualizarJugador(dt);
+  actualizarCaminantes(dt);
   actualizarNpcs(dt);
   if (G.modo === "jugando") {
     revisarZonas();

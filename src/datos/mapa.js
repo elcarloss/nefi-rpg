@@ -130,6 +130,11 @@ export function alturaMar(x, z) {
   return dentro ? 1.3 : -3;
 }
 
+// El interior de la tienda de Lehi: el suelo es llano.
+export function alturaTienda() {
+  return 0;
+}
+
 const LIMITES_CIUDAD = { minX: -60, maxX: 60, minZ: -64, maxZ: 58 };
 
 export const ESCENAS = {
@@ -240,6 +245,9 @@ export const ESCENAS = {
     altura: alturaValle,
     limites: { minX: -46, maxX: 46, minZ: -46, maxZ: 46 },
     inicio: { x: 0, z: -42, yaw: 0 },
+    // Al volver de la tienda de Lehi se aparece junto a su puerta, mirando
+    // hacia ella: así la cámara queda fuera y se ve la entrada.
+    salidas: { tienda: { x: 13.9, z: -13.0, yaw: 2.84 } },
     zonas: {
       altar: { x: 4, z: -9, r: 3.2 },
       rio: { x: -8, z: -5.5, r: 3.5 },
@@ -303,7 +311,7 @@ export const ESCENAS = {
       sam: { x: 4, z: -19, yaw: 0.6 },
       zoram: { x: -2, z: -30, yaw: 0.6 }
     },
-    oraciones: [{ id: "oracion_arbol", x: -6, z: -20, dialogo: "oracion_2" }]
+    oraciones: [{ id: "oracion_arbol", x: -6, z: -20, dialogo: "oracion_3" }]
   },
   // El campamento del valle de Lemuel, tras el regreso con las planchas de bronce.
   // Capitulos 5 y 6.
@@ -313,6 +321,9 @@ export const ESCENAS = {
     altura: alturaCampamento,
     limites: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 },
     inicio: { x: 0, z: -44, yaw: 0 },
+    // Al volver de la tienda de Lehi se aparece junto a su puerta, mirando
+    // hacia ella: así la cámara queda fuera y se ve la entrada.
+    salidas: { tienda: { x: 14.65, z: -15.7, yaw: 2.79 } },
     zonas: {
       tienda: { x: 12, z: -18, r: 5 },
       altar: { x: 3, z: -10, r: 3.4 },
@@ -429,7 +440,38 @@ export const ESCENAS = {
       paloma: { x: 4, z: -22, yaw: 0, ficha: "paloma" },
       cuervo: { x: -8, z: -18, yaw: 2.4, ficha: "cuervo" }
     },
-    oraciones: [{ id: "oracion_vision", x: -7, z: -22, dialogo: "oracion_2" }]
+    oraciones: [{ id: "oracion_vision", x: -7, z: -22, dialogo: "oracion_3" }],
+    // Los que caminan tomados de la barra de hierro, y en qué punto del
+    // recorrido empiezan: 0 es el extremo del oeste y 1 el árbol.
+    caminantes: { nino: 0.18, panadera: 0.52, pastor: 0.84 }
+  },
+
+  // El interior de la tienda de Lehi: donde se reúne la familia para las
+  // pláticas. La familia está sentada en semicírculo; Zoram y la familia de
+  // Ismael empiezan ocultos y el guion los muestra cuando están con ellos.
+  tienda: {
+    nombre: "La tienda de Lehi",
+    base: "tienda",
+    altura: alturaTienda,
+    limites: { minX: -8.4, maxX: 8.4, minZ: -5.4, maxZ: 5.4 },
+    inicio: { x: 0, z: 4.3, yaw: 3.14 },
+    zonas: {
+      tienda: { x: 0, z: -0.6, r: 2.6 }
+    },
+    npcs: {
+      lehi: { x: 0, z: -3.5, yaw: 0, sentado: true },
+      saria: { x: -2.5, z: -2.7, yaw: 0.85, sentado: true },
+      sam: { x: 2.5, z: -2.7, yaw: -0.85, sentado: true },
+      laman: { x: -4.3, z: -0.6, yaw: 1.55, sentado: true },
+      lemuel: { x: 4.3, z: -0.6, yaw: -1.55, sentado: true },
+      zoram: { x: -3.4, z: 1.9, yaw: 2.18, sentado: true, oculto: true },
+      ismael: { x: 3.4, z: 1.9, yaw: -2.18, sentado: true, oculto: true },
+      ismaelEsposa: { x: 5.3, z: 1.2, yaw: -1.88, sentado: true, oculto: true },
+      ismaelHijo: { x: 5.0, z: 3.0, yaw: -2.18, sentado: true, oculto: true },
+      ismaelHija1: { x: 3.0, z: 3.4, yaw: -2.49, sentado: true, oculto: true },
+      ismaelHija2: { x: 6.4, z: 2.2, yaw: -1.97, sentado: true, oculto: true }
+    },
+    oraciones: []
   },
 
   // ---------- Capitulos 9 a 18 ----------

@@ -15,7 +15,7 @@
 import * as THREE from "../../vendor/three.module.js";
 import { GLTFLoader } from "../../vendor/addons/loaders/GLTFLoader.js";
 import { FICHAS } from "../datos/fichas.js";
-import { texturizarModelo } from "./texturas.js";
+import { texturizarModelo, nombrePieza } from "./texturas.js";
 
 // Tipos de esqueleto que reconoce el motor.
 export const TIPO_HUMANOIDE = "humanoide";
@@ -37,8 +37,9 @@ const MODELOS = {
   // --- Los que tratan con la familia ---
   zoram: { archivo: "zoram.glb", escala: 1.16, tunica: "9a958c", manto: "6b6a5f" },
   laban: { archivo: "laban.glb", escala: 1.1, tunica: "8a6a3a", manto: "5a2a6a" },
-  angel: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
-  angelArbol: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
+  // "pelo" es el color del cabello en el modelo: la ficha puede repintarlo.
+  angel: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", pelo: "d9b46a", tipo: TIPO_HUMANOIDE },
+  angelArbol: { archivo: "angel.glb", escala: 1.06, tunica: "f4efe8", manto: "f4efe8", pelo: "d9b46a", tipo: TIPO_HUMANOIDE },
   ismaelHija1: { archivo: "panadera.glb", escala: 1.0, tunica: "a89a7c", manto: "8a6a7a" },
   ismaelHija2: { archivo: "panadera.glb", escala: 0.97, tunica: "a89a7c", manto: "8a6a7a" },
   jacob: { archivo: "nino.glb", escala: 0.95, tunica: "3d6b52", manto: "a86a32" },
@@ -79,6 +80,7 @@ const GESTO_ANIMACION = {
   senalar: "saludar",
   temblar: "idle",
   arrodillado: "idle",
+  sentado: "idle",
   acostado: "dormido",
   golpear: "golpear",
   reprender: "reprender",
@@ -190,6 +192,24 @@ export function crearPersonajeModelo(id, ficha, gltf) {
     o.receiveShadow = false;
   });
   grupo.add(raiz);
+
+  // Las fichas que declaran "cabello" repintan el pelo del modelo: así el
+  // ángel lleva un cabello bien visible sobre la túnica blanca. Se hace antes
+  // de texturizar, para que la textura se elija con el color nuevo.
+  if (ficha && ficha.cabello !== undefined && conf.pelo) {
+    const color = new THREE.Color(ficha.cabello);
+    raiz.traverse((o) => {
+      if (!o.isMesh || !/^cabeza/.test(nombrePieza(o))) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mat of mats) {
+        if (!mat || !mat.color || mat.color.getHexString() !== conf.pelo) continue;
+        // El modelo trae un poco de emisión propia: se guarda la proporción.
+        const proporcion = mat.emissive ? mat.emissive.r / Math.max(mat.color.r, 1e-6) : 0;
+        mat.color.copy(color);
+        if (mat.emissive) mat.emissive.copy(color).multiplyScalar(proporcion);
+      }
+    });
+  }
 
   const mixer = new THREE.AnimationMixer(raiz);
   const clips = {};

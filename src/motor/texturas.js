@@ -254,7 +254,10 @@ export function aplicarTextura(material, rol, texturas) {
   const t = texturas && texturas[rol];
   if (!t || !material || !("map" in material)) return false;
   material.map = t.mapa;
-  if (t.normal) {
+  // Los materiales que no admiten relieve (los de las figuras que brillan, que
+  // son MeshBasicMaterial) no pueden llevar mapa de normales: ponérselo hace
+  // fallar el dibujo.
+  if (t.normal && "normalMap" in material) {
     material.normalMap = t.normal;
     if (material.normalScale) material.normalScale.set(t.relieve, t.relieve);
   }

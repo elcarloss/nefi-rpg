@@ -14,7 +14,9 @@ export const FICHAS = {
   // --- Los que tratan con la familia ---
   zoram: { nombre: "Zoram", tunica: 0x5a5a66, manto: 0x8a8478, piel: 0xc99868, escala: 1.0, modelo: "zoram" },
   laban: { nombre: "Labán", tunica: 0x4a2a5a, manto: 0x8a2f3a, piel: 0xc48f60, barba: true, escala: 1.1, rico: true, modelo: "laban" },
-  angel: { nombre: "Ángel", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
+  // "cabello" es el color del pelo: se pinta en la figura de primitivas y
+  // repinta el del modelo 3D, para que no se confunda con la túnica blanca.
+  angel: { nombre: "Ángel", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, cabello: 0x8a5a22, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
   ismael: { nombre: "Ismael", tunica: 0xdcd0b4, manto: 0x7a5230, piel: 0xc0905f, barba: true, escala: 1.03, modelo: "ismael" },
   ismaelHijo: { nombre: "Hijo de Ismael", tunica: 0x7a5a8a, manto: 0xa89a7a, piel: 0xd4a070, joven: true, escala: 0.96, modelo: "nino" },
   ismaelEsposa: { nombre: "Esposa de Ismael", tunica: 0x8a6a7a, manto: 0xd8c8b0, piel: 0xd9a577, mujer: true, escala: 0.94, modelo: "panadera" },
@@ -36,7 +38,7 @@ export const FICHAS = {
   cuervo: { nombre: "Cuervo", tunica: 0x1a1a20, manto: 0x1a1a20, piel: 0x1a1a20, escala: 0.6, animal: true, modelo: "cuervo" },
   paloma: { nombre: "Paloma", tunica: 0x8a8a92, manto: 0x8a8a92, piel: 0x8a8a92, escala: 0.5, animal: true, modelo: "paloma" },
 
-  angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
+  angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, cabello: 0x8a5a22, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
 
   // --- La familia de Ismael y los hijos del desierto ---
   ismaelHija1: { nombre: "Hija de Ismael", tunica: 0x6a8a9a, manto: 0xe8dcc0, piel: 0xd9a577, mujer: true, escala: 0.94, modelo: "panadera", repintar: { tunica: 0x6a8a9a, manto: 0xe8dcc0 } },

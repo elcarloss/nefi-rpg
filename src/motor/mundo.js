@@ -1362,6 +1362,10 @@ export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
     frutos.add(fruta);
   }
   grupo.add(frutos);
+  // El motor necesita los frutos y su material: los que caminan tomados de la
+  // barra de hierro toman uno y se lo comen.
+  grupo.userData.frutos = frutos;
+  grupo.userData.materialFruto = matFruto;
 
   // Manantial en la base, con agua luminosa.
   const agua = new THREE.Mesh(
@@ -1393,6 +1397,60 @@ export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
     halo.scale.set(6.5 * p, 6.5 * p, 1);
   };
   grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 1.5 }];
+  return grupo;
+}
+
+// La barra de hierro: un tubo redondo de hierro que sigue el terreno sobre
+// postes, desde el vapor de tinieblas hasta el árbol de la vida. No estorba
+// el paso: se camina a su lado, tomándola con la mano.
+export function crearBarraHierro({ puntos, altura, alto = 1.05, radio = 0.07, separacion = 3.4 }) {
+  const grupo = new THREE.Group();
+  // El trazado: una curva suave por los puntos dados, a la altura de la mano.
+  const guia = new THREE.CatmullRomCurve3(
+    puntos.map(([x, z]) => new THREE.Vector3(x, altura(x, z) + alto, z)),
+    false,
+    "centripetal"
+  );
+  const largo = guia.getLength();
+  const muestras = Math.max(24, Math.round(largo / 0.5));
+  const pts = guia.getSpacedPoints(muestras);
+  // La barra se ajusta al terreno punto a punto, para que no se hunda ni flote.
+  for (const p of pts) p.y = altura(p.x, p.z) + alto;
+  const curva = new THREE.CatmullRomCurve3(pts);
+
+  // Hierro claro, con un brillo propio: en el vapor de tinieblas tiene que
+  // distinguirse bien del suelo oscuro.
+  const matHierro = new THREE.MeshStandardMaterial({
+    color: 0xa9b2c4,
+    roughness: 0.34,
+    metalness: 0.62,
+    emissive: 0x3a4660,
+    emissiveIntensity: 0.6
+  });
+  const tubo = new THREE.Mesh(new THREE.TubeGeometry(curva, muestras * 2, radio, 10, false), matHierro);
+  tubo.castShadow = true;
+  grupo.add(tubo);
+
+  // Los postes: uno cada cierto trecho, con un remate donde se une a la barra.
+  const matPoste = new THREE.MeshStandardMaterial({ color: 0x565c6a, roughness: 0.5, metalness: 0.6 });
+  const postes = Math.max(2, Math.round(largo / separacion));
+  for (let i = 0; i <= postes; i++) {
+    const p = pts[Math.round((i / postes) * (pts.length - 1))];
+    const suelo = altura(p.x, p.z);
+    const h = p.y - suelo + 0.1;
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, h, 8), matPoste);
+    poste.position.set(p.x, suelo + h / 2 - 0.05, p.z);
+    poste.castShadow = true;
+    grupo.add(poste);
+    const remate = new THREE.Mesh(new THREE.SphereGeometry(radio * 1.8, 10, 8), matHierro);
+    remate.position.copy(p);
+    grupo.add(remate);
+  }
+
+  // El recorrido, para los que caminan tomados de la barra.
+  grupo.userData.ruta = pts.map((p) => [p.x, p.z]);
+  grupo.userData.largo = largo;
+  grupo.userData.alto = alto;
   return grupo;
 }
 

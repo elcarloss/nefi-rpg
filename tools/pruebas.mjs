@@ -16,6 +16,7 @@ const { ESCENAS, alturaMar } = await import("../src/datos/mapa.js");
 const { VERSICULOS } = await import("../src/datos/versiculos.js");
 const { construirEscena } = await import("../src/escenas.js");
 const { resolverColision, estaLibre } = await import("../src/motor/colisiones.js");
+const THREE = await import("../vendor/three.module.js");
 
 let fallos = 0;
 let comprobaciones = 0;
@@ -436,6 +437,117 @@ const glbAngel = JSON.parse(fs.readFileSync(path.join(carpetaModelos, "angel.glb
 comprobar(glbAngel.animations.some((a) => a.name === "flotar"), "El modelo del ángel debería tener la animación 'flotar'");
 comprobar(glbAngel.animations.some((a) => a.name === "aparecer"), "El modelo del ángel debería tener la animación 'aparecer'");
 
+// Los ángeles nunca aparecen sin cabello: la ficha declara el color del pelo,
+// el modelo trae su malla en la cabeza y las dos representaciones lo pintan.
+for (const id of ["angel", "angelArbol"]) {
+  const f = FICHAS_PERSONAJE[id];
+  comprobar(f.cabello !== undefined, "La ficha " + id + " debería declarar el color de su cabello");
+  const luzPelo = new THREE.Color(f.cabello).getHSL({}).l;
+  const luzTunica = new THREE.Color(f.tunica).getHSL({}).l;
+  comprobar(
+    luzPelo < 0.5 && luzTunica > 0.85,
+    "El cabello de " + id + " debe contrastar con la túnica blanca (pelo " + luzPelo.toFixed(2) + ", túnica " + luzTunica.toFixed(2) + ")"
+  );
+}
+
+// El modelo del ángel trae la malla del cabello en la cabeza.
+const matPeloAngel = glbAngel.materials.findIndex((m) => m.name === "c_d9b46a");
+const nodoCabezaAngel = glbAngel.nodes.find((n) => n.name === "cabeza" && n.mesh !== undefined);
+const mallaCabezaAngel = nodoCabezaAngel ? glbAngel.meshes[nodoCabezaAngel.mesh] : null;
+comprobar(matPeloAngel >= 0, "El modelo del ángel debería traer un material para el cabello");
+comprobar(
+  !!mallaCabezaAngel && mallaCabezaAngel.primitives.some((p) => p.material === matPeloAngel),
+  "La cabeza del modelo del ángel debería traer la malla del cabello"
+);
+
+// La figura de primitivas (el respaldo que se dibuja si no carga el modelo)
+// también lleva cabello, y sin turbante.
+const { crearPersonaje } = await import("../src/motor/personajes.js");
+for (const id of ["angel", "angelArbol"]) {
+  const figura = crearPersonaje(id);
+  const u = figura.userData;
+  const cabellos = [];
+  u.cabeza.traverse((o) => {
+    if (o.isMesh && o.name === "cabello") cabellos.push(o);
+  });
+  const hexPelo = new THREE.Color(FICHAS_PERSONAJE[id].cabello).getHexString();
+  comprobar(cabellos.length >= 3, "La figura de primitivas de " + id + " debería llevar cabello (mallas: " + cabellos.length + ")");
+  comprobar(cabellos.every((m) => m.material.color.getHexString() === hexPelo), "Todo el cabello de " + id + " debería ir del color de la ficha");
+  comprobar(
+    u.materiales.cabello.length === 1 && cabellos.every((m) => m.material === u.materiales.cabello[0]),
+    "El motor debería poder repintar el cabello de " + id
+  );
+  // El casquete sube por encima de la cabeza y la melena cae por debajo.
+  const alcance = cabellos.map((m) => {
+    m.geometry.computeBoundingBox();
+    const caja = m.geometry.boundingBox;
+    return { arriba: caja.max.y * m.scale.y + m.position.y, abajo: caja.min.y * m.scale.y + m.position.y };
+  });
+  comprobar(Math.max(...alcance.map((a) => a.arriba)) > 0.17, "El cabello de " + id + " debe cubrir la parte alta de la cabeza");
+  comprobar(Math.min(...alcance.map((a) => a.abajo)) < -0.17, "El cabello de " + id + " debe caer por debajo de la cabeza");
+  const conManto = u.cabeza.children.filter((o) => o.isMesh && o.material === u.materiales.manto[0]);
+  comprobar(conManto.length === 0, "La cabeza de " + id + " no debería llevar turbante");
+}
+
+// El modelo 3D: la ficha repinta el pelo de la cabeza con su color, y solo eso.
+const { crearPersonajeModelo } = await import("../src/motor/modelos3d.js");
+const gltfDePrueba = () => {
+  const escena = new THREE.Group();
+  const cabeza = new THREE.Group();
+  cabeza.name = "cabeza";
+  // El cargador deja las piezas con varios materiales como mallas hijas.
+  const matPelo = new THREE.MeshStandardMaterial({ color: 0xd9b46a });
+  matPelo.emissive.copy(matPelo.color).multiplyScalar(0.08);
+  const pelo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), matPelo);
+  pelo.name = "malla_0";
+  const piel = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe9bd98 }));
+  piel.name = "malla_1";
+  cabeza.add(pelo, piel);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1, 8), new THREE.MeshStandardMaterial({ color: 0xf4efe8 }));
+  torso.name = "torso";
+  escena.add(cabeza, torso);
+  return { scene: escena, animations: [] };
+};
+const mallaDe = (raiz, nombre) => {
+  let encontrada = null;
+  raiz.traverse((o) => {
+    if (!encontrada && o.isMesh && o.name === nombre) encontrada = o;
+  });
+  return encontrada;
+};
+const modeloAngel = crearPersonajeModelo("angel", FICHAS_PERSONAJE.angel, gltfDePrueba());
+comprobar(!!modeloAngel, "crearPersonajeModelo debería crear el ángel de prueba");
+if (modeloAngel) {
+  const pelo = mallaDe(modeloAngel.grupo, "malla_0");
+  const piel = mallaDe(modeloAngel.grupo, "malla_1");
+  const torso = mallaDe(modeloAngel.grupo, "torso");
+  const hexPelo = new THREE.Color(FICHAS_PERSONAJE.angel.cabello).getHexString();
+  comprobar(pelo.material.color.getHexString() === hexPelo, "El pelo del modelo del ángel debería repintarse con el color de la ficha");
+  comprobar(piel.material.color.getHexString() === "e9bd98", "La piel de la cabeza no debería repintarse");
+  comprobar(torso.material.color.getHexString() === "f4efe8", "La túnica del ángel no debería repintarse");
+  const emision = pelo.material.emissive.r / pelo.material.color.r;
+  comprobar(Math.abs(emision - 0.08) < 1e-6, "El pelo repintado debería conservar su proporción de emisión (" + emision.toFixed(4) + ")");
+}
+// Juan usa el mismo modelo, pero conserva su pelo dorado.
+const modeloJuan = crearPersonajeModelo("juan", FICHAS_PERSONAJE.juan, gltfDePrueba());
+comprobar(
+  !!modeloJuan && mallaDe(modeloJuan.grupo, "malla_0").material.color.getHexString() === "d9b46a",
+  "Juan debería conservar el pelo dorado del modelo"
+);
+
+// Todas las escenas donde sale el ángel usan la ficha que declara el cabello.
+let aparicionesAngel = 0;
+const contarApariciones = (lista) => {
+  for (const l of lista) {
+    if ((l.mostrar || []).includes("angel")) aparicionesAngel++;
+    for (const op of l.eleccion || []) contarApariciones(op.sigue || []);
+  }
+};
+for (const d of Object.values(DIALOGOS)) contarApariciones(d.lineas);
+for (const c of CAPITULOS) for (const p of c.pasos) if ((p.mostrar || []).includes("angel")) aparicionesAngel++;
+comprobar(aparicionesAngel >= 5, "El ángel debería aparecer en al menos cinco momentos del guion, aparece en " + aparicionesAngel);
+console.log("   apariciones del ángel en el guion: " + aparicionesAngel);
+
 const glbLaban = JSON.parse(fs.readFileSync(path.join(carpetaModelos, "laban.glb")).toString("latin1").slice(20, 20 + fs.readFileSync(path.join(carpetaModelos, "laban.glb")).readUInt32LE(12)));
 comprobar(glbLaban.animations.some((a) => a.name === "dormido"), "El modelo de Labán debería tener la animación 'dormido'");
 
@@ -638,7 +750,6 @@ comprobar(
 seccion("10. Las texturas de detalle de los personajes");
 
 const T = await import("../src/motor/texturas.js");
-const THREE = await import("../vendor/three.module.js");
 
 // En las pruebas no hay lienzo de verdad: el modulo tiene que darse cuenta y
 // dejar los personajes sin textura, sin romper.
@@ -722,6 +833,34 @@ const porColorPrueba = T.texturizarModelo(raizPrueba, { tunica: "e8dcc0", manto:
 comprobar(!!porColorPrueba, "texturizarModelo deberia devolver los materiales por color");
 comprobar(!!porColorPrueba && porColorPrueba.get("e8dcc0").includes(matTunicaPrueba), "La tunica deberia ser el material que se dibuja");
 
+// Un material que no admite relieve (el de las figuras que brillan, que es un
+// MeshBasicMaterial) recibe el mapa de color pero no el de normales: ponérselo
+// hace fallar el dibujo.
+const texturasFalsas = { tela: { mapa: { id: "mapa" }, normal: { id: "normal" }, relieve: 0.6 } };
+const matBasico = new THREE.MeshBasicMaterial({ color: 0xffffff });
+comprobar(T.aplicarTextura(matBasico, "tela", texturasFalsas), "aplicarTextura debería aceptar un material básico");
+comprobar(matBasico.map === texturasFalsas.tela.mapa, "El material básico debería recibir el mapa de color");
+comprobar(!("normalMap" in matBasico), "El material básico no debería tener mapa de normales");
+const matEstandar = new THREE.MeshStandardMaterial({ color: 0xffffff });
+comprobar(T.aplicarTextura(matEstandar, "tela", texturasFalsas), "aplicarTextura debería aceptar un material estándar");
+comprobar(matEstandar.map === texturasFalsas.tela.mapa, "El material estándar debería recibir el mapa de color");
+comprobar(matEstandar.normalMap === texturasFalsas.tela.normal, "El material estándar debería recibir el mapa de normales");
+comprobar(matEstandar.normalScale.x === 0.6, "El relieve debería ajustarse al del rol");
+comprobar(T.aplicarTextura(matBasico, "inventado", texturasFalsas) === false, "Un rol sin textura no debería tocar el material");
+
+// La figura de primitivas del ángel se puede texturizar sin romper: todos sus
+// materiales son básicos.
+let materialesBrillantes = 0;
+let brillantesConRelieve = 0;
+crearPersonaje("angel").traverse((o) => {
+  if (!o.isMesh || !o.material || !o.material.isMeshBasicMaterial) return;
+  materialesBrillantes++;
+  T.aplicarTextura(o.material, "pelo", texturasFalsas);
+  if ("normalMap" in o.material) brillantesConRelieve++;
+});
+comprobar(materialesBrillantes > 0, "La figura del ángel debería usar materiales básicos");
+comprobar(brillantesConRelieve === 0, "Ningún material brillante del ángel debería acabar con mapa de normales");
+
 // ---------- 11. Los capitulos 9 a 18 ----------
 seccion("11. Los capitulos 9 a 18: escenas, versiculos y Zoram");
 
@@ -777,8 +916,8 @@ for (const cap of CAPITULOS) {
 // La escena cambia a mitad de capitulo: el capitulo 16 sale del valle hacia el
 // desierto de la Liahona, y la ruta de la esfera tiene que poder seguirse.
 const cap16 = CAPITULOS.find((c) => c.id === 16);
-const pasoPartida = cap16 && cap16.pasos.find((p) => p.escena);
-comprobar(!!pasoPartida && pasoPartida.escena === "desiertoLiahona", "El capitulo 16 debe pasar al desierto de la Liahona");
+const pasoPartida = cap16 && cap16.pasos.find((p) => p.escena === "desiertoLiahona");
+comprobar(!!pasoPartida, "El capitulo 16 debe pasar al desierto de la Liahona");
 if (pasoPartida) {
   const mundoDesiertoLiahona = construirEscena("desiertoLiahona", {});
   const mapaDesiertoLiahona = alcanzables(mundoDesiertoLiahona, ESCENAS.desiertoLiahona.inicio);
@@ -798,11 +937,23 @@ for (const [cap, cuantos] of Object.entries(versiculosPorCapitulo)) {
 }
 
 // Zoram no puede aparecer antes de que se le presente junto a Laban (capitulo 4).
+// En la tienda de Lehi está desde el capítulo 5, pero en las escenas de los
+// capítulos anteriores tiene que empezar oculto y ningún paso puede mostrarlo.
 for (const cap of CAPITULOS.filter((c) => c.id < 4)) {
   for (let i = 0; i < cap.pasos.length; i++) {
     const clave = J.escenaDePaso(cap, i);
-    comprobar(!(ESCENAS[clave].npcs || {}).zoram, "Zoram no debe aparecer en " + clave + " (capitulo " + cap.id + ")");
+    const zoram = (ESCENAS[clave].npcs || {}).zoram;
+    const paso = cap.pasos[i];
+    comprobar(!zoram || zoram.oculto === true, "Zoram no debe verse en " + clave + " (capitulo " + cap.id + ")");
+    comprobar(!(paso.mostrar || []).includes("zoram"), "El paso " + paso.id + " del capitulo " + cap.id + " no debe mostrar a Zoram");
   }
+}
+// Y desde el capítulo 5, en la tienda se le ve con la familia.
+for (const cap of CAPITULOS.filter((c) => c.id >= 5)) {
+  cap.pasos.forEach((paso, i) => {
+    if (J.escenaDePaso(cap, i) !== "tienda") return;
+    comprobar((paso.mostrar || []).includes("zoram"), "En la tienda del capitulo " + cap.id + ", paso " + paso.id + ", Zoram debe estar con la familia");
+  });
 }
 comprobar(!!ESCENAS.ciudad4.npcs.zoram, "Zoram debe presentarse en la casa de Laban (capitulo 4)");
 for (const clave of ["campamento", "vision", "desiertoLiahona", "costa", "travesia"]) {
@@ -1727,6 +1878,339 @@ for (const cap of CAPITULOS) {
 comprobar(mainReto.includes("J.registrarEvento"), "Cada evento del paso debe contar una sola vez");
 comprobar(/function revisarInteraccion[\s\S]*?J\.buscarEvento/.test(mainReto), "No se debe ofrecer el diálogo a quien ya se le habló en el paso");
 comprobar(/function revisarZonas[\s\S]*?J\.buscarEvento/.test(mainReto), "Una zona ya visitada no debe repetir su evento");
+
+// ---------- 17. La oración hincada, la tienda de Lehi y la barra de hierro ----------
+seccion("17. La oración hincada, la tienda de Lehi y la barra de hierro");
+
+const P = await import("../src/motor/posturas.js");
+const { crearBarraHierro } = await import("../src/motor/mundo.js");
+
+// Un esqueleto como el de los modelos 3D: la raíz, la cadera y los huesos con
+// sus medidas (en unidades del modelo).
+const crearEsqueleto = () => {
+  const nodo = (nombre, x, y, z, padre) => {
+    const n = new THREE.Group();
+    n.name = nombre;
+    n.position.set(x, y, z);
+    if (padre) padre.add(n);
+    return n;
+  };
+  const raiz = nodo("raiz", 0, 0, 0, null);
+  const cadera = nodo("cadera", 0, 0.9, 0, raiz);
+  const torso = nodo("torso", 0, 0.05, 0, cadera);
+  nodo("cabeza", 0, 0.56, 0, torso);
+  for (const [lado, signo] of [["izq", 1], ["der", -1]]) {
+    const brazo = nodo("brazo_" + lado, 0.242 * signo, 0.4, 0, torso);
+    const antebrazo = nodo("antebrazo_" + lado, 0.02, -0.27, 0, brazo);
+    nodo("mano_" + lado, 0, -0.25, 0, antebrazo);
+    const muslo = nodo("muslo_" + lado, 0.085 * signo, -0.02, 0, cadera);
+    const pierna = nodo("pierna_" + lado, 0, -0.42, 0, muslo);
+    nodo("pie_" + lado, 0, -0.4, 0, pierna);
+  }
+  return raiz;
+};
+const conEsqueleto = () => {
+  const grupo = new THREE.Group();
+  const raiz = crearEsqueleto();
+  grupo.add(raiz);
+  grupo.userData = { modelo3d: true, raiz, gesto: "quieto" };
+  return grupo;
+};
+const posicionMundial = (nodo) => {
+  nodo.updateWorldMatrix(true, true);
+  return nodo.getWorldPosition(new THREE.Vector3());
+};
+const nodoDe = P.buscarNodo;
+
+// Las posturas que existen y el gesto que las pide.
+for (const clave of ["atado", "atar", "hincado", "sentado"]) {
+  comprobar(!!P.POSTURAS[clave], "Debería existir la postura " + clave);
+}
+comprobar(P.POSTURAS.hincado.gesto === "arrodillado", "Orar de rodillas debe usar el gesto 'arrodillado'");
+comprobar(P.POSTURAS.sentado.gesto === "sentado", "Estar sentado debe usar el gesto 'sentado'");
+comprobar(P.POSTURAS.hincado.rodilla > 0 && P.POSTURAS.hincado.rodilla < 0.15, "La rodilla hincada debe quedar casi a ras de suelo");
+
+const esqueleto = crearEsqueleto();
+for (const nombre of ["cadera", "torso", "cabeza", "brazo_izq", "antebrazo_der", "mano_izq", "muslo_der", "pierna_izq", "pie_der"]) {
+  comprobar(nodoDe(esqueleto, nombre) !== null, "buscarNodo debería encontrar " + nombre);
+}
+comprobar(nodoDe(esqueleto, "inventado") === null, "buscarNodo no debería inventar nodos");
+comprobar(nodoDe(null, "cadera") === null, "buscarNodo sin raíz no debería fallar");
+
+// Orar de rodillas: las rodillas y las espinillas en el suelo, el cuerpo
+// vencido y las manos juntas delante del pecho.
+{
+  const p = conEsqueleto();
+  const u = p.userData;
+  const control = P.crearPostura(p, P.POSTURAS.hincado, { duracion: 0.5 });
+  comprobar(control.activa === false, "La postura no debería estar activa antes de avanzar");
+  for (let i = 0; i < 30; i++) u.postura(0.05, i * 0.05);
+  comprobar(control.activa, "La postura debería estar activa al terminar la transición");
+  const rodilla = posicionMundial(nodoDe(u.raiz, "pierna_izq"));
+  const tobillo = posicionMundial(nodoDe(u.raiz, "pie_izq"));
+  comprobar(Math.abs(rodilla.y - P.POSTURAS.hincado.rodilla) < 0.01, "La rodilla debe quedar a ras de suelo (y = " + rodilla.y.toFixed(3) + ")");
+  comprobar(Math.abs(tobillo.y - P.POSTURAS.hincado.rodilla) < 0.01, "La espinilla debe ir por el suelo (tobillo y = " + tobillo.y.toFixed(3) + ")");
+  comprobar(rodilla.z > 0.1, "El muslo debe ir hacia delante");
+  comprobar(tobillo.z < rodilla.z - 0.3, "La espinilla debe ir hacia atrás");
+  const torso = nodoDe(u.raiz, "torso");
+  const manos = ["mano_izq", "mano_der"].map((n) => torso.worldToLocal(posicionMundial(nodoDe(u.raiz, n))));
+  const separacion = manos[0].distanceTo(manos[1]);
+  comprobar(separacion < 0.12, "Las manos deben juntarse delante del pecho (separadas " + separacion.toFixed(3) + ")");
+  comprobar(manos.every((m) => m.z > 0.15 && m.y > 0.1), "Las manos deben quedar delante del cuerpo y por encima de la cintura");
+  control.soltar();
+  for (let i = 0; i < 30 && u.postura; i++) u.postura(0.05, i * 0.05);
+  comprobar(u.postura === null, "Al soltar, la postura debe terminar");
+  const rodillaDePie = posicionMundial(nodoDe(u.raiz, "pierna_izq"));
+  comprobar(Math.abs(rodillaDePie.y - 0.46) < 0.01, "Al soltar, la rodilla debe volver a su altura (y = " + rodillaDePie.y.toFixed(3) + ")");
+}
+
+// Sentado: la postura base solo fija la cadera y las piernas; el torso sigue
+// a la animación.
+{
+  const p = conEsqueleto();
+  const u = p.userData;
+  const control = P.crearBase(p, P.POSTURAS.sentado, { duracion: 0.6 });
+  const cadera = nodoDe(u.raiz, "cadera");
+  const torso = nodoDe(u.raiz, "torso");
+  const qTorso = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.5);
+  const animar = () => {
+    // La animación deja su pose en cada cuadro: de ahí parte la postura base.
+    u.raiz.traverse((o) => o.quaternion.identity());
+    cadera.position.y = 0.9;
+    torso.quaternion.copy(qTorso);
+    if (u.superposicion) u.superposicion(0.05);
+  };
+  for (let i = 0; i < 30; i++) animar();
+  const rodilla = posicionMundial(nodoDe(u.raiz, "pierna_izq"));
+  comprobar(Math.abs(rodilla.y - P.POSTURAS.sentado.rodilla) < 0.01, "Sentado, la rodilla debe quedar a ras de suelo (y = " + rodilla.y.toFixed(3) + ")");
+  comprobar(rodilla.z > 0.3, "Sentado, el muslo debe ir hacia delante");
+  comprobar(torso.quaternion.angleTo(qTorso) < 1e-6, "La postura de sentado no debe tocar el torso: la animación sigue mandando");
+  control.soltar();
+  for (let i = 0; i < 30; i++) animar();
+  comprobar(u.superposicion === null, "Al soltar, la postura base debe terminar");
+  const rodillaDePie = posicionMundial(nodoDe(u.raiz, "pierna_izq"));
+  comprobar(Math.abs(rodillaDePie.y - 0.46) < 0.01, "Al soltar, la rodilla debe volver a su altura (y = " + rodillaDePie.y.toFixed(3) + ")");
+}
+
+// El agarre: la mano llega al punto del mundo que se le pide y se queda allí.
+{
+  const p = conEsqueleto();
+  const u = p.userData;
+  const objetivo = new THREE.Vector3(-0.45, 1.2, 0.35);
+  const control = P.crearAgarre(p, "der", () => objetivo);
+  for (let i = 0; i < 30; i++) u.superposicion(0.05);
+  const mano = posicionMundial(nodoDe(u.raiz, "mano_der"));
+  const distancia = mano.distanceTo(objetivo);
+  comprobar(distancia < 0.06, "La mano debe llegar al punto de agarre (queda a " + distancia.toFixed(3) + " m)");
+  const otra = posicionMundial(nodoDe(u.raiz, "mano_izq"));
+  comprobar(Math.abs(otra.x - 0.262) < 1e-3 && Math.abs(otra.y - 0.83) < 1e-3, "El agarre de la mano derecha no debe mover la izquierda");
+  control.soltar();
+  for (let i = 0; i < 30 && u.superposicion; i++) u.superposicion(0.05);
+  comprobar(u.superposicion === null, "Al soltar, el agarre debe terminar");
+}
+
+// Sin modelo 3D, la figura de primitivas resuelve la postura con su gesto y
+// el agarre levantando el brazo.
+{
+  const fig = crearPersonaje("nefi");
+  const u = fig.userData;
+  const postura = P.crearPostura(fig, P.POSTURAS.hincado);
+  comprobar(u.gesto === "arrodillado", "Sin modelo 3D, orar de rodillas debe poner el gesto 'arrodillado'");
+  postura.soltar();
+  comprobar(u.gesto === "quieto", "Al soltar, la figura vuelve a estar quieta");
+  const agarre = P.crearAgarre(fig, "izq", () => null);
+  u.superposicion(0.05);
+  comprobar(u.agarre === "izq", "Sin modelo 3D, el agarre debe marcar el brazo que se levanta");
+  agarre.soltar();
+  u.superposicion(0.05);
+  comprobar(u.agarre === null, "Al soltar, la figura baja el brazo");
+}
+
+// El motor: el gesto "arrodillado" pone a Nefi de rodillas y la escena lo
+// sienta con "sentado"; si camina, se levanta.
+{
+  const fig = crearPersonaje("nefi");
+  const u = fig.userData;
+  const creado = crearPersonajeModelo("nefi", FICHAS_PERSONAJE.nefi, { scene: crearEsqueleto(), animations: [] });
+  comprobar(!!creado && !!creado.grupo, "Debería poder crear el modelo de prueba de Nefi");
+  if (creado) {
+    const escala = creado.grupo.children[0].scale.x;
+    const cadera = nodoDe(creado.grupo, "cadera");
+    fig.remove(u.cuerpo);
+    fig.add(creado.grupo);
+    u.modelo3d = true;
+    u.raiz = creado.grupo;
+    // Como en el motor: con modelo 3D, la animación deja su pose en cada
+    // cuadro y la postura manual manda sobre ella.
+    u.actualizarInterno = (dt, t) => {
+      u.raiz.traverse((o) => o.quaternion.identity());
+      cadera.position.y = 0.9;
+      if (u.postura) u.postura(dt, t);
+    };
+    u.gesto = "arrodillado";
+    for (let i = 0; i < 30; i++) u.actualizar(0.05, i * 0.05);
+    const hincado = posicionMundial(nodoDe(u.raiz, "pierna_izq")).y;
+    comprobar(Math.abs(hincado - P.POSTURAS.hincado.rodilla * escala) < 0.01, "Con el gesto 'arrodillado', Nefi debe hincarse (rodilla a " + hincado.toFixed(3) + ")");
+    u.gesto = "quieto";
+    u.sentado = true;
+    for (let i = 0; i < 40; i++) u.actualizar(0.05, i * 0.05);
+    const sentado = posicionMundial(nodoDe(u.raiz, "pierna_izq")).y;
+    comprobar(Math.abs(sentado - P.POSTURAS.sentado.rodilla * escala) < 0.01, "Con 'sentado', el personaje debe sentarse en el suelo (rodilla a " + sentado.toFixed(3) + ")");
+    u.moviendose = true;
+    for (let i = 0; i < 40; i++) u.actualizar(0.05, i * 0.05);
+    const dePie = posicionMundial(nodoDe(u.raiz, "pierna_izq")).y;
+    comprobar(Math.abs(dePie - 0.46 * escala) < 0.01, "Al caminar, el personaje debe levantarse (rodilla a " + dePie.toFixed(3) + ")");
+  }
+}
+
+// La oración de rodillas: el diálogo y las escenas donde se usa.
+const oracion3 = DIALOGOS.oracion_3;
+comprobar(!!oracion3, "Debe existir el diálogo oracion_3");
+comprobar(!!oracion3 && oracion3.lineas.some((l) => l.gesto && l.gesto.nefi === "arrodillado"), "oracion_3 debe poner a Nefi de rodillas");
+comprobar(!!DIALOGOS.oracion_2 && DIALOGOS.oracion_2.lineas.some((l) => l.gesto && l.gesto.nefi === "orar"), "oracion_2 debe seguir siendo la oración de pie");
+for (const clave of ["arbol", "vision"]) {
+  const o = (ESCENAS[clave].oraciones || [])[0];
+  comprobar(!!o && o.dialogo === "oracion_3", clave + ": la oración del valle debe ser de rodillas");
+}
+for (const clave of ["ciudad3", "visionNefi"]) {
+  const o = (ESCENAS[clave].oraciones || [])[0];
+  comprobar(!!o && o.dialogo === "oracion_2", clave + ": la oración debe seguir de pie");
+}
+
+// La tienda de Lehi: el nivel donde se hacen las pláticas.
+const datosTienda = ESCENAS.tienda;
+comprobar(!!datosTienda && datosTienda.base === "tienda", "Debe existir la escena de la tienda de Lehi");
+comprobar(!!datosTienda && datosTienda.altura(3, -2) === 0, "El suelo de la tienda debe ser llano");
+const mundoTienda = construirEscena("tienda", { planchas: true });
+comprobar(mundoTienda.obstaculos.length >= 16, "La tienda debería tener sus muebles con hitbox (tiene " + mundoTienda.obstaculos.length + ")");
+const mapaTienda = alcanzables(mundoTienda, datosTienda.inicio);
+comprobar(!mapaTienda.error, "tienda: " + mapaTienda.error);
+if (!mapaTienda.error) {
+  const zona = datosTienda.zonas.tienda;
+  comprobar(mapaTienda.cerca(zona.x, zona.z, zona.r), "tienda: la zona de la plática no es alcanzable");
+  for (const [id, p] of Object.entries(datosTienda.npcs)) {
+    comprobar(p.sentado === true, "En la tienda, " + id + " debe estar sentado");
+    comprobar(mapaTienda.cerca(p.x, p.z, 2.2), "tienda: no se puede llegar junto a " + id);
+  }
+}
+for (const id of ["zoram", "ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"]) {
+  comprobar(!!datosTienda.npcs[id] && datosTienda.npcs[id].oculto === true, "En la tienda, " + id + " debe empezar oculto");
+}
+for (const id of ["lehi", "saria", "sam", "laman", "lemuel"]) {
+  comprobar(!!datosTienda.npcs[id] && datosTienda.npcs[id].oculto !== true, "En la tienda, " + id + " debe estar desde el principio");
+}
+
+// Las pláticas: los pasos que pasan a la tienda y cómo se sale de ella.
+const pasosTienda = [];
+for (const cap of CAPITULOS) {
+  cap.pasos.forEach((paso, i) => {
+    if (J.escenaDePaso(cap, i) === "tienda") pasosTienda.push({ cap, paso, i });
+  });
+}
+const capitulosTienda = new Set(pasosTienda.map((p) => p.cap.id));
+comprobar(pasosTienda.length >= 10, "Las pláticas en la tienda deben repartirse por varios capítulos (hay " + pasosTienda.length + " pasos)");
+comprobar(capitulosTienda.size >= 6, "Las pláticas deben ocurrir en varios capítulos (hay " + capitulosTienda.size + ")");
+for (const { cap, paso, i } of pasosTienda) {
+  comprobar(!paso.mover, "El paso " + paso.id + " del capítulo " + cap.id + " no debe mover a nadie: la familia ya está sentada");
+  for (const e of paso.eventos || []) {
+    const valido = (e.tipo === "hablar" && !!datosTienda.npcs[e.id]) || (e.tipo === "zona" && !!datosTienda.zonas[e.id]);
+    comprobar(valido, "El paso " + paso.id + " del capítulo " + cap.id + " tiene un evento que no es de la tienda (" + e.tipo + ":" + e.id + ")");
+  }
+  const siguiente = cap.pasos[i + 1];
+  // El capítulo puede terminar en la tienda; si no, el paso siguiente vuelve
+  // a una escena que tiene salida desde la tienda.
+  if (!siguiente) continue;
+  const escenaSiguiente = J.escenaDePaso(cap, i + 1);
+  const tieneSalida = !!(ESCENAS[escenaSiguiente].salidas && ESCENAS[escenaSiguiente].salidas.tienda);
+  comprobar(escenaSiguiente === "tienda" || tieneSalida, "Tras la plática " + paso.id + " del capítulo " + cap.id + " hay que volver a una escena con salida desde la tienda (va a " + escenaSiguiente + ")");
+}
+
+// Las salidas de la tienda: junto a la puerta, con la cámara fuera y la
+// tienda detrás de Nefi, nunca entre la cámara y él.
+const puertaTienda = { valle: { x: 14, z: -17 }, campamento: { x: 14, z: -20 } };
+for (const [clave, tienda] of Object.entries(puertaTienda)) {
+  const salida = ESCENAS[clave].salidas && ESCENAS[clave].salidas.tienda;
+  comprobar(!!salida, clave + ": debe tener una salida desde la tienda");
+  if (!salida) continue;
+  const mundo = construirEscena(clave, {});
+  const radio = 9 * 0.38; // el obstáculo de la tienda de Lehi
+  const d = Math.hypot(salida.x - tienda.x, salida.z - tienda.z);
+  comprobar(estaLibre(salida.x, salida.z, 0.4, mundo.obstaculos), clave + ": la salida de la tienda está dentro de un obstáculo");
+  comprobar(d > radio && d < radio + 2.5, clave + ": la salida debe quedar junto a la puerta de la tienda (a " + d.toFixed(2) + " m del centro)");
+  // La cámara se coloca detrás de Nefi, que mira hacia la tienda.
+  const mira = (Math.sin(salida.yaw) * (tienda.x - salida.x) + Math.cos(salida.yaw) * (tienda.z - salida.z)) / d;
+  comprobar(mira > 0.8, clave + ": al salir, Nefi debe mirar hacia la tienda");
+  const yaw = salida.yaw + Math.PI;
+  const cam = { x: salida.x + Math.sin(yaw) * Math.cos(0.34) * 9.5, z: salida.z + Math.cos(yaw) * Math.cos(0.34) * 9.5 };
+  const ax = salida.x - cam.x, az = salida.z - cam.z;
+  const t = Math.max(0, Math.min(1, ((tienda.x - cam.x) * ax + (tienda.z - cam.z) * az) / (ax * ax + az * az)));
+  const dist = Math.hypot(tienda.x - (cam.x + ax * t), tienda.z - (cam.z + az * t));
+  comprobar(dist > radio, clave + ": la tienda no debe quedar entre la cámara y Nefi al salir (queda a " + dist.toFixed(2) + " m de la línea de visión)");
+  comprobar(Math.hypot(cam.x - tienda.x, cam.z - tienda.z) > radio, clave + ": la cámara debe quedar fuera de la tienda");
+  comprobar(estaLibre(cam.x, cam.z, 0.4, mundo.obstaculos), clave + ": la cámara acaba dentro de un obstáculo");
+}
+
+// La barra de hierro: un tubo sobre postes, con su recorrido para los que
+// caminan tomados de ella. No estorba el paso.
+const barraPrueba = crearBarraHierro({ puntos: [[-10, 0], [0, 0], [10, 0]], altura: () => 0 });
+const rutaPrueba = barraPrueba.userData.ruta;
+comprobar(Array.isArray(rutaPrueba) && rutaPrueba.length >= 24, "La barra debe guardar su recorrido");
+comprobar(Math.abs(barraPrueba.userData.largo - 20) < 0.5, "La barra debe medir lo que mide su recorrido (" + barraPrueba.userData.largo.toFixed(2) + ")");
+comprobar(barraPrueba.userData.alto === 1.05, "La barra debe ir a la altura de la mano");
+comprobar(!barraPrueba.userData.obstaculos, "La barra no debe estorbar el paso");
+comprobar(Math.abs(rutaPrueba[0][0] + 10) < 0.01 && Math.abs(rutaPrueba[rutaPrueba.length - 1][0] - 10) < 0.01, "El recorrido debe ir del primer punto al último");
+const mallasBarra = [];
+barraPrueba.traverse((o) => { if (o.isMesh) mallasBarra.push(o); });
+comprobar(mallasBarra.some((m) => m.geometry.type === "TubeGeometry"), "La barra debe ser un tubo");
+comprobar(mallasBarra.filter((m) => m.geometry.type === "CylinderGeometry").length >= 2, "La barra debe ir sobre postes");
+
+for (const clave of ["arbol", "vision", "visionNefi"]) {
+  const mundo = construirEscena(clave, {});
+  const barra = mundo.especiales.barra;
+  const arbol = mundo.especiales.arbol;
+  comprobar(!!barra && Array.isArray(barra.userData.ruta), clave + ": la escena debe tener la barra de hierro con su recorrido");
+  if (!barra || !arbol) continue;
+  const ruta = barra.userData.ruta;
+  const fin = ruta[ruta.length - 1];
+  comprobar(Math.hypot(fin[0] - arbol.position.x, fin[1] - arbol.position.z) < 4, clave + ": la barra debe llegar hasta el árbol de la vida");
+  comprobar(ruta[0][0] < -25, clave + ": la barra debe venir desde el oeste, del vapor de tinieblas");
+  const mapa = alcanzables(mundo, ESCENAS[clave].inicio);
+  comprobar(!mapa.error, clave + ": " + mapa.error);
+  if (!mapa.error) {
+    for (const [x, z] of ruta) comprobar(mapa.cerca(x, z, 1), clave + ": la barra pasa por un sitio bloqueado (" + x.toFixed(1) + ", " + z.toFixed(1) + ")");
+  }
+  const frutos = arbol.userData.frutos;
+  comprobar(!!frutos && frutos.children.length > 0, clave + ": el árbol debe exponer sus frutos");
+  comprobar(!!arbol.userData.materialFruto, clave + ": el árbol debe exponer el material de sus frutos");
+  if (frutos) comprobar(frutos.children.some((f) => f.position.y <= 1.6), clave + ": debe haber frutos a la altura de la mano");
+}
+
+// Los que caminan tomados de la barra: en la visión del capítulo 8.
+const caminantes = ESCENAS.vision.caminantes;
+const idsCaminantes = Object.keys(caminantes || {});
+comprobar(idsCaminantes.length >= 3, "La visión debe tener personajes que caminen tomados de la barra");
+const cap8Vision = CAPITULOS.find((c) => c.id === 8);
+const usadosCap8 = new Set();
+for (const paso of cap8Vision.pasos) for (const e of paso.eventos || []) usadosCap8.add(e.id);
+for (const id of idsCaminantes) {
+  comprobar(!!ESCENAS.vision.npcs[id], "El caminante " + id + " debe estar en la escena de la visión");
+  comprobar(caminantes[id] > 0 && caminantes[id] < 1, "El caminante " + id + " debe empezar a mitad del recorrido");
+  comprobar(!usadosCap8.has(id), "El caminante " + id + " no debe ser alguien con quien haya que hablar en el capítulo 8");
+}
+for (const clave of Object.keys(ESCENAS)) {
+  if (clave !== "vision") comprobar(!ESCENAS[clave].caminantes, clave + ": los caminantes de la barra solo están en la visión");
+}
+
+// El motor: el bucle mueve a los caminantes, toman la barra con la mano
+// derecha, toman un fruto y se lo comen; y en la tienda la cámara se centra
+// en el que habla.
+comprobar(mainReto.includes("actualizarCaminantes(dt)"), "El bucle debe actualizar a los caminantes");
+const enTomar = mainReto.indexOf("function tomarBarra");
+comprobar(enTomar >= 0 && mainReto.indexOf('crearAgarre(npc, "der"', enTomar) > 0, "Los caminantes deben tomar la barra con la mano derecha");
+comprobar(mainReto.includes("frutoCercano") && mainReto.includes("darFruto"), "Los caminantes deben tomar un fruto del árbol y comérselo");
+comprobar(mainReto.includes('G.claveEscena === "tienda" && linea.q'), "En la tienda, la cámara debe centrarse en el que habla");
+
+console.log("   pláticas en la tienda: " + pasosTienda.length + " pasos en " + capitulosTienda.size + " capítulos; caminantes de la barra: " + idsCaminantes.join(", "));
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

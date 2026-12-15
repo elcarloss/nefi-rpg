@@ -9,6 +9,7 @@ import { crearEtiqueta, crearBrillo } from "./mundo.js";
 import { FICHAS } from "../datos/fichas.js";
 import { cargarModelo, crearPersonajeModelo, animacionPara, tieneModelo } from "./modelos3d.js";
 import { obtenerTexturas, aplicarTextura, proyectarUV, ESCALA } from "./texturas.js";
+import { POSTURAS, crearPostura, crearBase } from "./posturas.js";
 
 export { FICHAS };
 
@@ -19,6 +20,8 @@ const POSES = {
   senalar: { bi: 0, bd: -1.45, cab: 0, cx: 0, cy: 0, dx: 0 },
   temblar: { bi: 0.18, bd: 0.18, cab: 0.12, cx: 0, cy: 0, dx: 0.035 },
   arrodillado: { bi: -0.9, bd: -0.9, cab: 0.42, cx: 0.08, cy: -0.42, dx: 0 },
+  // Sentado en el suelo: el cuerpo baja y las manos descansan sobre las rodillas.
+  sentado: { bi: -0.55, bd: -0.55, cab: 0.06, cx: 0, cy: -0.46, dx: 0 },
   acostado: { bi: 0, bd: 0, cab: 0, cx: -Math.PI / 2, cy: 0.28, dx: 0 },
   golpear: { bi: 0, bd: -1.9, cab: 0, cx: 0.05, cy: 0, dx: 0 },
   reprender: { bi: -0.6, bd: -1.2, cab: 0, cx: 0.02, cy: 0, dx: 0 },
@@ -62,18 +65,45 @@ function figuraPrimitiva(f) {
   cuerpo.add(cabeza);
   const rostro = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), matPiel);
   cabeza.add(rostro);
-  const turbante = new THREE.Mesh(
-    new THREE.SphereGeometry(0.195, 16, 10, 0, Math.PI * 2, 0, Math.PI * (f.mujer ? 0.72 : 0.58)),
-    matManto
-  );
-  turbante.position.y = 0.02;
-  cabeza.add(turbante);
-  const caida = new THREE.Mesh(
-    new THREE.BoxGeometry(f.mujer ? 0.44 : 0.34, f.mujer ? 0.62 : 0.46, 0.1),
-    matManto
-  );
-  caida.position.set(0, f.mujer ? -0.28 : -0.2, -0.15);
-  cabeza.add(caida);
+  let matCabello = null;
+  if (f.cabello !== undefined) {
+    // Cabello suelto: un casquete que cubre la parte alta y el fondo de la
+    // cabeza, una melena que cae por detrás y dos mechones delante de las
+    // orejas. Las fichas que lo declaran no llevan turbante.
+    matCabello = material(f.cabello, f.brillante);
+    const casquete = new THREE.Mesh(
+      new THREE.SphereGeometry(0.184, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      matCabello
+    );
+    casquete.name = "cabello";
+    casquete.position.y = 0.012;
+    casquete.rotation.x = -0.42;
+    cabeza.add(casquete);
+    const melena = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), matCabello);
+    melena.name = "cabello";
+    melena.scale.set(1.04, 1.7, 0.62);
+    melena.position.set(0, -0.2, -0.1);
+    cabeza.add(melena);
+    for (const lado of [-1, 1]) {
+      const mechon = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.1), matCabello);
+      mechon.name = "cabello";
+      mechon.position.set(lado * 0.158, -0.13, 0);
+      cabeza.add(mechon);
+    }
+  } else {
+    const turbante = new THREE.Mesh(
+      new THREE.SphereGeometry(0.195, 16, 10, 0, Math.PI * 2, 0, Math.PI * (f.mujer ? 0.72 : 0.58)),
+      matManto
+    );
+    turbante.position.y = 0.02;
+    cabeza.add(turbante);
+    const caida = new THREE.Mesh(
+      new THREE.BoxGeometry(f.mujer ? 0.44 : 0.34, f.mujer ? 0.62 : 0.46, 0.1),
+      matManto
+    );
+    caida.position.set(0, f.mujer ? -0.28 : -0.2, -0.15);
+    cabeza.add(caida);
+  }
   if (f.barba) {
     matBarba = material(0x3a3028, f.brillante);
     const barba = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 8), matBarba);
@@ -137,6 +167,7 @@ function figuraPrimitiva(f) {
       [matPiel, "piel"]
     ]);
     if (matBarba) roles.set(matBarba, "pelo");
+    if (matCabello) roles.set(matCabello, "pelo");
     if (matBaculo) roles.set(matBaculo, "madera");
     cuerpo.traverse((o) => {
       if (!o.isMesh) return;
@@ -151,7 +182,7 @@ function figuraPrimitiva(f) {
     cabeza,
     brazoIzq,
     brazoDer,
-    materiales: { tunica: [matTunica], manto: [matManto], piel: [matPiel] }
+    materiales: { tunica: [matTunica], manto: [matManto], piel: [matPiel], cabello: matCabello ? [matCabello] : [] }
   };
 }
 
@@ -202,6 +233,12 @@ export function crearPersonaje(id, opciones = {}) {
     gesto: "quieto",
     // Postura manual (las ligaduras de Nefi): si esta puesta, manda sobre la animacion.
     postura: null,
+    // Postura base (sentado) o agarre (la mano en la barra): se aplican encima de la animacion.
+    superposicion: null,
+    // El brazo que la figura de primitivas levanta cuando algo la tiene agarrada.
+    agarre: null,
+    // La escena puede pedir que el personaje este sentado en el suelo.
+    sentado: false,
     pose: { ...POSES.quieto },
     paso: 0,
     fase: Math.abs((id.length * 37) % 10),
@@ -212,8 +249,10 @@ export function crearPersonaje(id, opciones = {}) {
   grupo.userData = u;
 
   // Actualizacion de la figura de primitivas.
-  u.actualizarPrimitiva = (dt, t) => {
-    const objetivo = POSES[u.gesto] || POSES.quieto;
+  u.actualizarInterno = (dt, t) => {
+    const base = POSES[u.gesto] || POSES.quieto;
+    // Sentado en el suelo, la figura baja el cuerpo y sigue gesticulando.
+    const objetivo = u.sentado && !u.moviendose ? { ...base, cx: 0, cy: POSES.sentado.cy, dx: 0 } : base;
     const k = Math.min(1, dt * 9);
     for (const clave of Object.keys(objetivo)) {
       const actual = u.pose[clave] || 0;
@@ -236,12 +275,31 @@ export function crearPersonaje(id, opciones = {}) {
     }
   };
 
+  // Las posturas que nacen del gesto (orar de rodillas) o de la escena (sentado).
+  const POSTURA_DEL_GESTO = { arrodillado: "hincado" };
+  let controlPostura = null;
+  let posturaActiva = null;
   u.actualizar = (dt, t) => {
-    if (u.postura) {
-      u.postura(dt, t);
-      return;
+    const clave = u.sentado && !u.moviendose ? "sentado" : POSTURA_DEL_GESTO[u.gesto] || null;
+    if (clave !== posturaActiva) {
+      if (controlPostura) controlPostura.soltar();
+      controlPostura = null;
+      posturaActiva = clave;
     }
-    u.actualizarPrimitiva(dt, t);
+    // Los modelos 3D llevan la postura en el esqueleto; la figura de
+    // primitivas la resuelve con sus poses.
+    if (clave && !controlPostura && u.modelo3d && !u.postura && !u.superposicion) {
+      controlPostura = clave === "sentado"
+        ? crearBase(grupo, POSTURAS.sentado)
+        : crearPostura(grupo, POSTURAS[clave], { respirar: 0.03 });
+    }
+    u.actualizarInterno(dt, t);
+    if (u.superposicion) u.superposicion(dt);
+    // La figura de primitivas no tiene esqueleto: para agarrar, levanta el brazo.
+    if (u.agarre && !u.modelo3d) {
+      const brazo = u.agarre === "izq" ? u.brazoDer : u.brazoIzq;
+      brazo.rotation.set(0, 0, Math.sign(brazo.position.x) * 0.8);
+    }
   };
 
   // Si el personaje tiene modelo 3D, se carga en segundo plano y sustituye
@@ -285,7 +343,7 @@ export function crearPersonaje(id, opciones = {}) {
       // La etiqueta sube para quedar sobre la cabeza del modelo. En los
       // animales se mantiene baja, porque son mucho mas pequeños.
       if (etiqueta) etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 1.95;
-      u.actualizar = (dt, t) => {
+      u.actualizarInterno = (dt, t) => {
         // Una postura manual (las ligaduras de Nefi) manda sobre la animacion.
         if (u.postura) {
           u.postura(dt, t);
