@@ -121,7 +121,7 @@ src/
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
-                      atado.js: las ligaduras de Nefi (cuerdas; las posturas vienen de posturas.js)
+                      atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
 tools/
@@ -293,7 +293,7 @@ evento que lo completa.
 ### Las ligaduras de Nefi (1 Nefi 7:16-18)
 
 En el capítulo 7, cuando Lamán y Lemuel se rebelan, **atan a Nefi de verdad**, con su animación.
-La escena vive en `src/motor/atado.js` y la dirige `src/main.js`:
+La escena vive en `src/motor/atado.js` (las cuerdas) y en `src/motor/posturas.js` (las posturas), y la dirige `src/main.js`:
 
 - Los hermanos **corren** hasta los lados de Nefi, le sujetan las muñecas y suenan las cadenas.
 - Nefi adopta la **postura de atado** (las manos a la espalda, los pies juntos, la cabeza baja) y

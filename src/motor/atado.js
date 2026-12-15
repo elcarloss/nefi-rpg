@@ -1,14 +1,11 @@
-// Las ligaduras de Nefi (1 Nefi 7:16-18): las cuerdas que lo atan y las posturas
-// que adoptan los personajes mientras dura la escena.
+// Las ligaduras de Nefi (1 Nefi 7:16-18): las cuerdas que lo atan mientras
+// dura la escena.
 //
 // El guion lo activa con `atado: true` (lo atan), `atado: false` (las
 // ligaduras caen) y `acercar` (los que se lanzan sobre el o se interponen).
 //
-// Las posturas viven en posturas.js, junto con las de orar de rodillas y las de
-// estar sentado: aquí se reexportan las que usa el guion de las ligaduras.
+// Las posturas que adoptan los personajes viven en posturas.js.
 import * as THREE from "../../vendor/three.module.js";
-
-export { POSTURAS, buscarNodo, crearPostura } from "./posturas.js";
 
 // Los ejes que usan las cuerdas para orientarse.
 const EJE_Y = new THREE.Vector3(0, 1, 0);

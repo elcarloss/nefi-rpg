@@ -1978,7 +1978,7 @@ export const DIALOGOS = {
   // ---------- Capítulo 6 ----------
   c6_proposito: {
     lineas: [
-      { narracion: true, t: "Tu padre se sienta junto a las planchas de bronce, con el day's de su escritura casi terminado.", ref: "1 Nefi 6:1" },
+      { narracion: true, t: "Tu padre se sienta junto a las planchas de bronce, con el día de su escritura casi terminado.", ref: "1 Nefi 6:1" },
       { q: "lehi", t: "Nefi, hijo mío, hay cosas que no he narrated en estas planchas. Y quiero que sepas por qué.", ref: "1 Nefi 6:3-4" },
       { narracion: true, v: [6, 4], cita: true },
       { narracion: true, v: [6, 5], cita: true },

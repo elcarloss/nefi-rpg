@@ -1121,7 +1121,8 @@ for (const id of familiaIsmael) {
 
 // ---------- 13. Las ligaduras de Nefi (1 Nefi 7:16-18) ----------
 seccion("13. Las ligaduras de Nefi: lo atan, clama y es suelto");
-const { POSTURAS, buscarNodo, crearPostura, crearCuerdas } = await import("../src/motor/atado.js");
+const { POSTURAS, buscarNodo, crearPostura } = await import("../src/motor/posturas.js");
+const { crearCuerdas } = await import("../src/motor/atado.js");
 
 // La postura de atado lleva las manos a la espalda, los pies juntos y la cabeza baja.
 for (const nombre of ["brazo_izq", "brazo_der", "muslo_izq", "muslo_der", "torso", "cabeza"]) {
