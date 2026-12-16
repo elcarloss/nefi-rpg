@@ -46,6 +46,7 @@ val sincronizarJuego = tasks.register<SincronizarJuego>("sincronizarJuego") {
     archivos.from(
         rootProject.fileTree(raiz) {
             include("index.html", "estilos.css")
+            include("favicon.svg", "favicon.ico")
             include("src/**")
             include("vendor/**")
             include("modelos/**")

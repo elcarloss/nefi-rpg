@@ -59,7 +59,7 @@ android/compilar.sh debug     # genera android/app/build/outputs/apk/debug/app-d
 
 Los archivos del juego se copian dentro del APK en cada compilación (la tarea
 `sincronizarJuego`), así que el APK siempre lleva la última versión de `index.html`,
-`estilos.css`, `src/`, `vendor/` y `modelos/`: no hay una copia de ellos en el repositorio.
+`estilos.css`, `favicon.svg`, `favicon.ico`, `src/`, `vendor/` y `modelos/`: no hay una copia de ellos en el repositorio.
 
 Para instalarlo en un teléfono, activa «Instalar apps desconocidas» y abre el APK, o con el
 teléfono conectado por USB:
@@ -93,7 +93,7 @@ La suite tiene diecisiete secciones:
 | 4. La Liahona y el árbol de la vida | El surco de la Liahona, el árbol, la barra y el río |
 | 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
 | 6. Los modelos 3D de los personajes | Que cada personaje con modelo lo declare y que los `.glb` traigan sus animaciones |
-| 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, el cabello de los ángeles en las dos representaciones, los tipos de esqueleto, los 15 animales repartidos y el paso del mercader con sus tres opciones |
+| 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, el cabello de los ángeles en las dos representaciones, los tipos de esqueleto, los 17 animales repartidos y el paso del mercader con sus tres opciones |
 | 8. La decoración de los escenarios | Que cada escena tenga sus props, que la ciudad de noche se quede sin mercado y que ningún personaje quede dentro de un obstáculo |
 | 9. Las elecciones del diálogo | Que el diálogo del Espíritu ofrezca sus dos opciones y que ningún fundido deje la pantalla a oscuras para siempre |
 | 10. Las texturas de detalle de los personajes | Que cada pieza lleve la textura de su rol, que las UVs no crucen la costura, que los materiales que brillan no reciban mapa de normales y que el cambio de ropas se vea en el modelo |
@@ -114,6 +114,8 @@ existen de verdad en el archivo.
 ```
 index.html            Estructura del documento y toda la interfaz (HUD, diálogos, menú)
 estilos.css           Estilos de la interfaz y del lienzo
+favicon.svg           La Liahona: el icono de las pestañas del navegador
+favicon.ico           El mismo icono, para los navegadores que no admiten SVG
 src/
   main.js             Motor principal: bucle, cámara, jugador, eventos, pasos y guardado
   juego.js            Lógica pura del juego (sin three.js): pasos, eventos, atributos
@@ -128,7 +130,7 @@ tools/
   servidor.py         Servidor local de desarrollo, sin caché
   pruebas.mjs         Suite de pruebas sin navegador
 android/              Proyecto de Android: el APK con el juego dentro (ver «Android»)
-modelos/              Los 19 modelos .glb: la familia, la gente de la ciudad, los animales,
+modelos/              Los 20 modelos .glb: la familia, la gente de la ciudad, los animales,
                       Zoram, Labán y el ángel
 vendor/
   three.module.js     three.js r187 (MIT), servido en local para evitar CDN
@@ -265,7 +267,7 @@ sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a m
 **travesía** es el barco terminado, con la cubierta por donde camina el jugador y la tempestad
 oculta hasta que el guion la desata.
 
-El guion vive en `src/datos/guion.js`: **18 capítulos, 114 pasos y 119 diálogos**. Cada capítulo
+El guion vive en `src/datos/guion.js`: **18 capítulos, 114 pasos y 132 diálogos**. Cada capítulo
 tiene su escena, su ambiente musical y su texto de entrada; cada paso indica un objetivo y el
 evento que lo completa.
 
@@ -461,7 +463,7 @@ lo que la ciudad ofrece— compite con el propósito de Nefi.
   figura de primitivas cuando llegan. Si una carga falla, el juego sigue con la figura de
   primitivas: nunca se queda un personaje sin dibujar.
 - **Un solo modelo, muchos personajes.** La familia, la gente de la ciudad y los animales se
-  reparten los 19 `.glb`; quien comparte modelo comparte también escala. La escala de cada
+  reparten los 20 `.glb`; quien comparte modelo comparte también escala. La escala de cada
   modelo se midió en el navegador para que los seis personajes de la familia midieran lo
   mismo (1.75) y los demás conservaran las proporciones de su propio cuerpo.
 - **Texturas por código, no por archivos.** Las texturas de detalle se generan en un lienzo al
