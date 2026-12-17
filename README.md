@@ -104,6 +104,9 @@ La API es un **Worker de Cloudflare** con un espacio de KV, que ademas sirve el
 juego: el juego y la API estan en el mismo origen, asi que no hace falta
 configurar nada. La guia de despliegue esta en [`nube/README.md`](nube/README.md).
 
+Esta desplegado en **<https://nefi-rpg.davburgos7.workers.dev>**: ahi se juega
+y ahi esta la API de las cuentas. El espacio de KV se llama `NEFI`.
+
 Mientras tanto, el servidor local (`tools/servidor.py`) trae la misma API
 guardada en `nube_local.json`, para poder probarlo todo en este equipo sin
 desplegar nada.
@@ -123,9 +126,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **6046 comprobaciones, 0 fallos**.
+Estado actual: **6077 comprobaciones, 0 fallos**.
 
-La suite tiene dieciocho secciones:
+La suite tiene diecinueve secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -147,6 +150,7 @@ La suite tiene dieciocho secciones:
 | 16. La ropa, las hitboxes y la misión del capítulo 1 | Las ropas de Labán, los bancos y los puestos con hitbox, y que cada personaje cuente una sola vez |
 | 17. La oración hincada, la tienda de Lehi y la barra de hierro | Las posturas de rodillas y de sentado, el agarre de la mano, la tienda con sus salidas, y la barra con los que caminan tomados de ella |
 | 18. Las cuentas, la nube y el modo invitado | Que la clave derive dos claves distintas, que la partida se cifre y solo se abra con su clave, que sin cuenta no se guarde nada, que cada cuenta tenga su casilla y que el Worker no devuelva la huella del usuario |
+| 19. El Worker de la nube | Que el Worker cree cuentas, abra sesiones y guarde partidas contra un KV de mentira, que un nombre repetido no gaste la cuota, que el tope del cuerpo no se salte quitando la cabecera de largo, que las visitas y los intentos fallidos se topen, y que el servidor local lleve los mismos topes |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—

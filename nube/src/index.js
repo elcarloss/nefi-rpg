@@ -2,9 +2,14 @@
 // KV, y el juego servido como archivos estaticos.
 //
 // Lo que se guarda:
-//   u:<usuario>  la ficha del usuario: sal, iteraciones y huella de su clave
-//   s:<token>    la sesion abierta (30 dias)
-//   p:<usuario>  la partida ya cifrada (el servidor no puede leerla)
+//   u:<usuario>   la ficha del usuario: sal, iteraciones y huella de su clave
+//   s:<token>     la sesion abierta (30 dias)
+//   p:<usuario>   la partida ya cifrada (el servidor no puede leerla)
+//   n:<dia>       cuentas creadas ese dia, en todo el mundo
+//   rl:<ip>:<dia> cuentas creadas desde ese equipo ese dia
+//   fi:<ip>:<dia> intentos fallidos desde ese equipo ese dia
+//   vi:<ip>:<dia> avisos de visita desde ese equipo ese dia
+//   v:<sesion>    las visitas al juego (30 dias)
 //
 // La huella es una clave derivada con PBKDF2 de la clave del usuario: sirve
 // para comprobar que quien entra es el dueño de la cuenta, pero no sirve
@@ -13,11 +18,15 @@
 const NOMBRE_RE = /^[a-z0-9._-]{3,32}$/;
 const HUELLA_RE = /^[A-Za-z0-9+/=]{40,60}$/;
 const SAL_RE = /^[A-Za-z0-9+/=]{20,40}$/;
+const VISITA_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const DIAS_SESION = 30;
 const MAX_CUERPO = 300000;
 const MAX_PARTIDA = 250000;
 const CUENTAS_POR_DIA = 200;
 const CUENTAS_POR_EQUIPO = 5;
+const FALLIDOS_POR_EQUIPO = 30;
+const VISITAS_POR_EQUIPO = 2000;
+const LATIDO_MAX = 60;
 
 function json(datos, estado = 200) {
   return new Response(JSON.stringify(datos), {
@@ -50,14 +59,72 @@ function aleatorio(bytes) {
   return Array.from(buf, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-async function cuerpo(req) {
+// El cuerpo se lee por trozos y con un tope propio. No basta con mirar la
+// cabecera content-length: una peticion chunked no la trae, y por ahi se
+// pasaba el limite de tamano.
+async function cuerpo(req, maximo = MAX_CUERPO) {
   const largo = Number(req.headers.get("content-length") || 0);
-  if (largo > MAX_CUERPO) return null;
+  if (largo > maximo) return null;
+  if (!req.body) return null;
+  const lector = req.body.getReader();
+  const trozos = [];
+  let total = 0;
   try {
-    return await req.json();
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      total += value.length;
+      if (total > maximo) {
+        try {
+          await lector.cancel();
+        } catch (e) {
+          /* el cuerpo ya estaba cerrado */
+        }
+        return null;
+      }
+      trozos.push(value);
+    }
   } catch (e) {
     return null;
   }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const trozo of trozos) {
+    bytes.set(trozo, offset);
+    offset += trozo.length;
+  }
+  try {
+    const datos = JSON.parse(new TextDecoder().decode(bytes));
+    if (!datos || typeof datos !== "object" || Array.isArray(datos)) return null;
+    return datos;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---------- Contadores ----------
+
+// Los contadores viven dos dias en el KV. El KV se lee de forma eventual:
+// dos peticiones a la vez pueden no verse, y por eso los topes son holgados.
+
+async function valorContador(env, clave) {
+  const texto = await env.NEFI.get(clave);
+  const numero = Number(texto);
+  return Number.isFinite(numero) && numero > 0 ? numero : 0;
+}
+
+async function sumaContador(env, clave) {
+  const total = (await valorContador(env, clave)) + 1;
+  await env.NEFI.put(clave, String(total), { expirationTtl: 172800 });
+  return total;
+}
+
+// Un intento que no sale bien: un nombre repetido, una clave incorrecta.
+// Se cuenta aparte de las cuentas creadas, para que un error de tecleo no
+// gaste la cuota de cuentas pero un script que insista choca con su tope.
+async function intentoFallido(env, ip, hoy) {
+  const total = await sumaContador(env, "fi:" + ip + ":" + hoy);
+  return total > FALLIDOS_POR_EQUIPO;
 }
 
 // ---------- Sesiones ----------
@@ -91,6 +158,25 @@ async function sesionDe(req, env) {
 
 // ---------- Cuentas ----------
 
+function ipDe(req) {
+  return req.headers.get("CF-Connecting-IP") || "desconocido";
+}
+
+function hoyDe() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function fichaDe(env, usuario) {
+  const texto = await env.NEFI.get("u:" + usuario);
+  if (!texto) return null;
+  try {
+    const ficha = JSON.parse(texto);
+    return ficha && ficha.huella ? ficha : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function registrar(req, env) {
   const datos = await cuerpo(req);
   if (!datos) return error("Datos inválidos");
@@ -103,21 +189,28 @@ async function registrar(req, env) {
     return error("Iteraciones inválidas");
   }
 
-  // Tope de cuentas por dia y por equipo: para que nadie llene el KV.
-  const hoy = new Date().toISOString().slice(0, 10);
-  const total = Number((await env.NEFI.get("n:" + hoy)) || 0) + 1;
-  await env.NEFI.put("n:" + hoy, String(total), { expirationTtl: 172800 });
-  if (total > CUENTAS_POR_DIA) {
+  const ip = ipDe(req);
+  const hoy = hoyDe();
+
+  // Un nombre que ya existe no es una cuenta nueva: no gasta la cuota de
+  // cuentas, solo cuenta como intento fallido.
+  if (await fichaDe(env, usuario)) {
+    if (await intentoFallido(env, ip, hoy)) {
+      return error("Demasiados intentos fallidos desde este equipo. Inténtalo más tarde.", 429);
+    }
+    return error("Ese usuario ya existe", 409);
+  }
+
+  // Tope de cuentas por dia y por equipo: para que nadie llene el KV. Los
+  // topes se miran antes de crear, y los contadores suben solo cuando la
+  // cuenta existe de verdad.
+  if ((await valorContador(env, "n:" + hoy)) >= CUENTAS_POR_DIA) {
     return error("Se han creado demasiadas cuentas hoy. Inténtalo mañana.", 429);
   }
-  const ip = req.headers.get("CF-Connecting-IP") || "desconocido";
-  const desdeEquipo = Number((await env.NEFI.get("rl:" + ip + ":" + hoy)) || 0) + 1;
-  await env.NEFI.put("rl:" + ip + ":" + hoy, String(desdeEquipo), { expirationTtl: 172800 });
-  if (desdeEquipo > CUENTAS_POR_EQUIPO) {
+  if ((await valorContador(env, "rl:" + ip + ":" + hoy)) >= CUENTAS_POR_EQUIPO) {
     return error("Demasiadas cuentas desde este equipo. Inténtalo más tarde.", 429);
   }
 
-  if (await env.NEFI.get("u:" + usuario)) return error("Ese usuario ya existe", 409);
   await env.NEFI.put(
     "u:" + usuario,
     JSON.stringify({
@@ -128,6 +221,8 @@ async function registrar(req, env) {
       creado: Date.now()
     })
   );
+  await sumaContador(env, "n:" + hoy);
+  await sumaContador(env, "rl:" + ip + ":" + hoy);
 
   // La sesion se abre en el mismo paso: el jugador no tiene que volver a
   // escribir su clave (el KV no es de lectura inmediata).
@@ -138,14 +233,8 @@ async function registrar(req, env) {
 async function verUsuario(req, env, ruta) {
   const nombre = decodeURIComponent(ruta.slice("/api/usuario/".length)).toLowerCase();
   if (!NOMBRE_RE.test(nombre)) return error("Ese usuario no existe", 404);
-  const texto = await env.NEFI.get("u:" + nombre);
-  if (!texto) return error("Ese usuario no existe", 404);
-  let ficha;
-  try {
-    ficha = JSON.parse(texto);
-  } catch (e) {
-    return error("Ese usuario no existe", 404);
-  }
+  const ficha = await fichaDe(env, nombre);
+  if (!ficha) return error("Ese usuario no existe", 404);
   // La sal y las iteraciones son publicas: solo sirven para derivar la misma
   // clave en cualquier equipo. La huella no se devuelve nunca.
   return json({ usuario: nombre, salt: ficha.salt, iteraciones: ficha.iteraciones });
@@ -156,15 +245,19 @@ async function entrar(req, env) {
   if (!datos) return error("Datos inválidos");
   const usuario = String(datos.usuario || "").toLowerCase();
   if (!NOMBRE_RE.test(usuario) || typeof datos.huella !== "string") return error("Datos inválidos");
-  const texto = await env.NEFI.get("u:" + usuario);
-  if (!texto) return error("Ese usuario no existe", 404);
-  let ficha;
-  try {
-    ficha = JSON.parse(texto);
-  } catch (e) {
-    return error("Ese usuario no existe", 404);
+
+  const ip = ipDe(req);
+  const hoy = hoyDe();
+  const ficha = await fichaDe(env, usuario);
+  // Un nombre que no existe y una clave incorrecta cuentan igual: asi no se
+  // pueden probar nombres a voluntad ni buscar claves por fuerza.
+  if (!ficha || !igual(ficha.huella, datos.huella)) {
+    if (await intentoFallido(env, ip, hoy)) {
+      return error("Demasiados intentos fallidos desde este equipo. Inténtalo más tarde.", 429);
+    }
+    if (!ficha) return error("Ese usuario no existe", 404);
+    return error("La clave no es correcta", 401);
   }
-  if (!igual(ficha.huella, datos.huella)) return error("La clave no es correcta", 401);
   return json(await crearSesion(env, usuario));
 }
 
@@ -190,15 +283,16 @@ async function guardarProgreso(req, env) {
     return error("Datos inválidos");
   }
   if (datos.datos.length > MAX_PARTIDA) return error("La partida es demasiado grande");
+  const actualizado = Number(datos.actualizado) || Date.now();
   await env.NEFI.put(
     "p:" + sesion.usuario,
     JSON.stringify({
       iv: datos.iv,
       datos: datos.datos,
-      actualizado: Number(datos.actualizado) || Date.now()
+      actualizado
     })
   );
-  return json({ ok: true, actualizado: Number(datos.actualizado) || Date.now() });
+  return json({ ok: true, actualizado });
 }
 
 async function borrarProgreso(req, env) {
@@ -212,25 +306,51 @@ async function borrarProgreso(req, env) {
 
 async function registrarVisita(req, env) {
   const datos = await cuerpo(req);
-  if (!datos || typeof datos.sesion !== "string" || !datos.sesion) return error("Datos inválidos");
+  if (!datos || typeof datos.sesion !== "string" || !VISITA_RE.test(datos.sesion)) {
+    return error("Sesión inválida");
+  }
+
+  // Las visitas se cuentan por equipo: sin tope, cualquiera podria llenar el
+  // KV de claves nuevas mandando avisos.
+  const ip = ipDe(req);
+  const hoy = hoyDe();
+  if ((await valorContador(env, "vi:" + ip + ":" + hoy)) >= VISITAS_POR_EQUIPO) {
+    return error("Demasiados avisos de visita desde este equipo", 429);
+  }
+  await sumaContador(env, "vi:" + ip + ":" + hoy);
+
   const clave = "v:" + datos.sesion;
   const previo = await env.NEFI.get(clave);
-  let info = { inicio: Date.now(), ultimo: Date.now(), capitulo: 0 };
+  let info = { inicio: Date.now(), ultimo: Date.now(), activo: 0, capitulo: 0 };
   if (previo) {
     try {
       info = JSON.parse(previo);
     } catch (e) {
-      info = { inicio: Date.now(), ultimo: Date.now(), capitulo: 0 };
+      info = { inicio: Date.now(), ultimo: Date.now(), activo: 0, capitulo: 0 };
     }
   }
-  info.ultimo = Date.now();
+  const ahora = Date.now();
+  const evento = typeof datos.evento === "string" ? datos.evento : "latido";
+  const visible = datos.visible !== false;
+  // El tiempo se cuenta entre avisos, con un tope: si el jugador se ausento,
+  // no se le suma toda la ausencia.
+  const hueco = Math.max(ahora - (Number(info.ultimo) || ahora), 0);
+  if ((evento === "latido" || evento === "fin") && visible) {
+    info.activo = (Number(info.activo) || 0) + Math.min(hueco, LATIDO_MAX * 1000);
+  }
+  info.ultimo = ahora;
   const capitulo = Number(datos.capitulo);
   if (Number.isInteger(capitulo) && capitulo > 0) info.capitulo = capitulo;
   await env.NEFI.put(clave, JSON.stringify(info), { expirationTtl: 2592000 });
   return json({ ok: true });
 }
 
+// ---------- Rutas ----------
+
 async function api(req, env, ruta) {
+  if (ruta === "/api/salud" && req.method === "GET") {
+    return json({ ok: true, servicio: "nefi-rpg" });
+  }
   if (ruta === "/api/visita" && req.method === "POST") return registrarVisita(req, env);
   if (ruta === "/api/registro" && req.method === "POST") return registrar(req, env);
   if (ruta.startsWith("/api/usuario/") && req.method === "GET") return verUsuario(req, env, ruta);

@@ -51,6 +51,15 @@ ID_SESION = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
 LOCALES = ("127.0.0.1", "::1")
 
+# Los mismos topes y las mismas formas que el Worker (nube/src/index.js), para
+# que lo que se prueba en local sea lo que pasa en la nube.
+CUENTAS_POR_DIA = 200
+CUENTAS_POR_EQUIPO = 5
+FALLIDOS_POR_EQUIPO = 30
+VISITAS_POR_EQUIPO = 2000
+SAL_RE = re.compile(r"^[A-Za-z0-9+/=]{20,40}$")
+HUELLA_RE = re.compile(r"^[A-Za-z0-9+/=]{40,60}$")
+
 
 def ip_privada():
     """IP de la red local: la que se usaría para salir a internet.
@@ -80,7 +89,7 @@ class Nube:
     def __init__(self, archivo):
         self.archivo = archivo
         self.bloqueo = threading.Lock()
-        self.datos = {"usuarios": {}, "sesiones": {}, "progresos": {}}
+        self.datos = {"usuarios": {}, "sesiones": {}, "progresos": {}, "contadores": {}}
         self._cargar()
 
     def _cargar(self):
@@ -91,7 +100,7 @@ class Nube:
             return
         if not isinstance(datos, dict):
             return
-        for seccion in ("usuarios", "sesiones", "progresos"):
+        for seccion in ("usuarios", "sesiones", "progresos", "contadores"):
             if isinstance(datos.get(seccion), dict):
                 self.datos[seccion] = datos[seccion]
 
@@ -101,6 +110,31 @@ class Nube:
                 json.dump(self.datos, f, ensure_ascii=False, indent=1)
         except OSError:
             pass
+
+    # Los contadores van en el mismo archivo: mimic los que lleva el KV.
+
+    def contador(self, clave):
+        with self.bloqueo:
+            try:
+                return int(self.datos["contadores"].get(clave, 0) or 0)
+            except (TypeError, ValueError):
+                return 0
+
+    def sumar_contador(self, clave):
+        with self.bloqueo:
+            # El valor se lee aqui dentro y no con contador(): el candado no
+            # se puede tomar dos veces en el mismo hilo.
+            try:
+                total = int(self.datos["contadores"].get(clave, 0) or 0) + 1
+            except (TypeError, ValueError):
+                total = 1
+            self.datos["contadores"][clave] = total
+            self._guardar()
+            return total
+
+    def intento_fallido(self, ip, dia):
+        """Un intento que no sale bien: un nombre repetido, una clave mala."""
+        return self.sumar_contador("fi:%s:%s" % (ip, dia)) > FALLIDOS_POR_EQUIPO
 
     def registrar(self, usuario, salt, iteraciones, huella):
         with self.bloqueo:
@@ -658,11 +692,41 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         iteraciones = datos.get("iteraciones")
         if not re.match(r"^[a-z0-9._-]{3,32}$", usuario):
             return self._error_json("Ese usuario no es válido")
-        if not isinstance(sal, str) or not isinstance(huella, str) or not isinstance(iteraciones, int):
-            return self._error_json("Datos inválidos")
+        if not isinstance(sal, str) or not SAL_RE.match(sal):
+            return self._error_json("Sal inválida")
+        if not isinstance(huella, str) or not HUELLA_RE.match(huella):
+            return self._error_json("Huella inválida")
+        if not isinstance(iteraciones, int) or not 10000 <= iteraciones <= 2000000:
+            return self._error_json("Iteraciones inválidas")
+
+        ip = self.client_address[0]
+        dia = time.strftime("%Y-%m-%d")
+
+        # Un nombre que ya existe no es una cuenta nueva: no gasta la cuota
+        # de cuentas, solo cuenta como intento fallido.
+        if self.nube.usuario(usuario):
+            if self.nube.intento_fallido(ip, dia):
+                return self._error_json(
+                    "Demasiados intentos fallidos desde este equipo. Inténtalo más tarde.", 429
+                )
+            return self._error_json("Ese usuario ya existe", 409)
+
+        # Los topes se miran antes de crear, y los contadores suben solo
+        # cuando la cuenta existe de verdad.
+        if self.nube.contador("n:" + dia) >= CUENTAS_POR_DIA:
+            return self._error_json(
+                "Se han creado demasiadas cuentas hoy. Inténtalo mañana.", 429
+            )
+        if self.nube.contador("rl:%s:%s" % (ip, dia)) >= CUENTAS_POR_EQUIPO:
+            return self._error_json(
+                "Demasiadas cuentas desde este equipo. Inténtalo más tarde.", 429
+            )
+
         sesion, problema = self.nube.registrar(usuario, sal, iteraciones, huella)
         if problema:
             return self._error_json(problema, 409)
+        self.nube.sumar_contador("n:" + dia)
+        self.nube.sumar_contador("rl:%s:%s" % (ip, dia))
         self._json(200, sesion)
 
     def _ver_usuario(self, ruta):
@@ -686,10 +750,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         huella = datos.get("huella")
         if not re.match(r"^[a-z0-9._-]{3,32}$", usuario) or not isinstance(huella, str):
             return self._error_json("Datos inválidos")
+        ip = self.client_address[0]
+        dia = time.strftime("%Y-%m-%d")
         ficha = self.nube.usuario(usuario)
-        if not ficha:
-            return self._error_json("Ese usuario no existe", 404)
-        if not secrets.compare_digest(ficha["huella"], huella):
+        # Un nombre que no existe y una clave incorrecta cuentan igual: asi no
+        # se pueden probar nombres a voluntad ni buscar claves por fuerza.
+        if not ficha or not secrets.compare_digest(ficha["huella"], huella):
+            if self.nube.intento_fallido(ip, dia):
+                return self._error_json(
+                    "Demasiados intentos fallidos desde este equipo. Inténtalo más tarde.", 429
+                )
+            if not ficha:
+                return self._error_json("Ese usuario no existe", 404)
             return self._error_json("La clave no es correcta", 401)
         self._json(200, self.nube.crear_sesion(usuario))
 
@@ -745,6 +817,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if isinstance(capitulo, bool) or not isinstance(capitulo, int) or not 1 <= capitulo <= 99:
             capitulo = 0
         visible = datos.get("visible", True) is not False
+        # Las visitas se cuentan por equipo: sin tope, cualquiera podria llenar
+        # el almacen de claves nuevas mandando avisos.
+        ip = self.client_address[0]
+        dia = time.strftime("%Y-%m-%d")
+        if self.nube.contador("vi:%s:%s" % (ip, dia)) >= VISITAS_POR_EQUIPO:
+            return self.texto(429, "Demasiados avisos de visita desde este equipo\n")
+        self.nube.sumar_contador("vi:%s:%s" % (ip, dia))
         self.visitas.registrar(
             sesion,
             self.client_address[0],

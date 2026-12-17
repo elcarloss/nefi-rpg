@@ -3,10 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-01-01"
 
 # El espacio de KV donde viven las cuentas y las partidas cifradas.
-# El id lo da "wrangler kv namespace create NEFI": copialo aqui.
+# El id sale de "wrangler kv namespace create NEFI --update-config --binding NEFI".
 [[kv_namespaces]]
 binding = "NEFI"
-id = "REEMPLAZAR_CON_EL_ID_DEL_NAMESPACE"
+id = "f35665be5d744719863d2da3f876cb48"
 
 # El juego se sirve desde el mismo Worker: asi la API y los archivos estan en
 # el mismo origen y no hay que permitir Access-Control en ninguna parte.

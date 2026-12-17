@@ -6,6 +6,9 @@ Thumbs.db
 node_modules/
 npm-debug.log*
 yarn-error.log*
+
+# Wrangler: el estado local del Worker y su KV de desarrollo
+.wrangler/
 package-lock.json
 
 # Python

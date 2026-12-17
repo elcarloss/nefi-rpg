@@ -2337,5 +2337,188 @@ comprobar(worker.includes("Bearer "), "El Worker pide el token en la cabecera");
 comprobar(worker.includes("CUENTAS_POR_EQUIPO"), "El Worker limita las cuentas por equipo");
 comprobar(worker.includes('env.ASSETS.fetch(req)'), "El Worker sirve tambien el juego");
 
+
+// ---------- 19. El Worker de la nube ----------
+seccion("19. El Worker de la nube: el KV de mentira");
+
+// El Worker se ejecuta de verdad, contra un KV de mentira en memoria: asi se
+// comprueba lo que hace, no lo que parece que hace.
+const Worker = (await import("../nube/src/index.js")).default;
+
+function entornoDePrueba() {
+  const mapa = new Map();
+  const kv = {
+    mapa,
+    async get(clave) { return mapa.has(clave) ? mapa.get(clave) : null; },
+    async put(clave, valor) { mapa.set(clave, valor); },
+    async delete(clave) { mapa.delete(clave); }
+  };
+  return {
+    kv,
+    env: {
+      NEFI: kv,
+      ASSETS: { async fetch() { return new Response("el juego", { status: 200 }); } }
+    }
+  };
+}
+
+async function llamar(entorno, ruta, opciones = {}) {
+  const cabeceras = Object.assign({ "CF-Connecting-IP": "10.0.0.1" }, opciones.headers || {});
+  const peticion = new Request(
+    "https://juego.example" + ruta,
+    Object.assign({}, opciones, { headers: cabeceras })
+  );
+  const respuesta = await Worker.fetch(peticion, entorno.env);
+  let cuerpo = null;
+  try {
+    cuerpo = await respuesta.json();
+  } catch (e) {
+    cuerpo = null;
+  }
+  return { estado: respuesta.status, cuerpo };
+}
+
+const cuerpoJson = (datos) => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(datos)
+});
+const HUELLA = "a".repeat(44);
+const SAL = "s".repeat(24);
+const cuenta = (usuario, huella = HUELLA) => cuerpoJson({ usuario, salt: SAL, iteraciones: 600000, huella });
+
+// La prueba de salud.
+const p1 = entornoDePrueba();
+comprobar((await llamar(p1, "/api/salud")).estado === 200, "El Worker responde a la prueba de salud");
+
+// Crear la cuenta.
+const creado = await llamar(p1, "/api/registro", cuenta("nefi"));
+comprobar(creado.estado === 200 && typeof creado.cuerpo.token === "string", "El Worker crea la cuenta y abre la sesion");
+comprobar(creado.cuerpo.expira > Date.now(), "La sesion dice cuando expira");
+
+// La ficha publica: la sal y las iteraciones, nunca la huella.
+const publica = await llamar(p1, "/api/usuario/nefi");
+comprobar(publica.estado === 200 && publica.cuerpo.salt === SAL && publica.cuerpo.iteraciones === 600000,
+  "El Worker devuelve la sal y las iteraciones");
+comprobar(publica.cuerpo.huella === undefined, "El Worker no devuelve la huella");
+comprobar((await llamar(p1, "/api/usuario/otro")).estado === 404, "Un usuario que no existe no tiene ficha");
+
+// Un nombre repetido no es una cuenta nueva.
+const repetido = await llamar(p1, "/api/registro", cuenta("nefi"));
+comprobar(repetido.estado === 409, "Un usuario repetido avisa que ya existe");
+
+// Y por eso el equipo sigue teniendo sus cinco cuentas.
+let creadas = 0;
+for (let i = 2; i <= 6; i++) {
+  const r = await llamar(p1, "/api/registro", cuenta("nefi" + i));
+  if (r.estado === 200) creadas++;
+}
+comprobar(creadas === 4, "El nombre repetido no gasta la cuota de cuentas del equipo");
+const sexta = await llamar(p1, "/api/registro", cuenta("nefi7"));
+comprobar(sexta.estado === 429, "La sexta cuenta desde el mismo equipo no pasa");
+
+// Entrar: la huella correcta abre sesion, la incorrecta no.
+const mala = await llamar(p1, "/api/sesion", cuerpoJson({ usuario: "nefi", huella: "b".repeat(44) }));
+comprobar(mala.estado === 401, "Una clave incorrecta no abre sesion");
+const buena = await llamar(p1, "/api/sesion", cuerpoJson({ usuario: "nefi", huella: HUELLA }));
+comprobar(buena.estado === 200 && typeof buena.cuerpo.token === "string", "Con la huella correcta se abre sesion");
+const token = buena.cuerpo.token;
+
+// La partida va y viene, y solo la ve su dueno.
+const guardado = await llamar(p1, "/api/progreso", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+  body: JSON.stringify({ iv: "iv-de-prueba", datos: "datos-cifrados", actualizado: 1234 })
+});
+comprobar(guardado.estado === 200 && guardado.cuerpo.ok === true, "La partida cifrada se guarda");
+const leido = await llamar(p1, "/api/progreso", { headers: { Authorization: "Bearer " + token } });
+comprobar(leido.cuerpo.datos === "datos-cifrados" && leido.cuerpo.iv === "iv-de-prueba", "La partida cifrada vuelve tal cual");
+const otro = await llamar(p1, "/api/sesion", cuerpoJson({ usuario: "nefi2", huella: HUELLA }));
+const ajeno = await llamar(p1, "/api/progreso", { headers: { Authorization: "Bearer " + otro.cuerpo.token } });
+comprobar(ajeno.estado === 200 && ajeno.cuerpo.datos === undefined, "Un usuario no ve la partida de otro");
+comprobar((await llamar(p1, "/api/progreso")).estado === 401, "Sin token no hay partida");
+comprobar((await llamar(p1, "/api/progreso", { method: "DELETE", headers: { Authorization: "Bearer " + token } })).estado === 200,
+  "La partida se puede borrar");
+comprobar((await llamar(p1, "/api/progreso", { headers: { Authorization: "Bearer " + token } })).cuerpo.datos === undefined,
+  "La partida borrada ya no esta");
+
+// El tope del cuerpo no se salta quitando la cabecera de largo.
+const enorme = JSON.stringify({ iv: "aa", datos: "x".repeat(400000) });
+const conLargo = await llamar(p1, "/api/progreso", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+  body: enorme
+});
+comprobar(conLargo.estado === 400, "Una partida de 400 KB no se guarda");
+const flujo = new ReadableStream({
+  start(c) { c.enqueue(new TextEncoder().encode(enorme)); c.close(); }
+});
+const porTrozos = await llamar(p1, "/api/progreso", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+  body: flujo,
+  duplex: "half"
+});
+comprobar(porTrozos.estado === 400, "El cuerpo sin content-length tambien respeta el tope");
+const mediana = new ReadableStream({
+  start(c) { c.enqueue(new TextEncoder().encode(JSON.stringify({ iv: "aa", datos: "x".repeat(260000) }))); c.close(); }
+});
+const porTrozosMedio = await llamar(p1, "/api/progreso", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+  body: mediana,
+  duplex: "half"
+});
+comprobar(porTrozosMedio.estado === 400, "Sin content-length tambien se respeta el tope de la partida");
+
+// Las visitas: con un identificador valido, y topadas por equipo.
+const visitaMala = await llamar(p1, "/api/visita", cuerpoJson({ sesion: "corto" }));
+comprobar(visitaMala.estado === 400, "Un identificador de visita invalido no se guarda");
+const visita = await llamar(p1, "/api/visita", cuerpoJson({ sesion: "sesion-de-visita-1234", evento: "inicio", capitulo: 3 }));
+comprobar(visita.estado === 200, "La visita se registra");
+comprobar(p1.kv.mapa.has("v:sesion-de-visita-1234"), "La visita queda en el KV");
+comprobar(JSON.parse(p1.kv.mapa.get("v:sesion-de-visita-1234")).capitulo === 3, "La visita guarda el capitulo");
+
+const p2 = entornoDePrueba();
+let codigoVisita = 0;
+for (let i = 0; i < 2001; i++) {
+  const r = await Worker.fetch(new Request("https://juego.example/api/visita", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.0.0.9" },
+    body: JSON.stringify({ sesion: "sesion-de-visita-" + i })
+  }), p2.env);
+  codigoVisita = r.status;
+}
+comprobar(codigoVisita === 429, "Los avisos de visita se topan por equipo");
+
+// Los intentos de entrar con la clave incorrecta tambien se topan.
+const p3 = entornoDePrueba();
+let codigoEntrada = 0;
+for (let i = 0; i < 31; i++) {
+  codigoEntrada = (await llamar(p3, "/api/sesion", cuerpoJson({ usuario: "nadie", huella: HUELLA }))).estado;
+}
+comprobar(codigoEntrada === 429, "Los intentos fallidos de entrada se topan");
+
+// Y las cuentas de todo el mundo tienen un tope por dia.
+const p4 = entornoDePrueba();
+let codigoDia = 0;
+for (let i = 0; i < 201; i++) {
+  codigoDia = (await llamar(p4, "/api/registro", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "10.1.0." + i },
+    body: JSON.stringify({ usuario: "usr" + i, salt: SAL, iteraciones: 600000, huella: HUELLA })
+  })).estado;
+}
+comprobar(codigoDia === 429, "Las cuentas de todo el mundo tienen un tope por dia");
+
+// El servidor local es el espejo del Worker: lleva los mismos topes.
+const servidor = fs.readFileSync(new URL("../tools/servidor.py", import.meta.url), "utf8");
+comprobar(servidor.includes("CUENTAS_POR_DIA = 200") && servidor.includes("CUENTAS_POR_EQUIPO = 5"),
+  "El servidor local tiene los mismos topes que el Worker");
+comprobar(servidor.includes("intento_fallido"), "El servidor local cuenta los intentos fallidos");
+comprobar(servidor.includes("VISITAS_POR_EQUIPO"), "El servidor local topa los avisos de visita");
+comprobar(servidor.includes("SAL_RE") && servidor.includes("HUELLA_RE"),
+  "El servidor local valida la sal y la huella como el Worker");
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);
