@@ -367,6 +367,76 @@ export function crearInterfaz() {
     });
   }
 
+  // ---------- Cuenta ----------
+  // Panel para crear la cuenta, entrar o ver como va la sincronizacion.
+  // Devuelve la accion que el jugador eligio.
+  function cuenta({ modo = "acceso", nombre = "", estado = "", problema = "" } = {}) {
+    const caja = $("cuenta");
+    const info = $("cuenta-info");
+    const cajaError = $("cuenta-error");
+    const botones = $("cuenta-acciones");
+    const etiquetaUsuario = $("cuenta-etq-usuario");
+    const entradaUsuario = $("cuenta-usuario");
+    const etiquetaClave = $("cuenta-etq-clave");
+    const entradaClave = $("cuenta-clave");
+    const conSesion = modo === "sesion";
+
+    caja.classList.remove("oculto");
+    info.textContent = estado || "";
+    cajaError.textContent = problema || "";
+    cajaError.classList.toggle("oculto", !problema);
+    etiquetaUsuario.classList.toggle("oculto", conSesion);
+    etiquetaClave.classList.toggle("oculto", conSesion);
+    entradaUsuario.classList.toggle("oculto", conSesion);
+    entradaClave.classList.toggle("oculto", conSesion);
+    if (conSesion) entradaUsuario.value = nombre;
+
+    return new Promise((resolver) => {
+      const cerrar = (resultado) => {
+        caja.classList.add("oculto");
+        botones.innerHTML = "";
+        entradaClave.removeEventListener("keydown", alPulsar);
+        entradaUsuario.removeEventListener("keydown", alPulsar);
+        resolver(resultado);
+      };
+      const alPulsar = (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        cerrar({ accion: "entrar", usuario: entradaUsuario.value.trim(), clave: entradaClave.value });
+      };
+      const acciones = conSesion
+        ? [
+            { id: "subir", texto: "Guardar en la nube" },
+            { id: "bajar", texto: "Cargar de la nube" },
+            { id: "salir", texto: "Salir de la cuenta" },
+            { id: "volver", texto: "Volver" }
+          ]
+        : [
+            { id: "entrar", texto: "Entrar" },
+            { id: "crear", texto: "Crear cuenta" },
+            { id: "volver", texto: "Volver" }
+          ];
+      for (const a of acciones) {
+        const b = document.createElement("button");
+        b.textContent = a.texto;
+        b.addEventListener("click", () => {
+          if (a.id === "entrar" || a.id === "crear") {
+            cerrar({ accion: a.id, usuario: entradaUsuario.value.trim(), clave: entradaClave.value });
+            return;
+          }
+          cerrar({ accion: a.id });
+        });
+        botones.appendChild(b);
+      }
+      entradaClave.addEventListener("keydown", alPulsar);
+      entradaUsuario.addEventListener("keydown", alPulsar);
+      if (!conSesion) {
+        entradaUsuario.focus();
+        entradaClave.value = "";
+      }
+    });
+  }
+
   function error(texto) {
     el.error.textContent = texto;
     el.error.classList.remove("oculto");
@@ -394,6 +464,7 @@ export function crearInterfaz() {
     menu,
     diario,
     final,
+    cuenta,
     error,
     mostrarBoton,
     get dialogoActivo() {

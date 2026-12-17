@@ -241,3 +241,25 @@ body.en-reto #tactil-botones { display: none; }
   #hud-inventario { display: none; }
   #dialogo { bottom: calc(8px + var(--segura-abajo)); padding: 10px 14px; }
 }
+
+/* Cuenta */
+#cuenta {
+  position: fixed; inset: 0; z-index: 46; display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda));
+  background: rgba(8, 6, 4, 0.72); backdrop-filter: blur(3px);
+}
+.cuenta-campo { display: flex; flex-direction: column; gap: 5px; margin: 14px 0 0; }
+.cuenta-campo span { color: var(--oro); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.cuenta-campo input {
+  font: inherit; color: var(--texto); background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(230, 184, 92, 0.45); border-radius: var(--radio); padding: 10px 12px; width: 100%;
+  user-select: text; -webkit-user-select: text;
+}
+.cuenta-campo input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+#cuenta-acciones { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+#cuenta-info { color: var(--tenue); font-size: 0.9rem; line-height: 1.5; }
+#cuenta-error { color: #ffb4a2; font-size: 0.88rem; margin-top: 10px; line-height: 1.45; }
+.cuenta-nota { color: var(--tenue); font-size: 0.76rem; line-height: 1.55; margin: 16px 0 0; }
+.titulo-nota { color: var(--oro); font-size: 0.86rem; margin-top: 12px; line-height: 1.45; }
+.titulo-nota:empty { display: none; }
+

@@ -7,6 +7,9 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/x-icon" sizes="32x32" href="favicon.ico">
 <link rel="stylesheet" href="estilos.css">
+<!-- La URL de la API de cuentas. Vacia = mismo origen (el Worker que sirve
+     el juego). En la app de Android se pone aqui la direccion del Worker. -->
+<meta name="nube" content="">
 </head>
 <body>
 <canvas id="lienzo"></canvas>
@@ -77,6 +80,7 @@
     <h1>El viaje de Nefi</h1>
     <div class="titulo-sub">1 Nefi, capítulos 1 a 18</div>
     <div id="titulo-acciones"></div>
+    <div id="titulo-nota" class="titulo-nota"></div>
     <div class="titulo-pie">Todo el texto citado procede de 1 Nefi. Las decisiones que tomes no cambian las Escrituras, pero sí lo que aprendes en el camino.</div>
     <div class="titulo-credito">Creado por ComoAsiApps</div>
   </div>
@@ -86,6 +90,25 @@
   <div class="panel">
     <h3>Menú</h3>
     <div id="menu-acciones"></div>
+  </div>
+</div>
+
+<!-- Cuenta: crear, entrar y ver como va la sincronizacion. -->
+<div id="cuenta" class="oculto">
+  <div class="panel">
+    <h3 id="cuenta-titulo">Tu cuenta</h3>
+    <div id="cuenta-info"></div>
+    <div id="cuenta-error" class="oculto"></div>
+    <label id="cuenta-etq-usuario" class="cuenta-campo">
+      <span>Usuario</span>
+      <input id="cuenta-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+    </label>
+    <label id="cuenta-etq-clave" class="cuenta-campo">
+      <span>Clave</span>
+      <input id="cuenta-clave" type="password" autocomplete="current-password" maxlength="128">
+    </label>
+    <div id="cuenta-acciones"></div>
+    <p class="cuenta-nota">Tu clave no sale de este navegador: de ella se derivan dos claves, una para cifrar la partida y otra para demostrar que eres tu. El servidor solo guarda esa segunda y el texto cifrado, que no puede leer.</p>
   </div>
 </div>
 

@@ -16,6 +16,8 @@ const { ESCENAS, alturaMar } = await import("../src/datos/mapa.js");
 const { VERSICULOS } = await import("../src/datos/versiculos.js");
 const { construirEscena } = await import("../src/escenas.js");
 const { resolverColision, estaLibre } = await import("../src/motor/colisiones.js");
+const C = await import("../src/motor/cuenta.js");
+const G = await import("../src/motor/guardado.js");
 const THREE = await import("../vendor/three.module.js");
 
 let fallos = 0;
@@ -2212,6 +2214,128 @@ comprobar(mainReto.includes("frutoCercano") && mainReto.includes("darFruto"), "L
 comprobar(mainReto.includes('G.claveEscena === "tienda" && linea.q'), "En la tienda, la cámara debe centrarse en el que habla");
 
 console.log("   pláticas en la tienda: " + pasosTienda.length + " pasos en " + capitulosTienda.size + " capítulos; caminantes de la barra: " + idsCaminantes.join(", "));
+
+// ---------- 18. Las cuentas, la nube y el modo invitado ----------
+seccion("18. Las cuentas, la nube y el modo invitado");
+
+// Un almacen falso: el juego guarda en localStorage, que en Node no existe.
+const almacen = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (almacen.has(k) ? almacen.get(k) : null),
+  setItem: (k, v) => almacen.set(k, String(v)),
+  removeItem: (k) => almacen.delete(k),
+  key: (i) => Array.from(almacen.keys())[i] ?? null,
+  get length() { return almacen.size; }
+};
+
+// El nombre de usuario.
+comprobar(C.normalizarUsuario("  Nefi  ") === "nefi", "El usuario se normaliza a minusculas");
+comprobar(C.normalizarUsuario("NEFI") === C.normalizarUsuario("nefi"), "El usuario no distingue de mayusculas");
+comprobar(C.usuarioValido("nefi"), "Un usuario normal es valido");
+comprobar(C.usuarioValido("la-familia.1"), "Un usuario con punto y guion es valido");
+comprobar(!C.usuarioValido("ab"), "Un usuario de menos de 3 caracteres no es valido");
+comprobar(!C.usuarioValido("con espacio"), "Un usuario con espacios no es valido");
+comprobar(!C.usuarioValido("correo@ejemplo.com"), "Un correo no es un usuario valido");
+comprobar(!C.usuarioValido("a".repeat(33)), "Un usuario de mas de 32 caracteres no es valido");
+
+// La derivacion de las claves: misma clave y misma sal, mismas claves.
+const sal = C.aleatorio(16);
+const claves = await C.derivarClaves("clave-de-prueba", sal, 10000);
+const otras = await C.derivarClaves("clave-de-prueba", sal, 10000);
+comprobar(claves.cifrado.length === 32, "La clave de cifrado son 32 bytes");
+comprobar(claves.autenticacion.length === 32, "La huella son 32 bytes");
+comprobar(claves.cifrado.every((b, i) => b === otras.cifrado[i]), "La misma clave y sal dan la misma clave de cifrado");
+comprobar(claves.autenticacion.every((b, i) => b === otras.autenticacion[i]), "La misma clave y sal dan la misma huella");
+comprobar(!claves.cifrado.every((b, i) => b === claves.autenticacion[i]), "La clave de cifrado y la huella son distintas");
+const conOtraClave = await C.derivarClaves("otra-clave", sal, 10000);
+comprobar(conOtraClave.cifrado.some((b, i) => b !== claves.cifrado[i]), "Una clave distinta da una clave de cifrado distinta");
+const conOtraSal = await C.derivarClaves("clave-de-prueba", C.aleatorio(16), 10000);
+comprobar(conOtraSal.cifrado.some((b, i) => b !== claves.cifrado[i]), "Una sal distinta da una clave de cifrado distinta");
+
+// Base64 de ida y vuelta.
+const bytes = C.aleatorio(37);
+comprobar(C.deBase64(C.aBase64(bytes)).every((b, i) => b === bytes[i]), "El base64 de ida y vuelta es igual");
+
+// Cifrar y descifrar la partida.
+const partida = JSON.stringify({ version: 1, estado: { capitulo: 7, diario: [{ ref: "1 Nefi 7:16", texto: "Y happened ".repeat(200) }] } });
+const paquete = await C.cifrarTexto(partida, claves.cifrado);
+comprobar(typeof paquete.iv === "string" && paquete.iv.length > 0, "El paquete cifrado lleva la iv");
+comprobar(typeof paquete.datos === "string" && paquete.datos.length > 0, "El paquete cifrado lleva los datos");
+comprobar(!paquete.datos.includes("Nefi"), "El texto cifrado no deja ver la partida");
+comprobar((await C.descifrarTexto(paquete, claves.cifrado)) === partida, "La partida se descifra igual que estaba");
+let falloDescifrado = false;
+try {
+  await C.descifrarTexto(paquete, conOtraClave.cifrado);
+} catch (e) {
+  falloDescifrado = true;
+}
+comprobar(falloDescifrado, "Con otra clave no se puede descifrar la partida");
+let falloPaquete = false;
+try {
+  await C.descifrarTexto({ iv: "xx", datos: "yy" }, claves.cifrado);
+} catch (e) {
+  falloPaquete = true;
+}
+comprobar(falloPaquete, "Un paquete roto no se puede descifrar");
+const tamano = await C.cifrarTexto(partida.repeat(40), claves.cifrado);
+comprobar(tamano.datos.length < partida.length * 40, "La partida comprimida ocupa menos que sin comprimir");
+
+// El modo invitado: sin cuenta no se guarda nada.
+almacen.clear();
+const partidaCompleta = { version: 1, estado: { capitulo: 3 }, maxCapitulo: 3 };
+comprobar(G.guardar(partidaCompleta, null) === false, "Sin cuenta, guardar devuelve que no");
+comprobar(almacen.size === 0, "Sin cuenta no se escribe nada en el almacen");
+comprobar(G.cargarGuardado(null) === null, "Sin cuenta no hay partida guardada");
+
+// Cada cuenta tiene su propia casilla.
+comprobar(G.guardar(partidaCompleta, "nefi") === true, "Con cuenta, la partida se guarda");
+comprobar(G.guardar({ ...partidaCompleta, maxCapitulo: 9 }, "sariah") === true, "La segunda cuenta tambien guarda");
+comprobar(G.cargarGuardado("nefi").maxCapitulo === 3, "La primera cuenta recupera su partida");
+comprobar(G.cargarGuardado("sariah").maxCapitulo === 9, "La segunda cuenta recupera la suya");
+comprobar(G.cargarGuardado("nefi").maxCapitulo !== G.cargarGuardado("sariah").maxCapitulo, "Las cuentas no se pisan");
+comprobar(G.listarCuentas().length === 2, "Se listan las dos cuentas");
+G.borrarGuardado("nefi");
+comprobar(G.cargarGuardado("nefi") === null, "Al borrar una cuenta, su partida desaparece");
+comprobar(G.cargarGuardado("sariah") !== null, "Al borrar una cuenta, las demas siguen");
+
+// La casilla antigua se conserva para importarla.
+almacen.clear();
+almacen.set("nefi-rpg-v1", JSON.stringify(partidaCompleta));
+comprobar(G.cargarGuardadoLocal().maxCapitulo === 3, "La partida antigua se puede leer para importarla");
+comprobar(G.cargarGuardado("nefi") === null, "La partida antigua no aparece en la casilla de una cuenta");
+
+// La sesion guardada en el equipo.
+almacen.clear();
+comprobar(C.leerSesion() === null, "Sin sesion guardada no hay ninguna");
+C.guardarSesion({ nombre: "nefi", token: "abc", expira: 123 });
+const sesion = C.leerSesion();
+comprobar(sesion && sesion.nombre === "nefi" && sesion.token === "abc", "La sesion se guarda y se lee");
+C.borrarSesion();
+comprobar(C.leerSesion() === null, "Al salir de la cuenta, la sesion se borra");
+
+// El codigo del juego: el invitado no deja rastro y el panel de cuenta existe.
+const mainTexto = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+comprobar(mainTexto.includes("if (!cuenta) return;"), "Sin cuenta, guardarProgreso no guarda nada");
+comprobar(mainTexto.includes('id: "invitado"'), "El titulo ofrece jugar como invitado");
+comprobar(mainTexto.includes("la partida no se guarda"), "El titulo avisa de que sin cuenta no se guarda");
+comprobar(mainTexto.includes("restaurarCuenta()"), "Al arrancar se recupera la sesion de este equipo");
+comprobar(mainTexto.includes("programarSubida()"), "Los cambios se suben a la nube");
+comprobar(mainTexto.includes("cifrarTexto"), "La partida se cifra antes de subirla");
+comprobar(mainTexto.includes("descifrarTexto"), "La partida se descifra al bajarla");
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+comprobar(html.includes('id="cuenta-usuario"') && html.includes('id="cuenta-clave"'), "El panel de cuenta pide usuario y clave");
+comprobar(html.includes('id="titulo-nota"'), "El titulo tiene sitio para avisar del modo invitado");
+
+// El Worker: la API y lo que el servidor guarda.
+const worker = fs.readFileSync(new URL("../nube/src/index.js", import.meta.url), "utf8");
+comprobar(worker.includes('ruta === "/api/registro"'), "El Worker crea cuentas");
+comprobar(worker.includes('ruta === "/api/sesion"'), "El Worker abre sesiones");
+comprobar(worker.includes('ruta === "/api/progreso"'), "El Worker guarda la partida");
+comprobar(worker.includes("huella: ficha.huella") === false, "El Worker no devuelve la huella del usuario");
+comprobar(worker.includes("iteraciones: ficha.iteraciones"), "El Worker devuelve la sal y las iteraciones");
+comprobar(worker.includes("Bearer "), "El Worker pide el token en la cabecera");
+comprobar(worker.includes("CUENTAS_POR_EQUIPO"), "El Worker limita las cuentas por equipo");
+comprobar(worker.includes('env.ASSETS.fetch(req)'), "El Worker sirve tambien el juego");
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

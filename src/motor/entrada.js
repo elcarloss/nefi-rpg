@@ -37,7 +37,15 @@ export function crearEntrada({ lienzo }) {
     }
   }
 
+  // Mientras se escribe en un campo (usuario, clave) las teclas son del
+  // formulario, no del juego: si no, la "j" de la clave abriria el diario.
+  function escribiendo() {
+    const a = document.activeElement;
+    return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+  }
+
   window.addEventListener("keydown", (e) => {
+    if (escribiendo()) return;
     if (BLOQUEAR.has(e.code)) e.preventDefault();
     if (e.repeat) return;
     teclas.add(e.code);
@@ -48,6 +56,11 @@ export function crearEntrada({ lienzo }) {
     else if (/^Digit[1-4]$/.test(e.code)) emitir("opcion", Number(e.code.slice(5)));
   });
   window.addEventListener("keyup", (e) => teclas.delete(e.code));
+  // Al escribir en un campo se sueltan las teclas de movimiento.
+  document.addEventListener("focusin", (e) => {
+    const a = e.target;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA")) teclas.clear();
+  });
   window.addEventListener("blur", () => {
     teclas.clear();
     joystickActivo = false;

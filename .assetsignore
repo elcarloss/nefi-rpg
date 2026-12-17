@@ -1,0 +1,10 @@
+# Lo que no se publica: el worker, la app de Android y los archivos
+# que contienen datos de este equipo.
+nube/
+android/
+tools/
+.git/
+.gitignore
+visitas.json
+nube_local.json
+*.tar.gz

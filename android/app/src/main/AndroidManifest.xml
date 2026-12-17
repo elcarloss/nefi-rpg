@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- El juego va dentro del APK: no necesita internet ni ningún permiso. -->
+    <!-- El juego va dentro del APK. Solo se pide internet para la sincronizacion
+         de la cuenta (nube de cuentas); el juego funciona igual sin ella. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"

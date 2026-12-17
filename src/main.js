@@ -2,7 +2,19 @@
 import * as THREE from "../vendor/three.module.js";
 import { crearEntrada } from "./motor/entrada.js";
 import { crearAudio } from "./motor/audio.js";
-import { cargarGuardado, guardar, borrarGuardado } from "./motor/guardado.js";
+import { cargarGuardado, guardar, borrarGuardado, cargarGuardadoLocal, borrarGuardadoLocal } from "./motor/guardado.js";
+import {
+  BASE_NUBE,
+  crearCliente,
+  cifrarTexto,
+  descifrarTexto,
+  leerSesion,
+  guardarSesion,
+  borrarSesion,
+  leerClaveLocal,
+  guardarClaveLocal,
+  borrarClaveLocal
+} from "./motor/cuenta.js";
 import { crearInterfaz } from "./motor/ui.js";
 import { crearPersonaje, FICHAS } from "./motor/personajes.js";
 import { crearCuerdas } from "./motor/atado.js";
@@ -20,6 +32,13 @@ import { crearRetoUI } from "./motor/retoUI.js";
 
 const ui = crearInterfaz();
 const visitas = crearVisitas();
+
+// La cuenta con la que se esta jugando. Sin cuenta el juego va en modo
+// invitado: la partida no se guarda en ningun sitio.
+const nube = crearCliente({ base: BASE_NUBE });
+let cuenta = null;        // {nombre, token, expira}
+let claveCifrado = null;  // la clave con la que se cifra la partida
+let nubeTimer = null;
 const lienzo = document.getElementById("lienzo");
 
 let render;
@@ -87,6 +106,8 @@ const G = {
   maxCapitulo: 1,
   // Las ligaduras de Nefi (1 Nefi 7:16-18).
   atado: false,
+  // Mientras esta abierto el panel de cuenta el juego queda quieto.
+  cuentasAbierto: false,
   posturaAtado: null,
   cuerdas: crearCuerdas()
 };
@@ -670,7 +691,13 @@ function actualizarHud() {
 
 function guardarProgreso() {
   if (!G.estado) return;
-  guardar({ version: 1, estado: G.estado, maxCapitulo: G.maxCapitulo });
+  // Sin cuenta no se guarda nada: el modo invitado no deja rastro.
+  if (!cuenta) return;
+  guardar(
+    { version: 1, estado: G.estado, maxCapitulo: G.maxCapitulo, actualizado: Date.now() },
+    cuenta.nombre
+  );
+  programarSubida();
 }
 
 function aplicarPaso() {
@@ -1100,18 +1127,21 @@ async function elegirCapitulo() {
 }
 
 function accionesDelMenu() {
-  return [
+  const acciones = [
     { id: "continuar", texto: "Continuar", principal: true },
     { id: "reiniciar", texto: "Reiniciar capítulo" },
     { id: "capitulos", texto: "Elegir capítulo" },
-    { id: "sonido", texto: audio.activo ? "Sonido: sí" : "Sonido: no" },
-    { id: "titulo", texto: "Volver al título" }
+    { id: "sonido", texto: audio.activo ? "Sonido: sí" : "Sonido: no" }
   ];
+  if (cuenta) acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
+  acciones.push({ id: "titulo", texto: "Volver al título" });
+  return acciones;
 }
 
 async function abrirMenu() {
   if (G.modo !== "jugando") return;
   G.modo = "pausa";
+  if (!cuenta) ui.aviso("Modo invitado: esta partida no se guardará", 3200);
   const op = await ui.menu(accionesDelMenu());
   if (op === "continuar") {
     G.modo = "jugando";
@@ -1121,6 +1151,9 @@ async function abrirMenu() {
     const n = await elegirCapitulo();
     if (n) await iniciarCapitulo(n, null);
     else G.modo = "jugando";
+  } else if (op === "cuenta") {
+    await abrirCuenta();
+    G.modo = "jugando";
   } else if (op === "sonido") {
     audio.alternar();
     // Volver a abrir el menu: hay que devolver el modo a "jugando" antes,
@@ -1139,6 +1172,173 @@ async function abrirDiario() {
   G.modo = "jugando";
 }
 
+// ---------- Cuenta y partida en la nube ----------
+
+function hayCuenta() {
+  return !!(cuenta && claveCifrado);
+}
+
+// Al abrir el juego se recupera la sesion de este equipo: el jugador no tiene
+// que entrar en su cuenta cada vez.
+function restaurarCuenta() {
+  const sesion = leerSesion();
+  if (!sesion) return null;
+  const clave = leerClaveLocal(sesion.nombre);
+  if (!clave) return null;
+  cuenta = sesion;
+  claveCifrado = clave;
+  return cuenta;
+}
+
+function estadoNube() {
+  if (!cuenta) return "Sesión de invitado: la partida no se guarda en ningún sitio.";
+  return "Sesión de " + cuenta.nombre + ". La partida se guarda en este equipo y en la nube, cifrada.";
+}
+
+function paqueteNube() {
+  if (!G.estado) return null;
+  return { version: 1, estado: G.estado, maxCapitulo: G.maxCapitulo, actualizado: Date.now() };
+}
+
+// Sube la partida a la nube. El texto va cifrado con la clave del usuario:
+// el servidor solo guarda un texto que no puede leer.
+async function subirNube(avisar = true) {
+  if (!hayCuenta() || !G.estado) return false;
+  try {
+    const cifrado = await cifrarTexto(JSON.stringify(paqueteNube()), claveCifrado);
+    await nube.guardar(cuenta.token, { ...cifrado, actualizado: Date.now() });
+    if (avisar) ui.aviso("Partida guardada en la nube");
+    return true;
+  } catch (e) {
+    if (avisar) ui.aviso("No se pudo guardar en la nube: " + (e.message || e), 3400);
+    return false;
+  }
+}
+
+// Descarga la partida de la nube y la descifra con la clave del usuario.
+async function bajarNube(avisar = true) {
+  if (!hayCuenta()) return null;
+  try {
+    const paquete = await nube.progreso(cuenta.token);
+    if (!paquete || !paquete.datos) {
+      if (avisar) ui.aviso("No hay ninguna partida guardada en la nube");
+      return null;
+    }
+    const datos = JSON.parse(await descifrarTexto(paquete, claveCifrado));
+    if (avisar) ui.aviso("Partida descargada de la nube");
+    return datos;
+  } catch (e) {
+    if (avisar) ui.aviso("No se pudo leer la nube: " + (e.message || e), 3400);
+    return null;
+  }
+}
+
+// Al entrar se compara la copia de este equipo con la de la nube y se queda
+// la mas reciente: si la nube va con retraso, se sube la de aqui.
+async function reconciliarNube() {
+  if (!hayCuenta()) return;
+  const local = cargarGuardado(cuenta.nombre);
+  try {
+    const paquete = await nube.progreso(cuenta.token);
+    if (paquete && paquete.datos) {
+      const remoto = JSON.parse(await descifrarTexto(paquete, claveCifrado));
+      const marcaLocal = (local && local.actualizado) || 0;
+      const marcaRemota = paquete.actualizado || 0;
+      if (marcaRemota > marcaLocal) {
+        guardar(remoto, cuenta.nombre);
+        ui.aviso("Partida recuperada de la nube");
+      } else if (marcaLocal > marcaRemota) {
+        await subirNube(false);
+      }
+    } else if (local && local.estado) {
+      await subirNube(false);
+    }
+  } catch (e) {
+    // Sin red se sigue con la copia de este equipo.
+  }
+}
+
+// La subida se agrupa: se hace un rato despues del ultimo cambio para no
+// llamar al servidor en cada paso.
+function programarSubida() {
+  if (!hayCuenta()) return;
+  if (nubeTimer) clearTimeout(nubeTimer);
+  nubeTimer = setTimeout(() => {
+    nubeTimer = null;
+    subirNube(false);
+  }, 4000);
+}
+
+async function terminarAcceso(info) {
+  cuenta = { nombre: info.nombre, token: info.token, expira: info.expira };
+  claveCifrado = info.claves.cifrado;
+  guardarSesion(cuenta);
+  guardarClaveLocal(cuenta.nombre, claveCifrado);
+  // Si habia una partida guardada antes de las cuentas, se importa: no se
+  // pierde el avance que ya habia.
+  const antigua = cargarGuardadoLocal();
+  if (antigua && antigua.estado) {
+    guardar(antigua, cuenta.nombre);
+    borrarGuardadoLocal();
+    ui.aviso("Se ha importado tu partida anterior");
+  }
+  await reconciliarNube();
+}
+
+function salirCuenta() {
+  if (cuenta) {
+    borrarSesion();
+    borrarClaveLocal(cuenta.nombre);
+  }
+  cuenta = null;
+  claveCifrado = null;
+  ui.aviso("Has salido de la cuenta");
+}
+
+// Panel de cuenta: entrar, crear o salir. Si algo falla se vuelve a abrir
+// con el motivo, para que el jugador pueda reintentarlo.
+async function abrirCuenta() {
+  const modo = G.modo;
+  G.modo = "pausa";
+  G.cuentasAbierto = true;
+  try {
+    if (cuenta) {
+      const accion = await ui.cuenta({ modo: "sesion", nombre: cuenta.nombre, estado: estadoNube() });
+      if (accion.accion === "subir") {
+        await subirNube();
+      } else if (accion.accion === "bajar") {
+        const datos = await bajarNube();
+        if (datos && datos.estado) {
+          guardar(datos, cuenta.nombre);
+          await iniciarCapitulo(datos.estado.capitulo, datos.estado);
+        }
+      } else if (accion.accion === "salir") {
+        salirCuenta();
+      }
+      return;
+    }
+    let problema = "";
+    for (;;) {
+      const accion = await ui.cuenta({ modo: "acceso", problema });
+      if (accion.accion === "volver") return;
+      try {
+        if (accion.accion === "crear") {
+          await terminarAcceso(await nube.registrar(accion.usuario, accion.clave));
+        } else if (accion.accion === "entrar") {
+          await terminarAcceso(await nube.entrar(accion.usuario, accion.clave));
+        }
+        return;
+      } catch (e) {
+        problema = (e && e.message) || "No se pudo iniciar la sesión.";
+      }
+    }
+  } finally {
+    G.cuentasAbierto = false;
+    // Si el panel no abrio un capitulo, se devuelve el modo que habia.
+    if (G.modo === "pausa") G.modo = modo;
+  }
+}
+
 async function mostrarTitulo() {
   G.modo = "titulo";
   G.cap = null;
@@ -1151,19 +1351,36 @@ async function mostrarTitulo() {
   colocarJugador(2, -13, 0.6);
   G.camara.dist = 15;
   G.camara.pitch = 0.34;
-  const g = cargarGuardado();
+  // Sin cuenta no hay partida que continuar: en modo invitado no se guarda nada.
+  const g = cuenta ? cargarGuardado(cuenta.nombre) : null;
   G.maxCapitulo = g && g.maxCapitulo ? g.maxCapitulo : 1;
   const acciones = [];
-  if (g && g.estado) acciones.push({ id: "continuar", texto: "Continuar", principal: true });
-  acciones.push({ id: "nuevo", texto: g && g.estado ? "Comenzar de nuevo" : "Comenzar", principal: !(g && g.estado) });
-  acciones.push({ id: "capitulos", texto: "Elegir capítulo" });
+  if (cuenta) {
+    if (g && g.estado) acciones.push({ id: "continuar", texto: "Continuar", principal: true });
+    acciones.push({ id: "nuevo", texto: g && g.estado ? "Comenzar de nuevo" : "Comenzar", principal: !(g && g.estado) });
+    acciones.push({ id: "capitulos", texto: "Elegir capítulo" });
+    acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
+  } else {
+    acciones.push({ id: "cuenta", texto: "Crear cuenta o entrar", principal: true });
+    acciones.push({ id: "invitado", texto: "Jugar como invitado" });
+    acciones.push({ id: "capitulos", texto: "Elegir capítulo" });
+  }
+  document.getElementById("titulo-nota").textContent = cuenta
+    ? "Sesión de " + cuenta.nombre + ". La partida se guarda en este equipo y en la nube, cifrada."
+    : "Sin cuenta, la partida no se guarda: se pierde al cerrar la pestaña. Crea una cuenta para conservarla y seguir en otro equipo.";
   await ui.fundido(false, 500);
   const id = await ui.titulo(acciones);
   G.camara.dist = 9.5;
   if (id === "continuar") {
     await iniciarCapitulo(g.estado.capitulo, g.estado);
   } else if (id === "nuevo") {
-    borrarGuardado();
+    if (cuenta) borrarGuardado(cuenta.nombre);
+    await iniciarCapitulo(1, null);
+  } else if (id === "cuenta") {
+    await abrirCuenta();
+    await mostrarTitulo();
+  } else if (id === "invitado") {
+    ui.aviso("Modo invitado: tu partida no se guardará", 3200);
     await iniciarCapitulo(1, null);
   } else {
     const n = await elegirCapitulo();
@@ -1178,6 +1395,7 @@ function resolver(x, z, r) {
 }
 
 function actualizarJugador(dt) {
+  if (G.cuentasAbierto) return;
   const e = entrada.actualizar();
   const p = G.jugador.position;
   const u = G.jugador.userData;
@@ -1662,6 +1880,7 @@ const capParam = Number(parametros.get("cap"));
 // la figura de primitivas al modelo.
 precargarModelos();
 visitas.iniciar();
+restaurarCuenta();
 
 if (capParam >= 1 && capParam <= CAPITULOS.length) {
   iniciarCapitulo(capParam, null);

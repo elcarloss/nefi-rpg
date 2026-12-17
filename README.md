@@ -44,7 +44,7 @@ archivos y funciona sin servidor y sin internet. El proyecto está en `android/`
 pantalla (`MainActivity`) con un WebView que sirve los archivos del APK desde un origen `https`
 propio, para que los módulos ES y los modelos `.glb` carguen igual que en un servidor web.
 
-- No pide permisos: no usa internet ni almacenamiento.
+- Pide solo permiso de internet, y unicamente para la sincronizacion de la cuenta; el juego funciona igual sin ella.
 - Va a pantalla completa y en horizontal, y separa los controles de la muesca.
 - El botón de atrás abre el menú, lo cierra, cierra el diario o sale desde el título.
 - El sonido se detiene cuando la app pasa a segundo plano.
@@ -72,6 +72,48 @@ El APK de depuración está firmado con la clave de pruebas de Android: sirve pa
 directamente, no para Google Play. Para publicarlo hay que firmarlo con una clave propia
 (`assembleRelease`) y generar un `.aab`.
 
+## Las cuentas y la partida en la nube
+
+El juego tiene dos modos de jugar:
+
+- **Con cuenta**: se crea una cuenta con un usuario y una clave, y la partida se
+  guarda **en este equipo y en la nube**, cifrada. Se puede seguir en otro
+  equipo: se entra con el mismo usuario y la misma clave.
+- **Como invitado**: se juega sin cuenta y **la partida no se guarda en ninguna
+  parte**: se pierde al cerrar la pestana. El titulo lo avisa antes de empezar.
+
+Cada cuenta tiene su propia casilla, asi que varias personas pueden jugar en el
+mismo equipo sin pisarse.
+
+### La clave nunca sale del navegador
+
+De la clave del usuario se derivan dos claves con PBKDF2-HMAC-SHA256 (600.000
+vueltas):
+
+- Una **cifra** la partida con AES-GCM. Se queda en el equipo del jugador.
+- La otra es una **huella** que demuestra que quien entra es el dueno de la
+  cuenta. Esa es la unica que va al servidor.
+
+El servidor guarda la sal, las iteraciones, la huella y el texto cifrado: puede
+comprobar una clave pero **no puede abrir la partida**. La partida se comprime
+antes de cifrarla, asi que una partida completa pasa de 16 KB a unos 6 KB.
+
+### Donde vive la nube
+
+La API es un **Worker de Cloudflare** con un espacio de KV, que ademas sirve el
+juego: el juego y la API estan en el mismo origen, asi que no hace falta
+configurar nada. La guia de despliegue esta en [`nube/README.md`](nube/README.md).
+
+Mientras tanto, el servidor local (`tools/servidor.py`) trae la misma API
+guardada en `nube_local.json`, para poder probarlo todo en este equipo sin
+desplegar nada.
+
+### En la app de Android
+
+La app pide permiso de internet solo para la sincronizacion de la cuenta; el
+juego funciona igual sin el. Para que la app hable con el Worker hay que poner
+su direccion en la metaetiqueta `nube` del `index.html` y recompilar el APK.
+
 ## Pruebas
 
 Las pruebas cubren datos, lógica de juego y geometría. No necesitan navegador: el mundo 3D se
@@ -81,9 +123,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **5990 comprobaciones, 0 fallos**.
+Estado actual: **6046 comprobaciones, 0 fallos**.
 
-La suite tiene diecisiete secciones:
+La suite tiene dieciocho secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -104,6 +146,7 @@ La suite tiene diecisiete secciones:
 | 15. La música | Las pistas nuevas de los capítulos 1 a 3, la música de acción, la intensidad de la persecución y el volumen del polvo |
 | 16. La ropa, las hitboxes y la misión del capítulo 1 | Las ropas de Labán, los bancos y los puestos con hitbox, y que cada personaje cuente una sola vez |
 | 17. La oración hincada, la tienda de Lehi y la barra de hierro | Las posturas de rodillas y de sentado, el agarre de la mano, la tienda con sus salidas, y la barra con los que caminan tomados de ella |
+| 18. Las cuentas, la nube y el modo invitado | Que la clave derive dos claves distintas, que la partida se cifre y solo se abra con su clave, que sin cuenta no se guarde nada, que cada cuenta tenga su casilla y que el Worker no devuelva la huella del usuario |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -121,14 +164,17 @@ src/
   juego.js            Lógica pura del juego (sin three.js): pasos, eventos, atributos
   escenas.js          Construcción y liberación de las escenas 3D
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
+                      cuenta.js: cuentas de usuario, cifrado en el navegador y API de la nube
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
 tools/
-  servidor.py         Servidor local de desarrollo, sin caché
+  servidor.py         Servidor local de desarrollo, sin caché, con la API de cuentas
   pruebas.mjs         Suite de pruebas sin navegador
+nube/                 El Worker de Cloudflare: la API de cuentas y el despliegue
+                      src/index.js: el Worker; wrangler.toml: la configuración
 android/              Proyecto de Android: el APK con el juego dentro (ver «Android»)
 modelos/              Los 20 modelos .glb: la familia, la gente de la ciudad, los animales,
                       Zoram, Labán y el ángel

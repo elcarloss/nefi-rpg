@@ -25,6 +25,7 @@ venv/
 
 # Estadísticas de visitas del servidor (contienen direcciones IP)
 visitas.json
+nube_local.json
 
 # Android: el APK se genera al compilar y la ruta del SDK es de cada máquina
 android/local.properties

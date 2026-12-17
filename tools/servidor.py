@@ -12,14 +12,25 @@ Rutas propias:
   GET  /estadisticas  panel de visitas (solo desde esta computadora)
   POST /api/borrar    vacía las estadísticas (solo desde esta computadora)
 
-Las visitas se guardan en visitas.json, en la raíz del proyecto. Ese archivo
-contiene direcciones IP: no se sirve por HTTP ni se versiona.
+Y la API de las cuentas, que es el espejo local de la del Worker de
+Cloudflare (nube/src/index.js):
+  POST   /api/registro          crea la cuenta y abre la sesión
+  GET    /api/usuario/<nombre>  la sal pública del usuario
+  POST   /api/sesion             entra con la huella de la clave
+  GET    /api/progreso           la partida cifrada del usuario
+  POST   /api/progreso           guarda la partida cifrada
+  DELETE /api/progreso           borra la partida del usuario
+
+Las visitas se guardan en visitas.json y las cuentas en nube_local.json, en la
+raíz del proyecto. Esos archivos contienen datos de este equipo: no se sirven
+por HTTP ni se versionan.
 """
 import html
 import http.server
 import json
 import os
 import re
+import secrets
 import signal
 import socket
 import sys
@@ -30,9 +41,11 @@ from urllib.parse import unquote, urlsplit
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARCHIVO_VISITAS = os.path.join(RAIZ, "visitas.json")
+ARCHIVO_NUBE = os.path.join(RAIZ, "nube_local.json")
 
 LATIDO_MAX = 60      # segundos que se suman como máximo entre dos avisos
 CUERPO_MAX = 4096    # bytes máximos que se aceptan en un POST
+CUERPO_PARTIDA = 300000  # la partida cifrada es mas grande que una visita
 SESIONES_RECIENTES = 100
 ID_SESION = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
@@ -54,6 +67,96 @@ def ip_privada():
     finally:
         s.close()
     return None if ip.startswith("127.") else ip
+
+
+class Nube:
+    """Cuentas y partidas: el espejo local de la API del Worker de Cloudflare.
+
+    Guarda lo mismo que el KV: la ficha del usuario con su huella y la
+    partida ya cifrada. Sirve para probar el juego en este equipo sin
+    desplegar nada en internet.
+    """
+
+    def __init__(self, archivo):
+        self.archivo = archivo
+        self.bloqueo = threading.Lock()
+        self.datos = {"usuarios": {}, "sesiones": {}, "progresos": {}}
+        self._cargar()
+
+    def _cargar(self):
+        try:
+            with open(self.archivo, "r", encoding="utf-8") as f:
+                datos = json.load(f)
+        except (OSError, ValueError):
+            return
+        if not isinstance(datos, dict):
+            return
+        for seccion in ("usuarios", "sesiones", "progresos"):
+            if isinstance(datos.get(seccion), dict):
+                self.datos[seccion] = datos[seccion]
+
+    def _guardar(self):
+        try:
+            with open(self.archivo, "w", encoding="utf-8") as f:
+                json.dump(self.datos, f, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
+
+    def registrar(self, usuario, salt, iteraciones, huella):
+        with self.bloqueo:
+            if usuario in self.datos["usuarios"]:
+                return None, "Ese usuario ya existe"
+            self.datos["usuarios"][usuario] = {
+                "nombre": usuario,
+                "salt": salt,
+                "iteraciones": iteraciones,
+                "huella": huella,
+                "creado": time.time(),
+            }
+            self._guardar()
+        return self.crear_sesion(usuario), None
+
+    def usuario(self, nombre):
+        with self.bloqueo:
+            ficha = self.datos["usuarios"].get(nombre)
+        return dict(ficha) if ficha else None
+
+    def crear_sesion(self, usuario):
+        token = secrets.token_hex(24)
+        expira = time.time() + 30 * 86400
+        with self.bloqueo:
+            self.datos["sesiones"][token] = {"usuario": usuario, "expira": expira}
+            self._guardar()
+        return {"token": token, "expira": expira * 1000}
+
+    def sesion(self, token):
+        with self.bloqueo:
+            sesion = self.datos["sesiones"].get(token)
+            if not sesion:
+                return None
+            if sesion["expira"] < time.time():
+                del self.datos["sesiones"][token]
+                return None
+            return sesion["usuario"]
+
+    def progreso(self, usuario):
+        with self.bloqueo:
+            dato = self.datos["progresos"].get(usuario)
+        return dict(dato) if dato else None
+
+    def guardar_progreso(self, usuario, iv, datos, actualizado):
+        with self.bloqueo:
+            self.datos["progresos"][usuario] = {
+                "iv": iv,
+                "datos": datos,
+                "actualizado": actualizado,
+            }
+            self._guardar()
+
+    def borrar_progreso(self, usuario):
+        with self.bloqueo:
+            self.datos["progresos"].pop(usuario, None)
+            self._guardar()
 
 
 class Visitas:
@@ -439,14 +542,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         partes = [p for p in unquote(ruta).split("/") if p not in ("", ".")]
         if any(p.startswith(".") for p in partes):
             return True
-        return bool(partes) and partes[0] in ("tools", "visitas.json")
+        if partes and partes[0] in ("tools", "visitas.json", "nube_local.json"):
+            return True
+        return False
 
-    def leer_json(self):
+    def leer_json(self, maximo=CUERPO_MAX):
         try:
             largo = int(self.headers.get("Content-Length"))
         except (TypeError, ValueError):
             return None
-        if largo < 0 or largo > CUERPO_MAX:
+        if largo < 0 or largo > maximo:
             return None
         try:
             return json.loads(self.rfile.read(largo).decode("utf-8"))
@@ -467,6 +572,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         ruta = urlsplit(self.path).path
         if ruta == "/estadisticas":
             return self._panel()
+        if ruta.startswith("/api/usuario/"):
+            return self._ver_usuario(ruta)
+        if ruta == "/api/progreso":
+            return self._leer_progreso()
         if ruta.startswith("/api/") or self.ruta_oculta(ruta):
             return self.texto(404, "No encontrado\n")
         if escritura:
@@ -498,7 +607,129 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return self._registrar_visita()
         if ruta == "/api/borrar":
             return self._borrar_visitas()
+        if ruta == "/api/registro":
+            return self._registrar_cuenta()
+        if ruta == "/api/sesion":
+            return self._entrar()
+        if ruta == "/api/progreso":
+            return self._guardar_progreso()
         self.texto(404, "No encontrado\n")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_DELETE(self):
+        if not self.host_valido():
+            return self.texto(403, "Host no permitido\n")
+        ruta = urlsplit(self.path).path
+        if ruta == "/api/progreso":
+            return self._borrar_progreso()
+        self.texto(404, "No encontrado\n")
+
+    # --- API de cuentas ---
+
+    def _json(self, codigo, datos):
+        cuerpo = json.dumps(datos, ensure_ascii=False).encode("utf-8")
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        # La app de Android carga el juego desde su propio origen.
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(cuerpo)
+
+    def _error_json(self, mensaje, codigo=400):
+        self._json(codigo, {"error": mensaje})
+
+    def _registrar_cuenta(self):
+        datos = self.leer_json(CUERPO_PARTIDA)
+        if not isinstance(datos, dict):
+            return self._error_json("Datos inválidos")
+        usuario = str(datos.get("usuario") or "").lower()
+        sal = datos.get("salt")
+        huella = datos.get("huella")
+        iteraciones = datos.get("iteraciones")
+        if not re.match(r"^[a-z0-9._-]{3,32}$", usuario):
+            return self._error_json("Ese usuario no es válido")
+        if not isinstance(sal, str) or not isinstance(huella, str) or not isinstance(iteraciones, int):
+            return self._error_json("Datos inválidos")
+        sesion, problema = self.nube.registrar(usuario, sal, iteraciones, huella)
+        if problema:
+            return self._error_json(problema, 409)
+        self._json(200, sesion)
+
+    def _ver_usuario(self, ruta):
+        nombre = unquote(ruta[len("/api/usuario/"):]).lower()
+        if not re.match(r"^[a-z0-9._-]{3,32}$", nombre):
+            return self._error_json("Ese usuario no existe", 404)
+        ficha = self.nube.usuario(nombre)
+        if not ficha:
+            return self._error_json("Ese usuario no existe", 404)
+        self._json(200, {
+            "usuario": nombre,
+            "salt": ficha["salt"],
+            "iteraciones": ficha["iteraciones"],
+        })
+
+    def _entrar(self):
+        datos = self.leer_json()
+        if not isinstance(datos, dict):
+            return self._error_json("Datos inválidos")
+        usuario = str(datos.get("usuario") or "").lower()
+        huella = datos.get("huella")
+        if not re.match(r"^[a-z0-9._-]{3,32}$", usuario) or not isinstance(huella, str):
+            return self._error_json("Datos inválidos")
+        ficha = self.nube.usuario(usuario)
+        if not ficha:
+            return self._error_json("Ese usuario no existe", 404)
+        if not secrets.compare_digest(ficha["huella"], huella):
+            return self._error_json("La clave no es correcta", 401)
+        self._json(200, self.nube.crear_sesion(usuario))
+
+    def _usuario_de_sesion(self):
+        cabecera = self.headers.get("Authorization") or ""
+        if not cabecera.startswith("Bearer "):
+            return None
+        return self.nube.sesion(cabecera[len("Bearer "):].strip())
+
+    def _leer_progreso(self):
+        usuario = self._usuario_de_sesion()
+        if not usuario:
+            return self._error_json("Sesión no válida", 401)
+        self._json(200, self.nube.progreso(usuario) or {})
+
+    def _guardar_progreso(self):
+        usuario = self._usuario_de_sesion()
+        if not usuario:
+            return self._error_json("Sesión no válida", 401)
+        datos = self.leer_json(CUERPO_PARTIDA)
+        if not isinstance(datos, dict):
+            return self._error_json("Datos inválidos")
+        iv = datos.get("iv")
+        texto = datos.get("datos")
+        if not isinstance(iv, str) or not isinstance(texto, str):
+            return self._error_json("Datos inválidos")
+        if len(texto) > 250000:
+            return self._error_json("La partida es demasiado grande")
+        actualizado = datos.get("actualizado")
+        if not isinstance(actualizado, (int, float)):
+            actualizado = time.time() * 1000
+        self.nube.guardar_progreso(usuario, iv, texto, actualizado)
+        self._json(200, {"ok": True, "actualizado": actualizado})
+
+    def _borrar_progreso(self):
+        usuario = self._usuario_de_sesion()
+        if not usuario:
+            return self._error_json("Sesión no válida", 401)
+        self.nube.borrar_progreso(usuario)
+        self._json(200, {"ok": True})
 
     def _registrar_visita(self):
         datos = self.leer_json()
@@ -549,6 +780,7 @@ def main():
             hosts.append(ip)
 
     Manejador.visitas = Visitas(ARCHIVO_VISITAS)
+    Manejador.nube = Nube(ARCHIVO_NUBE)
     Manejador.hosts_validos = frozenset(
         ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]
         + [h.lower() for h in hosts]
