@@ -1,6 +1,6 @@
 # El viaje de Nefi
 
-Juego de rol 3D en el navegador basado en **1 Nefi, capítulos 1 a 18** del Libro de Mormón.
+Juego de rol 3D en el navegador basado en **1 Nefi, capítulos 1 a 22** del Libro de Mormón.
 
 Navegas un mundo tridimensional mientras recorres la historia de Nefi: las visiones de Lehi,
 la partida al desierto, las planchas de bronce, la casa de Labán, la persecución, el regreso al
@@ -8,8 +8,8 @@ valle con las planchas, los anales, el viaje a casa de Ismael, el árbol de la v
 Nefi, la Liahona y el arco de madera, el barco y la travesía hasta la tierra prometida. Las
 decisiones que tomas no cambian las Escrituras, pero sí lo que aprendes en el camino.
 
-La partida completa cubre los dieciocho capítulos. Cada uno tiene su propio mundo, su propia
-música de fondo y sus efectos de sonido.
+La partida completa cubre los veintidós capítulos de 1 Nefi. Cada uno tiene su propio mundo,
+su propia música de fondo y sus efectos de sonido.
 
 Todo el texto citado procede de 1 Nefi.
 
@@ -126,14 +126,14 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **6077 comprobaciones, 0 fallos**.
+Estado actual: **7315 comprobaciones, 0 fallos**.
 
-La suite tiene diecinueve secciones:
+La suite tiene veinte secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
 | 1. Validación del guion | Que cada capítulo, paso y diálogo esté bien formado y que las citas sean de 1 Nefi |
-| 2. Recorrido simulado | Que los dieciocho capítulos se puedan jugar de principio a fin |
+| 2. Recorrido simulado | Que los veintidós capítulos se puedan jugar de principio a fin |
 | 3. Geometría | Que los personajes, las zonas y las salidas sean alcanzables a pie |
 | 4. La Liahona y el árbol de la vida | El surco de la Liahona, el árbol, la barra y el río |
 | 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
@@ -142,7 +142,7 @@ La suite tiene diecinueve secciones:
 | 8. La decoración de los escenarios | Que cada escena tenga sus props, que la ciudad de noche se quede sin mercado y que ningún personaje quede dentro de un obstáculo |
 | 9. Las elecciones del diálogo | Que el diálogo del Espíritu ofrezca sus dos opciones y que ningún fundido deje la pantalla a oscuras para siempre |
 | 10. Las texturas de detalle de los personajes | Que cada pieza lleve la textura de su rol, que las UVs no crucen la costura, que los materiales que brillan no reciban mapa de normales y que el cambio de ropas se vea en el modelo |
-| 11. Los capítulos 9 a 18 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
+| 11. Los capítulos 9 a 22 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
 | 12. Ismael | Que Ismael sea un hombre mayor y que su casa esté a las afueras de Jerusalén |
 | 13. Las ligaduras de Nefi | Que lo aten, que clame y que sea suelto |
 | 14. Los retos | Que no se pase de nivel sin superarlos |
@@ -151,6 +151,7 @@ La suite tiene diecinueve secciones:
 | 17. La oración hincada, la tienda de Lehi y la barra de hierro | Las posturas de rodillas y de sentado, el agarre de la mano, la tienda con sus salidas, y la barra con los que caminan tomados de ella |
 | 18. Las cuentas, la nube y el modo invitado | Que la clave derive dos claves distintas, que la partida se cifre y solo se abra con su clave, que sin cuenta no se guarde nada, que cada cuenta tenga su casilla y que el Worker no devuelva la huella del usuario |
 | 19. El Worker de la nube | Que el Worker cree cuentas, abra sesiones y guarde partidas contra un KV de mentira, que un nombre repetido no gaste la cuota, que el tope del cuerpo no se salte quitando la cabecera de largo, que las visitas y los intentos fallidos se topen, y que el servidor local lleve los mismos topes |
+| 20. Los capítulos 19 a 22 | Que los cuatro capítulos que cierran 1 Nefi tengan su mundo, sus pasos y sus citas; que el capítulo 19 salte del santuario a las montanas; que los nuevos mundos traigan su árbol, su vara y su voz; que los apóstoles tengan modelo 3D; y que ningún terreno se dispare hasta romper la malla |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -193,7 +194,7 @@ vendor/
 Todos los personajes con los que interactúa la familia tienen su propio modelo 3D en
 `modelos/`. Son archivos `.glb` con una jerarquia de articulaciones, y el motor elige la
 animación segun lo que hace el personaje. **Ninguno queda con la figura de primitivas**:
-las 33 fichas de `src/datos/fichas.js` declaran su modelo.
+las 37 fichas de `src/datos/fichas.js` declaran su modelo.
 
 | Modelo | Quién | Animaciones |
 | --- | --- | --- |
@@ -204,6 +205,7 @@ las 33 fichas de `src/datos/fichas.js` declaran su modelo.
 | `ismael` | Ismael, el padre de la familia que Nefi va a buscar a Jerusalén: un hombre mayor, de pelo y barba canos | idle, caminar, correr, saltar, saludar |
 | `nino` | Los niños: los de la ciudad, el hijo de Ismael, Jacob, José y el Cordero de Dios | idle, caminar, correr, saltar, saludar |
 | `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad, la familia de Ismael, el escriba y los siervos de Labán | idle, caminar, correr, saltar, saludar |
+| `pastor`, `sacerdote`, `mercader`, `ismael` | Los cuatro apóstoles de la viña, de las islas y del juicio, que reutilizan modelos de la ciudad y del desierto | idle, caminar, correr, saltar, saludar |
 | `perro` | El perro | idle, caminar, correr, `ladrar` |
 | `vaca` | La vaca | idle, caminar, correr, `pastar` |
 | `cuervo`, `paloma` | Las aves | idle, caminar, `volar`, `picotear` |
@@ -239,7 +241,7 @@ Cuando un modelo llega, sustituye a la figura de primitivas sin que se note. Si 
 puede cargar, el juego continua con la figura de primitivas: nunca se queda un personaje sin
 dibujar.
 
-Los 17 animales repartidos por los escenarios son instancias de estos mismos modelos, así que
+Los 20 animales repartidos por los escenarios son instancias de estos mismos modelos, así que
 reutilizan el mismo camino de carga y de animación que los personajes:
 
 | Escenario | NPCs | Animales |
@@ -259,6 +261,11 @@ reutilizan el mismo camino de carga y de animación que los personajes:
 | `desiertoLiahona` | 10 | — |
 | `costa` | 10 | — |
 | `travesia` | 12 | — |
+| `santuario` | 8 | — |
+| `montes` | 5 | cuervo |
+| `vina` | 12 | paloma |
+| `islas` | 7 | paloma |
+| `juicio` | 7 | — |
 
 ### Las texturas de detalle de los personajes
 
@@ -304,6 +311,10 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 | 16 | `campamento` y `desiertoLiahona` | Las bodas, la esfera de bronce, el arco de madera y Nahom |
 | 17 | `costa` — la tierra de Abundancia | La mina, la fragua, el barco en construcción y la mano extendida |
 | 18 | `travesia` — el barco en el mar | El embarque, la rebelión, la tempestad y la llegada |
+| 19 | `santuario` y `montes` — el tabernáculo y las cumbres | Las planchas del ministerio, el árbol de la vida, la lectura de Isaías y las montañas que se levantarán |
+| 20 | `vina` — la viña del Señor | La fuente de las aguas de vida, la torre, el lagar y los doce apóstoles en la ladera |
+| 21 | `islas` — la isla del mar | El mandato a las islas, el mar, el claro de las doce piedras y la tierra de promisión |
+| 22 | `juicio` — la explanada del juicio | El significado de las profecías, la gran iglesia abominable, la vara de hierro y el Santo de Israel |
 
 Los mundos de la segunda mitad son propios de esta parte de la historia: el **campamento** incluye
 el altar de las planchas, un atril y un huerto de árboles de fruta; el **desierto del sur** tiene el
@@ -317,7 +328,15 @@ sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a m
 **travesía** es el barco terminado, con la cubierta por donde camina el jugador y la tempestad
 oculta hasta que el guion la desata.
 
-El guion vive en `src/datos/guion.js`: **18 capítulos, 114 pasos y 132 diálogos**. Cada capítulo
+Los cinco mundos con que se cierra 1 Nefi son de este último tramo: el **santuario** tiene el
+tabernáculo en la loma, el altar de bronce con las planchas, el árbol de la vida y las cumbres
+nevadas al fondo; las **montañas** son el valle entre dos cordilleras donde la voz del Señor
+resuena; la **viña** tiene las hileras de vides, la torre, el lagar, la fuente de las aguas de
+vida y los doce apóstoles sentados en la ladera; las **islas** son la isla del mar con la
+tierra de promisión al otro lado del canal y el claro de las doce piedras; y el **juicio** es la
+explanada delante del templo, con la vara de hierro, la gran vid y el campo de los muertos.
+
+El guion vive en `src/datos/guion.js`: **22 capítulos, 139 pasos y 157 diálogos**. Cada capítulo
 tiene su escena, su ambiente musical y su texto de entrada; cada paso indica un objetivo y el
 evento que lo completa.
 
@@ -341,6 +360,10 @@ evento que lo completa.
 | 16. La Liahona y el arco | 7 |
 | 17. El barco | 6 |
 | 18. La travesía | 7 |
+| 19. Las planchas del ministerio | 7 (planchas, altar, arbol, lectura, lehi, montanas, cumbres) |
+| 20. La viña del Señor | 6 |
+| 21. Las islas del mar | 6 |
+| 22. El significado de las profecías | 6 |
 
 ### Las ligaduras de Nefi (1 Nefi 7:16-18)
 

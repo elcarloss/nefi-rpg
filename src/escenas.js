@@ -2010,6 +2010,446 @@ function construirTienda(ctx, datos, opciones = {}) {
   }
 }
 
+// ---------- Los mundos de los capitulos 19 a 22 ----------
+
+// La paleta de los mundos nuevos: la piedra blanca del santuario, la uva de
+// la vina, la nieve de las cumbres y la arena del juicio.
+const PIEDRA_BLANCA = C(0xe4dcc4);
+const NIEVE = C(0xf4f6f8);
+const UVA = C(0x6a4a7a);
+const VINO = C(0x4a2a4a);
+
+// Un templo grande de piedra: un basamento, columnas y una cornisa de oro.
+function crearTemplo(x, z, y, escala = 1) {
+  const grupo = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xe0d7bd, roughness: 0.86 });
+  const matOro = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.4, metalness: 0.55 });
+  const basamento = new THREE.Mesh(new THREE.BoxGeometry(20 * escala, 1.4, 14 * escala), mat);
+  basamento.position.y = 0.7;
+  basamento.castShadow = true;
+  basamento.receiveShadow = true;
+  grupo.add(basamento);
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(15 * escala, 6.5 * escala, 10 * escala), mat);
+  cuerpo.position.y = 4.6 * escala;
+  cuerpo.castShadow = true;
+  grupo.add(cuerpo);
+  for (let i = 0; i < 6; i++) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * escala, 0.5 * escala, 6 * escala, 10), mat);
+    col.position.set((i - 2.5) * 3.1 * escala, 4.4 * escala, 7.2 * escala);
+    col.castShadow = true;
+    grupo.add(col);
+  }
+  const cornisa = new THREE.Mesh(new THREE.BoxGeometry(16 * escala, 0.5 * escala, 11 * escala), matOro);
+  cornisa.position.y = 8 * escala;
+  grupo.add(cornisa);
+  const remate = new THREE.Mesh(new THREE.ConeGeometry(1.1 * escala, 2.4 * escala, 8), matOro);
+  remate.position.y = 9.3 * escala;
+  grupo.add(remate);
+  grupo.position.set(x, y, z);
+  // Solo el cuerpo del templo es obstaculo: el portico se puede rodear.
+  grupo.userData.obstaculos = [
+    { tipo: "caja", minX: x - 7.6 * escala, maxX: x + 7.6 * escala, minZ: z - 5.1 * escala, maxZ: z + 5.1 * escala }
+  ];
+  return grupo;
+}
+
+// La muralla de la ciudad de Dios, con sus torres.
+function crearMurallaCiudad(x, z, y, ancho = 30) {
+  const grupo = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xd8cbb0, roughness: 0.9 });
+  const trozo = (cx, cz, w, h) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.6), mat);
+    m.position.set(cx, h / 2, cz);
+    m.castShadow = true;
+    grupo.add(m);
+  };
+  const alto = 5.4;
+  trozo(0, 0, ancho, alto);
+  trozo(-ancho / 2 - 8, 0, 16, alto);
+  trozo(ancho / 2 + 8, 0, 16, alto);
+  for (const cx of [-ancho / 2 - 8, ancho / 2 + 8]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(4.4, alto + 2.6, 4.4), mat);
+    t.position.set(cx, (alto + 2.6) / 2, 0);
+    t.castShadow = true;
+    grupo.add(t);
+  }
+  grupo.position.set(x, y, z);
+  grupo.userData.obstaculos = [
+    { tipo: "caja", minX: x - ancho / 2 - 10, maxX: x - ancho / 2 - 6, minZ: z - 1, maxZ: z + 1 },
+    { tipo: "caja", minX: x + ancho / 2 + 6, maxX: x + ancho / 2 + 10, minZ: z - 1, maxZ: z + 1 },
+    { tipo: "caja", minX: x - ancho / 2, maxX: x + ancho / 2, minZ: z - 1, maxZ: z + 1 }
+  ];
+  return grupo;
+}
+
+// El color del suelo del santuario: piedra clara y cumbres nevadas al fondo.
+function colorSantuario(x, z, h, c) {
+  const n = ruidoFbm(x * 0.13, z * 0.13, 211, 3);
+  c.copy(PIEDRA_BLANCA).lerp(PIEDRA, Math.min(1, Math.max(0, (Math.abs(z) - 12) / 26)));
+  const explanada = Math.exp(-((x * x) / (2 * 15 * 15) + ((z + 22) * (z + 22)) / (2 * 12 * 12)));
+  c.lerp(PIEDRA_BLANCA, Math.min(0.9, explanada * 0.9));
+  const camino = Math.exp(-(x * x) / (2 * 4.2 * 4.2)) * Math.exp(-Math.pow(z - 12, 2) / (2 * 16 * 16));
+  c.lerp(CAMINO, Math.min(0.75, camino * 0.85));
+  if (z < -26) c.lerp(NIEVE, Math.min(0.85, (-26 - z) / 12));
+  c.multiplyScalar(0.92 + n * 0.18);
+}
+
+// La ladera de la vina: cepas en hileras, tierra rojiza y el camino del lagar.
+function colorVina(x, z, h, c) {
+  const n = ruidoFbm(x * 0.12, z * 0.12, 223, 3);
+  c.copy(TIERRA).lerp(VERDE_OSCURO, Math.min(0.75, Math.max(0, (h - 1) / 5)));
+  const hilera = Math.abs(Math.sin(x * 0.5));
+  if (x > -25 && x < -8 && z > -8 && z < 16) c.lerp(VERDE, Math.min(0.7, hilera * 0.8));
+  const camino = Math.exp(-((x - 8) * (x - 8)) / (2 * 3.4 * 3.4)) * Math.exp(-Math.pow(z + 4, 2) / (2 * 18 * 18));
+  c.lerp(CAMINO, Math.min(0.8, camino * 0.9));
+  c.multiplyScalar(0.9 + n * 0.2);
+}
+
+// Las montanas: roca gris, hierba en el valle y nieve en las cumbres.
+function colorMontes(x, z, h, c) {
+  const n = ruidoFbm(x * 0.12, z * 0.12, 229, 3);
+  c.copy(VERDE).lerp(PIEDRA, Math.min(1, Math.max(0, (h - 2) / 12)));
+  if (h > 16) c.lerp(NIEVE, Math.min(0.9, (h - 16) / 10));
+  const camino = Math.exp(-(x * x) / (2 * 3 * 3)) * Math.exp(-(z * z) / (2 * 18 * 18));
+  c.lerp(CAMINO, Math.min(0.8, camino * 0.9));
+  c.multiplyScalar(0.9 + n * 0.2);
+}
+
+// Las islas: arena clara en la orilla y mar profundo alrededor.
+function colorIslas(x, z, h, c) {
+  const n = ruidoFbm(x * 0.12, z * 0.12, 233, 3);
+  const d = Math.hypot(x, z);
+  if (d < 15) c.copy(VERDE);
+  else if (d < 21) c.copy(ARENA);
+  else c.copy(MAR_ARENA);
+  if (h < -0.4) c.lerp(MAR_ARENA, Math.min(1, (-0.4 - h) * 1.4));
+  const promision = Math.exp(-((x * x) / (2 * 17 * 17) + ((z - 40) * (z - 40)) / (2 * 9 * 9)));
+  c.lerp(VERDE_OSCURO, Math.min(0.9, promision * 0.95));
+  c.multiplyScalar(0.92 + n * 0.18);
+}
+
+// El gran juicio: la explanada de piedra delante del templo.
+function colorJuicio(x, z, h, c) {
+  const n = ruidoFbm(x * 0.11, z * 0.11, 241, 3);
+  c.copy(ARENA).lerp(
+    PIEDRA_BLANCA,
+    Math.min(0.85, Math.exp(-((x * x) / (2 * 18 * 18) + ((z + 2) * (z + 2)) / (2 * 13 * 13))))
+  );
+  const camino = Math.exp(-(x * x) / (2 * 4 * 4));
+  c.lerp(CAMINO, Math.min(0.6, camino * 0.7));
+  if (z < -24) c.lerp(PIEDRA, Math.min(0.8, (-24 - z) / 12));
+  c.multiplyScalar(0.92 + n * 0.18);
+}
+
+// El lugar de oración de cada escena: una piedra con su halo.
+function ponerOracion(ctx, datos, altura) {
+  for (const o of datos.oraciones || []) {
+    const piedra = crearRoca({ x: o.x, z: o.z, escala: 0.8, alto: 0.6, semilla: 9, y: altura(o.x, o.z) });
+    const halo = crearBrillo(0xffe9a8, 2.4, 0.5);
+    halo.position.set(o.x, altura(o.x, o.z) + 0.9, o.z);
+    ctx.grupo.add(piedra, halo);
+    ctx.obstaculos.push({ tipo: "circulo", x: o.x, z: o.z, r: 0.65 });
+  }
+}
+
+// El santuario (capitulo 19): el tabernaculo en la loma, las planchas sobre
+// el altar, el arbol de la vida y las cumbres encalificadas.
+function construirSantuario(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 230, fondo: 230, altura, color: colorSantuario, segmentos: 112 }));
+
+  agregar(ctx, crearTemplo(0, -24, altura(0, -24), 1));
+
+  for (let i = 0; i < 5; i++) {
+    const z = -9 + i * 1.7;
+    ctx.grupo.add(crearEscalera({ x: 0, z, y: altura(0, z), ancho: 11, alto: 0.55, fondo: 1.5 }));
+  }
+
+  const altar = crearAltar({ x: -9, z: -12 });
+  altar.position.y = altura(-9, -12);
+  agregar(ctx, altar);
+  const planchas = crearPlanchas({ x: -9, z: -12, y: altura(-9, -12) + 1.1 });
+  ctx.grupo.add(planchas);
+
+  const arbol = crearArbolVida({ x: 17, z: -9, y: altura(17, -9) });
+  ctx.grupo.add(arbol);
+  ctx.animados.push(arbol.userData.actualizar);
+  ctx.obstaculos.push(...arbol.userData.obstaculos);
+  ctx.especiales.arbol = arbol;
+
+  for (let i = 0; i < 14; i++) {
+    const x = -46 + i * 7 + hash(i, 1, 211) * 5;
+    const z = -46 - hash(i, 2, 211) * 14;
+    agregar(ctx, crearRoca({
+      x,
+      z,
+      escala: 7 + hash(i, 3, 211) * 6,
+      alto: 0.6,
+      semilla: i + 300,
+      y: altura(x, z) - 1,
+      color: 0xeef2f6
+    }));
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = -28 + hash(i, 1, 212) * 56;
+    const z = 14 + hash(i, 2, 212) * 16;
+    const p = crearPalmera({ x, z, alto: 4.5 + hash(i, 3, 212) * 2, semilla: i + 310 });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = -32 + hash(i, 1, 213) * 64;
+    const z = -34 + hash(i, 2, 213) * 64;
+    ctx.grupo.add(crearHierba({ x, z, y: altura(x, z), escala: 0.9, semilla: i + 320 }));
+  }
+  ponerOracion(ctx, datos, altura);
+}
+
+// La vina del Senor (capitulo 20): las hileras de vides, la torre, el
+// lagar, la fuente de las aguas de vida y los doce apostoles.
+function construirVina(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 230, fondo: 230, altura, color: colorVina, segmentos: 112 }));
+
+  for (let fila = 0; fila < 9; fila++) {
+    for (let col = 0; col < 7; col++) {
+      const x = -24 + col * 2.4;
+      const z = -6 + fila * 2.6;
+      ctx.grupo.add(
+        crearArbusto({
+          x,
+          z,
+          y: altura(x, z),
+          escala: 0.85 + hash(col, fila, 223) * 0.3,
+          semilla: fila * 10 + col,
+          color: 0x4f7a38
+        })
+      );
+    }
+  }
+
+  const matTorre = new THREE.MeshStandardMaterial({ color: 0xd6c2a0, roughness: 0.88 });
+  const torre = new THREE.Group();
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 9, 12), matTorre);
+  cuerpo.position.y = 4.5;
+  cuerpo.castShadow = true;
+  const remate = new THREE.Mesh(new THREE.ConeGeometry(3.1, 3.2, 12), matTorre);
+  remate.position.y = 10.5;
+  torre.add(cuerpo, remate);
+  torre.position.set(0, altura(0, -26), -26);
+  ctx.grupo.add(torre);
+  ctx.obstaculos.push({ tipo: "circulo", x: 0, z: -26, r: 3.2 });
+
+  const lagar = new THREE.Group();
+  const piedraLagar = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.4, 1.1, 14),
+    new THREE.MeshStandardMaterial({ color: 0xbfae92, roughness: 0.92 })
+  );
+  piedraLagar.position.y = 0.55;
+  piedraLagar.castShadow = true;
+  const rueda = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.5, 1.5, 0.5, 16),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.9 })
+  );
+  rueda.rotation.z = Math.PI / 2;
+  rueda.position.set(3, 1.4, 0);
+  rueda.castShadow = true;
+  lagar.add(piedraLagar, rueda);
+  lagar.position.set(11, altura(11, -6), -6);
+  ctx.grupo.add(lagar);
+  ctx.obstaculos.push({ tipo: "circulo", x: 11, z: -6, r: 2.3 });
+
+  const fuente = crearAgua({ ancho: 18, fondo: 18, x: 3, z: 24, y: altura(3, 24) - 0.2, color: 0x3fa8c8, segmentos: 24 });
+  ctx.grupo.add(fuente);
+  ctx.animados.push(fuente.userData.actualizar);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    agregar(ctx, crearRoca({
+      x: 3 + Math.cos(a) * 4.6,
+      z: 24 + Math.sin(a) * 4.6,
+      escala: 0.9,
+      alto: 0.8,
+      semilla: i + 330,
+      y: altura(3, 24) + 0.1
+    }));
+  }
+
+  const vara = crearBarraHierro({
+    puntos: [
+      [-30, 12],
+      [-18, 2],
+      [-8, -8],
+      [0, -18]
+    ],
+    altura
+  });
+  ctx.grupo.add(vara);
+  ctx.especiales.barra = vara;
+
+  for (let i = 0; i < 6; i++) {
+    const x = -26 + (i % 3) * 2.8;
+    const z = -4 + Math.floor(i / 3) * 2.8;
+    const b = crearBanco({ x, z, rot: 0.2, largo: 1.6 });
+    b.position.y = altura(x, z);
+    agregar(ctx, b);
+  }
+
+  for (let i = 0; i < 16; i++) {
+    const x = (i % 2 === 0 ? -1 : 1) * (26 + hash(i, 1, 224) * 10);
+    const z = -32 + hash(i, 2, 224) * 64;
+    agregar(ctx, crearRoca({ x, z, escala: 0.6 + hash(i, 3, 224) * 1.6, semilla: i + 340, y: altura(x, z) }));
+  }
+  ponerOracion(ctx, datos, altura);
+}
+
+// Las montanas que se levantan (final del capitulo 19): el valle entre dos
+// cordilleras y las cumbres que el Senor toca.
+function construirMontes(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 230, fondo: 230, altura, color: colorMontes, segmentos: 120 }));
+
+  for (let i = 0; i < 18; i++) {
+    const x = -52 + i * 6 + hash(i, 1, 229) * 5;
+    const z = -40 - hash(i, 2, 229) * 12;
+    agregar(ctx, crearRoca({
+      x,
+      z,
+      escala: 8 + hash(i, 3, 229) * 6,
+      alto: 0.6,
+      semilla: i + 390,
+      y: altura(x, z) - 1,
+      color: 0xeef2f6
+    }));
+  }
+  for (let i = 0; i < 22; i++) {
+    const lado = i % 2 === 0 ? -1 : 1;
+    const x = lado * (26 + hash(i, 1, 230) * 14);
+    const z = -30 + hash(i, 2, 230) * 58;
+    agregar(ctx, crearRoca({
+      x,
+      z,
+      escala: 3 + hash(i, 3, 230) * 4,
+      alto: 1.1,
+      semilla: i + 400,
+      y: altura(x, z) - 0.6,
+      color: 0x9c9080
+    }));
+  }
+  const voz = crearBrillo(0xfff2c8, 12, 0.35);
+  voz.position.set(0, altura(0, 4) + 9, 4);
+  ctx.grupo.add(voz);
+  ctx.animados.push((t) => {
+    voz.material.opacity = 0.22 + Math.abs(Math.sin(t * 0.5)) * 0.2;
+  });
+  ctx.especiales.voz = voz;
+
+  for (let i = 0; i < 40; i++) {
+    const x = -22 + hash(i, 1, 231) * 44;
+    const z = -18 + hash(i, 2, 231) * 44;
+    ctx.grupo.add(crearHierba({ x, z, y: altura(x, z), escala: 0.9, semilla: i + 410 }));
+  }
+  ponerOracion(ctx, datos, altura);
+}
+
+// Las islas del mar (capitulo 21): la isla, el mar abierto y la tierra
+// de promision al otro lado del agua.
+function construirIslas(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 240, fondo: 240, altura, color: colorIslas, segmentos: 120 }));
+
+  const mar = crearAgua({ ancho: 240, fondo: 240, x: 0, z: 0, y: -0.55, color: 0x1f6f8f, segmentos: 40 });
+  ctx.grupo.add(mar);
+  ctx.animados.push(mar.userData.actualizar);
+
+  for (let i = 0; i < 14; i++) {
+    const x = -26 + i * 4 + hash(i, 1, 233) * 4;
+    const z = 38 + hash(i, 2, 233) * 8;
+    const p = crearPalmera({ x, z, alto: 5 + hash(i, 3, 233) * 2, semilla: i + 420 });
+    p.position.y = altura(x, z);
+    agregar(ctx, p);
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = -22 + i * 6 + hash(i, 1, 234) * 4;
+    const z = 46 + hash(i, 2, 234) * 6;
+    agregar(ctx, crearRoca({
+      x,
+      z,
+      escala: 3 + hash(i, 3, 234) * 3,
+      alto: 0.7,
+      semilla: i + 430,
+      y: altura(x, z) - 0.6,
+      color: 0x5f8a4a
+    }));
+  }
+
+  agregar(ctx, crearTemplo(13, -9, altura(13, -9), 0.55));
+
+  // La voz del Señor que llama a las islas del mar.
+  const voz = crearBrillo(0xfff2c8, 13, 0.35);
+  voz.position.set(0, altura(0, 4) + 10, 4);
+  ctx.grupo.add(voz);
+  ctx.animados.push((t) => {
+    voz.material.opacity = 0.2 + Math.abs(Math.sin(t * 0.45)) * 0.2;
+  });
+  ctx.especiales.voz = voz;
+
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const x = Math.cos(a) * 17;
+    const z = Math.sin(a) * 17;
+    agregar(ctx, crearRoca({ x, z, escala: 0.8 + hash(i, 1, 235) * 1.4, alto: 0.7, semilla: i + 440, y: altura(x, z) }));
+  }
+  for (let i = 0; i < 30; i++) {
+    const x = -14 + hash(i, 1, 236) * 28;
+    const z = -12 + hash(i, 2, 236) * 24;
+    ctx.grupo.add(crearHierba({ x, z, y: altura(x, z), escala: 0.9, semilla: i + 450 }));
+  }
+  ponerOracion(ctx, datos, altura);
+}
+
+// El gran juicio (capitulo 22): la explanada delante del templo, la vara
+// de hierro, los resucitados y la gran vid.
+function construirJuicio(ctx, datos) {
+  const altura = datos.altura;
+  ctx.grupo.add(crearTerreno({ ancho: 240, fondo: 240, altura, color: colorJuicio, segmentos: 120 }));
+
+  agregar(ctx, crearTemplo(0, -28, altura(0, -28), 1.2));
+
+  const vara = crearBarraHierro({
+    puntos: [
+      [-18, 8],
+      [-8, 0],
+      [2, -8],
+      [12, -16]
+    ],
+    altura
+  });
+  ctx.grupo.add(vara);
+  ctx.especiales.barra = vara;
+
+  for (let i = 0; i < 16; i++) {
+    const x = -18 + (i % 8) * 2.6;
+    const z = -8 + Math.floor(i / 8) * 3;
+    const luz = crearBrillo(0xdfe8ff, 1.6, 0.5);
+    luz.position.set(x, altura(x, z) + 1, z);
+    ctx.grupo.add(luz);
+    ctx.animados.push((t) => {
+      luz.material.opacity = 0.3 + Math.abs(Math.sin(t * 0.8 + i)) * 0.2;
+    });
+  }
+
+  const vid = crearArbolFruta({ x: -5, z: 13, y: altura(-5, 13), semilla: 77 });
+  agregar(ctx, vid);
+  ctx.especiales.vid = vid;
+
+  for (let i = 0; i < 16; i++) {
+    const x = (i % 2 === 0 ? -1 : 1) * (24 + hash(i, 1, 242) * 12);
+    const z = -30 + hash(i, 2, 242) * 60;
+    agregar(ctx, crearRoca({ x, z, escala: 0.7 + hash(i, 3, 242) * 1.8, semilla: i + 490, y: altura(x, z) }));
+  }
+  ponerOracion(ctx, datos, altura);
+}
+
 export function construirEscena(clave, opciones = {}) {
   const datos = ESCENAS[clave];
   if (!datos) throw new Error("Escena desconocida: " + clave);
@@ -2027,6 +2467,11 @@ export function construirEscena(clave, opciones = {}) {
   else if (datos.base === "desiertoLiahona") construirDesiertoLiahona(ctx, datos);
   else if (datos.base === "costa") construirCosta(ctx, datos);
   else if (datos.base === "mar") construirMar(ctx, datos);
+  else if (datos.base === "santuario") construirSantuario(ctx, datos);
+  else if (datos.base === "vina") construirVina(ctx, datos);
+  else if (datos.base === "montes") construirMontes(ctx, datos);
+  else if (datos.base === "islas") construirIslas(ctx, datos);
+  else if (datos.base === "juicio") construirJuicio(ctx, datos);
   else if (datos.base === "tienda") construirTienda(ctx, datos, { planchas: !!opciones.planchas });
   return {
     clave,

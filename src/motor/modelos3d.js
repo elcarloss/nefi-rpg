@@ -62,6 +62,12 @@ const MODELOS = {
   aguadora: { archivo: "aguadora.glb", escala: 1.05, tunica: "b5553f", manto: "2f7d78" },
   pastor: { archivo: "pastor.glb", escala: 1.05, tunica: "8c6f52", manto: "5e4a2a" },
 
+  // --- Los doce apostoles (reutilizan modelos de la gente de la ciudad) ---
+  apostol1: { archivo: "pastor.glb", escala: 1.05, tunica: "8c6f52", manto: "5e4a2a" },
+  apostol2: { archivo: "sacerdote.glb", escala: 1.05, tunica: "f4efe8", manto: "2f4a8a" },
+  apostol3: { archivo: "mercader.glb", escala: 1.16, tunica: "d9a35b", manto: "8a2a6a" },
+  apostol4: { archivo: "ismael.glb", escala: 0.97, tunica: "dcd0b4", manto: "7a5230" },
+
   // --- Los animales ---
   perro: { archivo: "perro.glb", escala: 1.2, tipo: TIPO_CUADRUPEDO },
   vaca: { archivo: "vaca.glb", escala: 1.0, tipo: TIPO_CUADRUPEDO },

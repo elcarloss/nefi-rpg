@@ -864,7 +864,7 @@ comprobar(materialesBrillantes > 0, "La figura del ángel debería usar material
 comprobar(brillantesConRelieve === 0, "Ningún material brillante del ángel debería acabar con mapa de normales");
 
 // ---------- 11. Los capitulos 9 a 18 ----------
-seccion("11. Los capitulos 9 a 18: escenas, versiculos y Zoram");
+seccion("11. Los capitulos 9 a 22: escenas, versiculos y Zoram");
 
 // Cada capitulo nuevo existe, con su cita, su introduccion y al menos cinco pasos.
 const escenasDeCapitulo = {
@@ -877,7 +877,11 @@ const escenasDeCapitulo = {
   15: "campamento",
   16: "campamento",
   17: "costa",
-  18: "travesia"
+  18: "travesia",
+  19: "santuario",
+  20: "vina",
+  21: "islas",
+  22: "juicio"
 };
 for (const [id, escena] of Object.entries(escenasDeCapitulo)) {
   const cap = CAPITULOS.find((c) => c.id === Number(id));
@@ -888,7 +892,7 @@ for (const [id, escena] of Object.entries(escenasDeCapitulo)) {
   comprobar(!!cap.intro && cap.intro.length > 60, "El capitulo " + id + " necesita una introduccion");
   comprobar(cap.cita === "1 Nefi " + id, "El capitulo " + id + " debe citar 1 Nefi " + id);
 }
-comprobar(CAPITULOS.length === 18, "El juego debe tener los 18 capitulos de 1 Nefi, hay " + CAPITULOS.length);
+comprobar(CAPITULOS.length === 22, "El juego debe tener los 22 capitulos de 1 Nefi, hay " + CAPITULOS.length);
 
 // Ningun capitulo puede empezar dentro de la zona de su primer evento: si no,
 // el dialogo se dispara antes de que el jugador haya visto la escena.
@@ -903,7 +907,7 @@ for (const cap of CAPITULOS) {
     comprobar(d > z.r + 0.4, "El capitulo " + cap.id + " empieza dentro de la zona " + ev.id + " de su primer paso");
   }
 }
-comprobar(TEXTO_FINAL.join(" ").includes("capítulos 1 a 18"), "El texto final debe hablar de los capitulos 1 a 18");
+comprobar(TEXTO_FINAL.join(" ").includes("capítulos 1 a 22"), "El texto final debe hablar de los capitulos 1 a 22");
 comprobar(!TEXTO_FINAL.join(" ").includes("capítulos 1 a 8"), "El texto final no puede quedarse en los capitulos 1 a 8");
 
 // Los ambientes de cada paso tienen que existir.
@@ -932,7 +936,7 @@ if (pasoPartida) {
 }
 
 // Los versiculos de 1 Nefi 9 a 18: todos, ni uno menos.
-const versiculosPorCapitulo = { 9: 6, 10: 22, 11: 36, 12: 23, 13: 42, 14: 30, 15: 36, 16: 39, 17: 55, 18: 25 };
+const versiculosPorCapitulo = { 9: 6, 10: 22, 11: 36, 12: 23, 13: 42, 14: 30, 15: 36, 16: 39, 17: 55, 18: 25, 19: 24, 20: 22, 21: 26, 22: 31 };
 for (const [cap, cuantos] of Object.entries(versiculosPorCapitulo)) {
   const hay = Object.keys(VERSICULOS[cap] || {}).length;
   comprobar(hay === cuantos, "1 Nefi " + cap + " deberia tener " + cuantos + " versiculos, hay " + hay);
@@ -2519,6 +2523,117 @@ comprobar(servidor.includes("intento_fallido"), "El servidor local cuenta los in
 comprobar(servidor.includes("VISITAS_POR_EQUIPO"), "El servidor local topa los avisos de visita");
 comprobar(servidor.includes("SAL_RE") && servidor.includes("HUELLA_RE"),
   "El servidor local valida la sal y la huella como el Worker");
+// ---------- 20. Los capitulos 19 a 22: el cierre de 1 Nefi ----------
+seccion("20. Los capitulos 19 a 22: las planchas, la vina, las islas y el juicio");
+
+// Los cuatro capitulos que cierran 1 Nefi: cada uno con su mundo y sus pasos.
+const cierreDeNefi = [
+  { id: 19, escena: "santuario", pasos: 7 },
+  { id: 20, escena: "vina", pasos: 6 },
+  { id: 21, escena: "islas", pasos: 6 },
+  { id: 22, escena: "juicio", pasos: 6 }
+];
+for (const info of cierreDeNefi) {
+  const cap = CAPITULOS.find((c) => c.id === info.id);
+  comprobar(!!cap, "Falta el capitulo " + info.id);
+  if (!cap) continue;
+  comprobar(cap.cita === "1 Nefi " + info.id, "El capitulo " + info.id + " debe citar 1 Nefi " + info.id);
+  comprobar(cap.escena === info.escena, "El capitulo " + info.id + " debe transcurrir en " + info.escena);
+  comprobar(cap.pasos.length === info.pasos, "El capitulo " + info.id + " debe tener " + info.pasos + " pasos, tiene " + cap.pasos.length);
+  comprobar(cap.intro.length > 100, "El capitulo " + info.id + " necesita una introduccion");
+  // Ningun capitulo puede empezar dentro de la zona de su primer evento.
+  const datos = ESCENAS[info.escena];
+  const ini = (datos && datos.inicio) || cap.inicio;
+  for (const ev of cap.pasos[0].eventos || []) {
+    if (ev.tipo !== "zona") continue;
+    const z = (datos.zonas || {})[ev.id];
+    if (!z) continue;
+    const d = Math.hypot(ini.x - z.x, ini.z - z.z);
+    comprobar(d > z.r + 0.4, "El capitulo " + info.id + " empieza dentro de la zona " + ev.id);
+  }
+}
+
+// El capitulo 19 cambia de escena al final: del santuario a las montanas.
+const cap19 = CAPITULOS.find((c) => c.id === 19);
+comprobar(!!cap19, "Falta el capitulo 19");
+if (cap19) {
+  const ultimo = cap19.pasos.length - 1;
+  comprobar(cap19.pasos[ultimo].escena === "montes", "El capitulo 19 debe terminar en las montanas");
+  comprobar(J.escenaDePaso(cap19, ultimo) === "montes", "El ultimo paso del capitulo 19 debe estar en las montanas");
+  comprobar(J.escenaDePaso(cap19, 0) === "santuario", "El capitulo 19 empieza en el santuario");
+  comprobar(!!(ESCENAS.montes.salidas || {}).santuario, "Las montanas deben tener una salida desde el santuario");
+}
+
+// Los mundos nuevos traen lo que el guion les pide.
+const mundoSantuario = construirEscena("santuario", {});
+comprobar(!!mundoSantuario.especiales.arbol, "santuario: falta el arbol de la vida");
+const mundoMontes = construirEscena("montes", {});
+comprobar(!!mundoMontes.especiales.voz, "montes: falta la voz del Senor");
+const mundoVina = construirEscena("vina", {});
+comprobar(!!mundoVina.especiales.barra, "vina: falta la vara de hierro");
+const mundoIslas = construirEscena("islas", {});
+comprobar(!!mundoIslas.especiales.voz, "islas: falta la voz del Senor");
+const mundoJuicio = construirEscena("juicio", {});
+comprobar(!!mundoJuicio.especiales.barra, "juicio: falta la vara de hierro");
+comprobar(!!mundoJuicio.especiales.vid, "juicio: falta la gran vid");
+
+// Los doce apostoles tienen modelo, y estan donde el relato los pone.
+for (const id of ["apostol1", "apostol2", "apostol3", "apostol4"]) {
+  comprobar(!!FICHAS_PERSONAJE[id], "Falta la ficha " + id);
+  comprobar(tieneModelo(id), "El personaje " + id + " deberia tener modelo");
+}
+comprobar(!!ESCENAS.vina.npcs.apostol1 && !!ESCENAS.juicio.npcs.apostol4, "Los apostoles deben estar en la vina y en el juicio");
+comprobar(!!ESCENAS.islas.npcs.apostol1, "Los apostoles deben estar en las islas");
+
+// Los dialogos nuevos citan versiculos que existen de verdad.
+const dialogosNuevos = ["c19_planchas", "c19_arbol", "c19_cumbres", "c20_fuente", "c20_apostoles", "c21_isla", "c21_mar", "c22_explanada", "c22_juan"];
+for (const id of dialogosNuevos) {
+  const d = DIALOGOS[id];
+  comprobar(!!d, "Falta el dialogo " + id);
+  if (!d) continue;
+  const citas = d.lineas.filter((l) => l.v);
+  comprobar(citas.length > 0, "El dialogo " + id + " debe citar un versiculo de 1 Nefi");
+  for (const l of citas) {
+    const lista = VERSICULOS[l.v[0]] || {};
+    comprobar(!!lista[l.v[1]], "El dialogo " + id + " cita un versiculo que no existe: " + l.v.join(":"));
+  }
+}
+
+// Los terrenos no pueden desbordarse: si una altura se dispara, la malla se
+// rompe con valores infinitos y el mundo deja de dibujarse.
+for (const [clave, datos] of Object.entries(ESCENAS)) {
+  const fnAltura = datos.altura;
+  if (typeof fnAltura !== "function") continue;
+  let mayor = 0;
+  let desbordada = null;
+  for (let i = 0; i <= 40 && !desbordada; i++) {
+    for (let j = 0; j <= 40; j++) {
+      const x = -115 + (230 * i) / 40;
+      const z = -115 + (230 * j) / 40;
+      const v = fnAltura(x, z);
+      if (!Number.isFinite(v)) {
+        desbordada = x + "," + z + " = " + v;
+        break;
+      }
+      mayor = Math.max(mayor, Math.abs(v));
+    }
+  }
+  comprobar(!desbordada, "La altura de la escena " + clave + " se desborda: " + (desbordada || ""));
+  comprobar(mayor < 120, "La altura de la escena " + clave + " llega a " + mayor.toFixed(1) + " unidades");
+}
+
+// Cada capitulo nuevo deja su marca en el diario.
+const diarioFinal = estadoFinal.diario.length;
+comprobar(diarioFinal >= 40, "El diario final deberia tener al menos 40 entradas, tiene " + diarioFinal);
+const conRef = estadoFinal.diario.filter((e) => /^1 Nefi (19|20|21|22):/.test(e.ref || "")).length;
+comprobar(conRef >= 10, "El diario deberia guardar al menos diez entradas de los capitulos 19 a 22, hay " + conRef);
+
+// El juego termina donde termina 1 Nefi.
+const ultimoCapitulo = CAPITULOS[CAPITULOS.length - 1];
+comprobar(ultimoCapitulo.id === 22, "El ultimo capitulo del juego debe ser el 22");
+comprobar(ultimoCapitulo.cita === "1 Nefi 22", "El ultimo capitulo debe citar 1 Nefi 22");
+comprobar(TEXTO_FINAL.join(" ").includes("capítulos 1 a 22"), "El texto final debe hablar de los capitulos 1 a 22");
+console.log("   cierre de 1 Nefi: " + cierreDeNefi.map((i) => i.id).join(", ") + " (" + dialogosNuevos.length + " dialogos nuevos)");
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

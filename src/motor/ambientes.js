@@ -656,7 +656,12 @@ const TIPOS_PAIS = {
   visionNefi: "valle",
   desiertoLiahona: "desierto",
   costa: "mar",
-  travesia: "mar"
+  travesia: "mar",
+  santuario: "valle",
+  montes: "valle",
+  vina: "valle",
+  islas: "mar",
+  juicio: "valle"
 };
 
 // Mapa de capitulo -> ambiente. Se elige por la escena del capitulo.
@@ -706,6 +711,18 @@ export function ambienteDeCapitulo(capitulo) {
     case 18:
       // La travesía: el mar abierto.
       return { tema: "travesia", paisaje: "mar", animales: "ninguno", hora: "dia" };
+    case 19:
+      // Las planchas del ministerio y la profecía del Mesías: tema de revelación.
+      return { tema: "revelacion", paisaje: "valle", animales: "grillos", hora: "dia" };
+    case 20:
+      // La viña del Señor y la redención de Jacob: tema del fruto, más cálido.
+      return { tema: "fruto", paisaje: "valle", animales: "grillos", hora: "tarde" };
+    case 21:
+      // Las islas del mar: el tema del árbol, con el lecho marino por debajo.
+      return { tema: "arbol", paisaje: "mar", animales: "palomas", hora: "amanecer" };
+    case 22:
+      // El significado de las profecías: el tema solemne de Jerusalén.
+      return { tema: "jerusalen", paisaje: "valle", animales: "ninguno", hora: "atardecer" };
     default:
       return { tema: "valle", paisaje: "valle", animales: "grillos", hora: "dia" };
   }

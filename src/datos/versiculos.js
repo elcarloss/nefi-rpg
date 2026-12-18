@@ -1,5 +1,14 @@
 // Texto de los versículos de 1 Nefi que cita el juego (edición en español).
 // Se genera a partir del texto fuente; cada entrada es el versículo completo.
+//
+// 1 Nefi tiene veintidós capítulos en el texto vigente: el que publica la
+// Iglesia y el que usan las ediciones modernas. Los capítulos 19 a 22 que se
+// añaden aquí son los últimos, y el juego termina donde termina el libro.
+//
+// Para quien busque el resto: las ediciones del siglo XIX (Londres 1871, Chicago
+// 1884) tenían unos capítulos de más en el "Segundo Libro de Nefi" que las
+// ediciones actuales han renumerado como 2 Nefi 33 a 40. Por eso no hay un
+// "1 Nefi 23" que citar: ese número solo existió en aquellas ediciones.
 export const VERSICULOS = {
   "1": {
     "6": "Y ocurrió que mientras estaba orando al Señor, apareció ante él, sobre una roca, un pilar de fuego; y fue mucho lo que vio y oyó; y se estremeció y tembló extremadamente por las cosas que vio y oyó.",
@@ -526,5 +535,116 @@ export const VERSICULOS = {
     "23": "Y ocurrió que después que hubimos navegado por el espacio de muchos días, llegamos a la tierra prometida; y avanzamos sobre la tierra, y plantamos nuestras tiendas; y la llamamos la tierra prometida.",
     "24": "Y aconteció que empezamos a cultivar la tierra y a plantar semillas; sí, sembramos todas las semillas que habíamos traído de la tierra de Jerusalén; y sucedió que crecieron extraordinariamente; por tanto, fuimos bendecidos en abundancia.",
     "25": "Y ocurrió que encontramos en la tierra de promisión, mientras viajábamos por el desierto, que había animales de toda especie en los bosques; tanto la vaca como el buey, y el asno, y el caballo, y la cabra, y la cabra montés, y toda clase de animales silvestres, los cuales el hombre podía utilizar. Y hallamos toda clase de minerales, tanto oro, como plata, como cobre."
+  },
+  19: {
+    1: "Y aconteció que me mandó el Señor, por tanto, hice unas planchas de metal para grabar sobre ellas la historia de mi pueblo. Y sobre las planchas que hice, grabé la historia de mi padre, y también nuestros viajes en el desierto y las profecías de mi padre; y también muchas de mis propias profecías he grabado sobre ellas.",
+    2: "Y yo no sabía en la ocasión en que las hice que el Señor me mandaría hacer estas planchas; por tanto, la historia de mi padre, y la genealogía de sus padres, y la mayor parte de todo cuanto hicimos en el desierto están grabadas sobre aquellas primeras planchas de que he hablado; de modo que en las primeras planchas ciertamente se hace más particular mención de lo que aconteció antes que yo hiciera estas.",
+    3: "Y después que hube hecho estas planchas, según me fue mandado, yo, Nefi, recibí el mandamiento de que el ministerio y las profecías, sus partes más claras y preciosas, se escribiesen sobre estas planchas; y que las cosas que fuesen escritas se guardaran para la instrucción de mi pueblo que iba a poseer el país, y también para otros sabios propósitos, los cuales son conocidos al Señor.",
+    4: "Por lo que yo, Nefi, grabé una historia sobre las otras planchas, la cual da una relación, o sea, da una relación más detallada de las guerras, y contiendas y destrucciones de mi pueblo. Y esto he hecho, y he mandado a mi pueblo lo que debe hacer cuando yo ya no esté; y que estas planchas deben transmitirse de una generación a otra, o sea, de un profeta a otro, hasta recibir mandamientos adicionales del Señor.",
+    5: "Y más adelante daré cuenta de cómo hice estas planchas; y ahora bien, he aquí, prosigo de acuerdo con lo que he hablado; y esto lo hago para que se conserven las cosas más sagradas para el conocimiento de mi pueblo.",
+    6: "Sin embargo, no escribo nada sobre planchas a no ser que yo lo considere sagrado. Ahora bien, si yerro, también los de la antigüedad erraron; no que quiera excusarme por causa de otros hombres, sino por motivo de la debilidad que hay en mí, según la carne, quiero disculparme.",
+    7: "Porque las cosas que algunos hombres consideran que son de gran valor, tanto para el cuerpo como para el alma, otros las tienen en nada y las huellan bajo sus pies. Sí, hasta al mismo Dios de Israel huellan los hombres bajo sus pies. Digo que lo huellan bajo sus pies, pero me expresaré de otra manera: lo estiman como nada, y no dan oídos a la voz de sus consejos.",
+    8: "Y he aquí, él ha de venir, según las palabras del ángel, seiscientos años después del tiempo de la salida de mi padre de Jerusalén.",
+    9: "Y el mundo, a causa de su iniquidad, lo juzgará como cosa de ningún valor; por tanto, lo azotan, y él lo soporta; lo hieren y él lo soporta. Sí, escupen sobre él, y él lo soporta, por motivo de su amorosa bondad y su longanimidad para con los hijos de los hombres.",
+    10: "Y el Dios de nuestros padres, que fueron llevados fuera de Egipto, fuera de la servidumbre, y a quienes también preservó en el desierto, sí, el Dios de Abraham, y de Isaac, y el Dios de Jacob se entrega a sí mismo como hombre, según las palabras del ángel, en manos de hombres inicuos para ser levantado, según las palabras de Zenoc, y para ser crucificado, según las palabras de Neum, y para ser enterrado en un sepulcro, de acuerdo con las palabras de Zenós, palabras que él habló tocante a tres días de tinieblas, los cuales serán una señal de su muerte que se dará a los que habitaren las islas del mar, y más especialmente dada a los que son de la casa de Israel.",
+    11: "Porque así habló el profeta: Ciertamente el Señor Dios visitará a toda la casa de Israel en ese día; a algunos con su voz, a causa de su rectitud, para su inmensa alegría y salvación, y a otros con los truenos y relámpagos de su poder, por tempestades, por fuego, por humo y vapores de tinieblas, y por el hendimiento de la tierra y montañas que se levantarán.",
+    12: "Y todas estas cosas ciertamente deben venir, dice el profeta Zenós. Y se henderán las rocas de la tierra; y a causa de los gemidos de la tierra, muchos de los reyes de las islas del mar se verán constreñidos a exclamar por el Espíritu de Dios: ¡El Dios de la naturaleza padece!",
+    13: "Y en cuanto a los que se hallen en Jerusalén, dice el profeta, serán azotados por todos los pueblos, porque crucifican al Dios de Israel, y apartan sus corazones, desechando señales y prodigios, y el poder y la gloria del Dios de Israel.",
+    14: "Y porque apartan sus corazones, dice el profeta, y han despreciado al Santo de Israel, vagarán en la carne y perecerán, y serán un escarnio y un oprobio, y serán aborrecidos entre todas las naciones.",
+    15: "No obstante, dice el profeta, cuando llegue el día en que no vuelvan más sus corazones contra el Santo de Israel, entonces él se acordará de los convenios que hizo con sus padres.",
+    16: "Sí, entonces se acordará de las islas del mar; sí, y a todos los que son de la casa de Israel yo recogeré de las cuatro partes de la tierra, dice el Señor, según las palabras del profeta Zenós.",
+    17: "Sí, y toda la tierra verá la salvación del Señor, dice el profeta; toda nación, tribu, lengua y pueblo serán bendecidos.",
+    18: "Y yo, Nefi, he escrito estas cosas a los de mi pueblo, para que tal vez los persuada a que se acuerden del Señor su Redentor.",
+    19: "Por tanto, hablo a toda la casa de Israel, por si acaso llegasen a obtener estas cosas.",
+    20: "Pues he aquí, tengo impresiones en el espíritu, que me agobian al grado de que se debilitan todas mis coyunturas, por los que se hallan en Jerusalén; porque si el Señor en su misericordia no me hubiera manifestado lo concerniente a ellos, así como lo había hecho a los antiguos profetas, yo también habría perecido.",
+    21: "Y ciertamente él mostró a los antiguos profetas todas las cosas concernientes a ellos; y también mostró a muchos tocante a nosotros; por tanto, es preciso que sepamos lo que a ellos atañe, porque está escrito sobre las planchas de bronce.",
+    22: "Y aconteció que yo, Nefi, les enseñé estas cosas a mis hermanos; y sucedió que les leí muchas cosas que estaban grabadas sobre las planchas de bronce, a fin de que supieran acerca de los hechos del Señor en otras tierras, entre los pueblos de la antigüedad.",
+    23: "Y les leí muchas cosas que estaban escritas en los libros de Moisés; pero a fin de convencerlos más plenamente de que creyeran en el Señor su Redentor, les leí lo que escribió el profeta Isaías; porque comparé todas las Escrituras a nosotros mismos para nuestro provecho e instrucción.",
+    24: "Por tanto, les hablé, diciendo: Escuchad las palabras del profeta, vosotros que sois un resto de la casa de Israel, una rama que ha sido desgajada; escuchad las palabras del profeta que fueron escritas a toda la casa de Israel, y comparáoslas a vosotros mismos, para que podáis tener esperanza, así como vuestros hermanos de quienes habéis sido separados; porque de esta manera es como el profeta ha escrito."
+  },
+  20: {
+    1: "Escuchad y oíd esto, oh casa de Jacob, que os llamáis del nombre de Israel, y habéis salido de las aguas de Judá, o sea, de las aguas del bautismo, los que juráis por el nombre del Señor y hacéis mención del Dios de Israel, mas no juráis ni en verdad ni en rectitud.",
+    2: "Y no obstante que de la ciudad santa os hacéis nombrar, no os apoyáis en el Dios de Israel, que es el Señor de los Ejércitos. Sí, el Señor de los Ejércitos es su nombre.",
+    3: "He aquí, yo he declarado las cosas anteriores desde el principio; y salieron de mi boca, y las mostré. De improviso las mostré.",
+    4: "Y lo hice porque sabía que eres obstinado, y tendón de hierro es tu cerviz, y tu frente de bronce;",
+    5: "y te las he declarado aun desde el principio; antes que sucedieran te las manifesté; y las manifesté por temor de que dijeses: Mi ídolo las hizo; mis imágenes de escultura y de fundición mandaron estas cosas.",
+    6: "Lo viste y lo oíste todo; y, ¿no queréis anunciarlo? Y que desde entonces te he mostrado cosas nuevas, sí, cosas ocultas que no sabías.",
+    7: "Ahora son creadas, y no desde el principio, ni aun antes del día en que las oíste te fueron declaradas, para que no dijeras: He aquí, yo las sabía.",
+    8: "Sí, y tú no oíste ni supiste; sí, no se abrió desde entonces tu oído; pues sabía yo que serías muy desleal, y fuiste llamado transgresor desde el vientre.",
+    9: "No obstante, por causa de mi nombre diferiré mi ira, y para alabanza mía me contendré para no talarte.",
+    10: "He aquí, te he purificado; te he escogido en el horno de la aflicción.",
+    11: "Por mí, sí, por mi propia causa, lo haré, para que no sea amancillado mi nombre; y mi honra no la daré a otro.",
+    12: "Óyeme, Jacob, y tú, Israel, a quien llamé; pues yo mismo soy; yo el primero, yo el postrero también.",
+    13: "Mi mano fundó también la tierra, y mi diestra extendió los cielos; los llamo, y se presentan juntamente.",
+    14: "Juntaos todos vosotros y oíd: ¿Quién entre ellos les ha anunciado estas cosas? El Señor lo amó; sí, y cumplirá su palabra que por ellos ha declarado, y ejecutará su voluntad en Babilonia, y su brazo caerá sobre los caldeos.",
+    15: "También dice el Señor: Yo, el Señor, he hablado; sí, lo llamé a declarar, y lo traje; y él hará próspero su camino.",
+    16: "Allegaos a mí; no he hablado en secreto; desde el principio, desde el momento en que se declaró, yo he hablado; y el Señor Dios me ha enviado, y su Espíritu.",
+    17: "Y así dice el Señor, Redentor tuyo, el Santo de Israel: Yo lo he enviado; el Señor tu Dios que te enseña provechosamente, que te guía por la vía por la que debes andar, él lo ha hecho.",
+    18: "Oh, si hubieras escuchado mis mandamientos: habría sido entonces tu paz como un río, y tu rectitud cual las ondas del mar;",
+    19: "y como la arena tu descendencia, y los renuevos de tus entrañas como los granitos de ella; su nombre no habría sido cortado, ni raído de mi presencia.",
+    20: "Salid de Babilonia, huid de entre los caldeos: declarad con voz de cantos; publicadlo, llevadlo hasta lo postrero de la tierra; decid: Redimió el Señor a Jacob, su siervo.",
+    21: "Y no tuvieron sed; los llevó por los desiertos; les hizo brotar aguas de la roca; hendió la peña, y salieron las aguas.",
+    22: "Y a pesar de haber hecho todo esto, y más, no hay paz para los inicuos, dice el Señor."
+  },
+  21: {
+    1: "Y además: ¡Oídme, oh casa de Israel, todos vosotros los que habéis sido separados y echados fuera por causa de la iniquidad de los pastores de mi pueblo; sí, todos vosotros que habéis sido separados y esparcidos, quienes sois de mi pueblo, oh casa de Israel! ¡Oídme, islas del mar, y escuchad, pueblos lejanos! El Señor me llamó desde el vientre; desde las entrañas de mi madre hizo él mención de mi nombre.",
+    2: "Y puso mi boca como espada aguda: me cubrió con la sombra de su mano, y me puso por saeta pulida; me guardó en su aljaba;",
+    3: "y me dijo: ¡Mi siervo eres tú, oh Israel; en ti seré glorificado!",
+    4: "Pero yo dije: Por demás he trabajado, en vano y sin provecho he consumido mi fuerza; ciertamente mi causa está ante el Señor, y mi obra con mi Dios.",
+    5: "Ahora bien, dice el Señor —que me formó desde el vientre para ser su siervo, para hacer volver a él a Jacob— aun cuando Israel no sea reunido, con todo, glorioso seré ante los ojos del Señor, y mi fortaleza será el Dios mío.",
+    6: "Y dijo: Poco es que tú me seas siervo para levantar las tribus de Jacob y restaurar los preservados de Israel. También te pondré por luz de los gentiles, para que seas mi salvación hasta lo postrero de la tierra.",
+    7: "Así dice el Señor, el Redentor de Israel, el Santo suyo, al menospreciado del hombre, al abominado de las naciones, al siervo de soberanos: Reyes verán y se levantarán; y príncipes también adorarán, a causa del Señor que es fiel.",
+    8: "Así dice el Señor: ¡En el tiempo propicio os he escuchado, oh islas del mar, y en el día de salvación os he ayudado! Y os preservaré, y a mi siervo os daré por convenio del pueblo, para establecer la tierra, para hacer heredar las desoladas heredades;",
+    9: "para que digáis a los presos: ¡Salid!; y a los que están en tinieblas: ¡Manifestaos! En los caminos serán apacentados, y en todas las alturas habrá pastos para ellos.",
+    10: "No tendrán hambre ni sed, ni el calor ni el sol los afligirá; porque el que tiene de ellos misericordia los guiará, y los conducirá a manantiales de aguas.",
+    11: "Y tornaré en camino todos mis montes, y mis calzadas serán elevadas.",
+    12: "¡Y entonces, oh casa de Israel, he aquí, estos vendrán de lejos; y he aquí, estos del norte y del occidente; y estos de la tierra de Sinim!",
+    13: "¡Cantad, oh cielos, y alégrate, oh tierra, porque serán asentados los pies de los que están en el oriente! ¡Prorrumpid en alabanzas, oh montes! porque ellos no serán heridos más, pues el Señor ha consolado a su pueblo, y de sus afligidos tendrá misericordia.",
+    14: "Mas he aquí, Sion ha dicho: El Señor me abandonó, y de mí se ha olvidado mi Señor; pero él mostrará que no.",
+    15: "Porque, ¿puede una mujer olvidar a su niño de pecho al grado de no compadecerse del hijo de sus entrañas? ¡Pues aun cuando ella se olvidare, yo nunca me olvidaré de ti, oh casa de Israel!",
+    16: "Pues he aquí, te tengo grabada en las palmas de mis manos; tus muros están siempre delante de mí.",
+    17: "Tus hijos se apresurarán contra tus destructores; y los que te asolaron se apartarán de ti.",
+    18: "¡Alza tus ojos y mira alrededor; todos estos se han reunido y vendrán a ti! Y vivo yo, dice el Señor, que de todos serás vestida, como de vestidura de adorno, y de ellos serás ceñida como novia.",
+    19: "Porque tus sitios desiertos y desolados, y la tierra de tu destrucción, ahora serán demasiado estrechos por causa de los moradores; y los que te devoraban serán arrojados lejos.",
+    20: "Los niños que tendrás, después de haber perdido a los primeros, dirán otra vez a tus oídos: Demasiado estrecho es para mí este sitio; dame lugar para que yo habite.",
+    21: "Entonces dirás en tu corazón: ¿Quién me engendró a estos, dado que he perdido a mis hijos, y estoy desolada, cautiva y voy errante de un lado a otro? ¿Y quién crio a estos? He aquí, fui abandonada; ¿dónde estuvieron estos?",
+    22: "Así dice el Señor Dios: He aquí, yo alzaré mi mano a los gentiles, y levantaré mi estandarte al pueblo; y traerán en brazos a tus hijos, y en hombros llevarán a tus hijas.",
+    23: "Y reyes serán tus ayos, y sus reinas, tus nodrizas; con el rostro hacia la tierra se postrarán ante ti, y lamerán el polvo de tus pies; y sabrás que yo soy el Señor; porque los que me esperan no serán avergonzados.",
+    24: "¿Pues será quitada la presa al poderoso?; o, ¿serán librados los cautivos legítimos?",
+    25: "Pero así dice el Señor: Aun los cautivos le serán quitados al poderoso, y la presa del tirano será librada; porque contenderé con el que contienda contigo, y salvaré a tus hijos.",
+    26: "Y a los que te oprimen haré comer su propia carne; y con su propia sangre serán embriagados como con vino; y conocerá toda carne que yo, el Señor, soy tu Salvador y tu Redentor, el Fuerte de Jacob."
+  },
+  22: {
+    1: "Y aconteció que después que yo, Nefi, hube leído estas cosas que estaban grabadas sobre las planchas de bronce, mis hermanos vinieron a mí, y me dijeron: ¿Qué significan estas cosas que has leído? He aquí, ¿deben entenderse conforme a cosas que son espirituales, que se verificarán según el espíritu, y no según la carne?",
+    2: "Y yo, Nefi, les contesté: He aquí, la voz del Espíritu las manifestó al profeta; porque por el Espíritu son reveladas a los profetas todas las cosas que acontecerán a los hijos de los hombres según la carne.",
+    3: "Por tanto, lo que he leído tiene que ver con cosas temporales así como espirituales; porque parece que la casa de Israel será dispersada, tarde o temprano, sobre toda la superficie de la tierra, y también entre todas las naciones.",
+    4: "Y he aquí, hay muchos de quienes ningún conocimiento tienen ya los que están en Jerusalén. Sí, la mayor parte de todas las tribus han sido llevadas; y se encuentran esparcidas acá y allá sobre las islas del mar; y dónde se hallan, ninguno de nosotros sabe, solo sabemos que se las han llevado.",
+    5: "Y desde que se las han llevado, se han profetizado estas cosas concernientes a ellas, así como a todos aquellos que más tarde serán dispersados y confundidos a causa del Santo de Israel, porque endurecerán sus corazones contra él; por lo que serán dispersados entre todas las naciones, y serán odiados por todos los hombres.",
+    6: "No obstante, después que sean nutridos por los gentiles, y el Señor haya levantado su mano sobre los gentiles y los haya puesto por estandarte, y sus hijos hayan sido llevados en los brazos de los gentiles, y sus hijas sobre sus hombros, he aquí, estas cosas de que se habla son temporales; porque así son los convenios del Señor con nuestros padres; y se refiere a nosotros en los días venideros, y también a todos nuestros hermanos que son de la casa de Israel;",
+    7: "y significa que viene el tiempo, después que toda la casa de Israel haya sido dispersada y confundida, en que el Señor Dios levantará una nación poderosa entre los gentiles, sí, sobre la superficie de esta tierra; y nuestros descendientes serán esparcidos por ellos.",
+    8: "Y después que nuestra posteridad haya sido dispersada, el Señor Dios procederá a efectuar una obra maravillosa entre los gentiles, que será de gran valor para nuestra posteridad; por tanto, se compara a que serán nutridos por los gentiles y llevados en sus brazos y sobre sus hombros.",
+    9: "Y también será de valor a los gentiles; y no solamente a los gentiles, sino a toda la casa de Israel, para dar a conocer los convenios del Padre de los cielos con Abraham, que dicen: En tu posteridad serán benditas todas las familias de la tierra.",
+    10: "Y quisiera, mis hermanos, que supieseis que no pueden ser bendecidas todas las familias de la tierra, a menos que el Señor desnude su brazo a los ojos de las naciones.",
+    11: "Por lo que el Señor Dios procederá a desnudar su brazo a los ojos de todas las naciones, al llevar a efecto sus convenios y su evangelio para con los que son de la casa de Israel.",
+    12: "Por tanto, los sacará otra vez de su cautividad, y serán reunidos en las tierras de su herencia; y serán sacados de la obscuridad y de las tinieblas; y sabrán que el Señor es su Salvador y su Redentor, el Fuerte de Israel.",
+    13: "Y la sangre de esa grande y abominable iglesia, que es la ramera de toda la tierra, se volverá sobre su propia cabeza; porque guerrearán entre sí, y la espada de sus propias manos descenderá sobre su propia cabeza; y se emborracharán con su propia sangre.",
+    14: "Y toda nación que luche contra ti, oh casa de Israel, se volverá la una contra la otra, y caerán en la fosa que cavaron para entrampar al pueblo del Señor. Y todos los que combatan contra Sion serán destruidos, y esa gran ramera que ha pervertido las vías correctas del Señor, sí, esa grande y abominable iglesia caerá a tierra, y grande será su caída.",
+    15: "Porque he aquí, dice el profeta, se acerca rápidamente el tiempo en que Satanás no tendrá más poder sobre el corazón de los hijos de los hombres; porque pronto se acerca el día en que todos los soberbios y todos los que obran inicuamente serán como rastrojo; y está cerca el día en que han de ser quemados.",
+    16: "Pues está próximo el tiempo en que la plenitud de la ira de Dios será derramada sobre todos los hijos de los hombres; porque no consentirá que los inicuos destruyan a los justos.",
+    17: "Por lo tanto, preservará a los justos por su poder, aun cuando tuviese que venir la plenitud de su ira, y serán preservados los justos aun hasta la destrucción de sus enemigos por fuego. Por tanto, los justos no tienen por qué temer; porque así dice el profeta: Se salvarán, aun como si fuese por fuego.",
+    18: "He aquí, os digo, mis hermanos, que estas cosas deben venir muy pronto; sí, debe haber sangre y fuego y vapor de humo; y es menester que sea sobre la superficie de esta tierra; y sobrevendrá a los hombres según la carne, si es que endurecen sus corazones en contra del Santo de Israel.",
+    19: "Pues he aquí, los justos no perecerán; porque ciertamente vendrá el tiempo en que todos los que combatan contra Sion serán talados.",
+    20: "Y el Señor ciertamente preparará una vía para su pueblo, a fin de cumplir las palabras que habló Moisés, diciendo: El Señor vuestro Dios os levantará a un profeta, semejante a mí; a él oiréis en todo lo que os dijere. Y sucederá que todos aquellos que no quieran escuchar a ese profeta serán desarraigados de entre el pueblo.",
+    21: "Y ahora bien, yo, Nefi, os declaro que este profeta de quien habló Moisés era el Santo de Israel; por tanto, juzgará con justicia.",
+    22: "Y los justos no tienen por qué temer, pues ellos son los que no serán confundidos. Mas es el reino del diablo, el cual será edificado entre los hijos de los hombres, el cual está establecido entre aquellos que se encuentran en la carne;",
+    23: "porque pronto llegará el tiempo en que todas las iglesias que se hayan establecido para obtener ganancia, y todas las que hayan sido edificadas para lograr poder sobre la carne, y las que se hayan fundado para hacerse populares ante los ojos del mundo, y aquellas que busquen las concupiscencias de la carne, y las cosas del mundo, y cometan toda clase de iniquidades, en fin, todos los que pertenezcan al reino del diablo son los que deberán temer, temblar y estremecerse; ellos son los que deben ser humillados hasta el polvo; ellos son los que deben ser consumidos como el rastrojo; y esto según las palabras del profeta.",
+    24: "Y rápidamente se acerca el tiempo en que los justos han de ser conducidos como becerros de la manada, y el Santo de Israel ha de reinar con dominio, y fuerza, y potestad, y gran gloria.",
+    25: "Y recoge a sus hijos de las cuatro partes de la tierra; y cuenta a sus ovejas, y ellas lo conocen; y habrá un redil y un pastor; y él apacentará a sus ovejas, y en él hallarán pasto.",
+    26: "Y a causa de la rectitud del pueblo del Señor, Satanás no tiene poder; por consiguiente, no se le puede desatar por el espacio de muchos años; pues no tiene poder sobre el corazón del pueblo, porque el pueblo mora en rectitud, y el Santo de Israel reina.",
+    27: "Y ahora bien, he aquí, yo, Nefi, os declaro que todas estas cosas deben acontecer según la carne.",
+    28: "Pero he aquí, todas las naciones, tribus, lenguas y pueblos vivirán con seguridad en el Santo de Israel, si es que se arrepienten.",
+    29: "Y ahora, yo, Nefi, concluyo, porque no me atrevo aún a hablar más tocante a estas cosas.",
+    30: "Por tanto, mis hermanos, quisiera que consideraseis que las cosas que se han escrito en las planchas de bronce son verdaderas; y testifican que el hombre debe ser obediente a los mandamientos de Dios.",
+    31: "Por lo tanto, no debéis suponer que mi padre y yo somos los únicos que las hemos atestiguado y también enseñado. Por tanto, si sois obedientes a los mandamientos, y perseveráis hasta el fin, seréis salvos en el postrer día. Y así es. Amén."
   }
 };

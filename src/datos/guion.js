@@ -1117,6 +1117,205 @@ export const CAPITULOS = [
         eventos: [{ tipo: "zona", id: "tierra", dialogo: "c18_llegada" }]
       }
     ]
+  },
+  {
+    id: 19,
+    titulo: "Las planchas del ministerio",
+    cita: "1 Nefi 19",
+    escena: "santuario",
+    ambiente: "dia",
+    inicio: { x: 0, z: 32, yaw: 3.14 },
+    intro:
+      "Han pasado muchos años desde que llegasteis a la tierra prometida. El Señor te manda hacer unas planchas de metal y grabar en ellas la historia de tu pueblo, el ministerio y las profecías. Entre lo que escribes está la venida del Mesías: el que padeció, fue crucificado y resucitó al tercer día.",
+    pasos: [
+      {
+        id: "planchas",
+        objetivo: "El Señor te ha mandado hacer unas planchas de metal. Ve a la explanada del tabernáculo.",
+        guia: { zona: "explanada" },
+        eventos: [{ tipo: "zona", id: "explanada", dialogo: "c19_planchas" }]
+      },
+      {
+        id: "altar",
+        objetivo: "En el altar de bronce descansan las planchas. Acércate y mira lo que has de grabar.",
+        guia: { zona: "altar" },
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c19_altar" }]
+      },
+      {
+        id: "arbol",
+        objetivo: "El árbol de la vida te recuerda la señal de su muerte. Ve hasta él.",
+        guia: { zona: "arbol" },
+        eventos: [{ tipo: "zona", id: "arbol", dialogo: "c19_arbol" }]
+      },
+      {
+        id: "lectura",
+        objetivo: "Tus hermanos están sentados esperándote. Lee a todos lo que escribió Isaías.",
+        guia: { zona: "lectura" },
+        eventos: [{ tipo: "zona", id: "lectura", dialogo: "c19_lectura" }]
+      },
+      {
+        id: "lehi",
+        objetivo: "Habla con tu padre de los profetas y de los convenios.",
+        guia: { npc: "lehi" },
+        eventos: [{ tipo: "hablar", id: "lehi", dialogo: "c19_lehi" }]
+      },
+      {
+        id: "montanas",
+        objetivo: "Al norte la tierra se rompe en riscos. Ve hacia las montañas.",
+        guia: { zona: "montanas" },
+        eventos: [{ tipo: "zona", id: "montanas", dialogo: "c19_montanas" }]
+      },
+      {
+        id: "cumbres",
+        escena: "montes",
+        objetivo: "Sube a las cumbres: allí está la señal que has de escribir.",
+        guia: { zona: "cumbres" },
+        eventos: [{ tipo: "zona", id: "cumbres", dialogo: "c19_cumbres" }]
+      }
+    ]
+  },
+  {
+    id: 20,
+    titulo: "La viña del Señor",
+    cita: "1 Nefi 20",
+    escena: "vina",
+    ambiente: "tarde",
+    inicio: { x: 0, z: 32, yaw: 3.14 },
+    intro:
+      "En la ladera de la tierra prometida hay una viña con su torre y su lagar, y una fuente de aguas de vida. Allí te enseñan las palabras de Isaías que el Señor te ha mandado escribir: las del Siervo que sufre, las de Jacob redimido, las de la paz que es como un río.",
+    pasos: [
+      {
+        id: "fuente",
+        objetivo: "La fuente de las aguas de vida está al pie de la ladera. Ve a beber de ella.",
+        guia: { zona: "fuente" },
+        eventos: [{ tipo: "zona", id: "fuente", dialogo: "c20_fuente" }]
+      },
+      {
+        id: "torre",
+        objetivo: "La torre de la viña vigila toda la plantación. Sube a ella.",
+        guia: { zona: "torre" },
+        eventos: [{ tipo: "zona", id: "torre", dialogo: "c20_torre" }]
+      },
+      {
+        id: "lagar",
+        objetivo: "El lagar espera la uva de la vendimia. Acércate a la prensa.",
+        guia: { zona: "lagar" },
+        eventos: [{ tipo: "zona", id: "lagar", dialogo: "c20_lagar" }]
+      },
+      {
+        id: "sentencia",
+        objetivo: "Al pie de la torre hay una explanada de piedra. Ve hacia ella.",
+        guia: { zona: "sentencia" },
+        eventos: [{ tipo: "zona", id: "sentencia", dialogo: "c20_sentencia" }]
+      },
+      {
+        id: "apostoles",
+        objetivo: "Los doce están sentados en la ladera. Escucha lo que tienen que decir.",
+        guia: { zona: "apostoles" },
+        eventos: [{ tipo: "zona", id: "apostoles", dialogo: "c20_apostoles" }]
+      },
+      {
+        id: "vina",
+        objetivo: "Trabaja las hileras de la viña un rato, con el sol de la tarde.",
+        guia: { zona: "vina" },
+        eventos: [{ tipo: "zona", id: "vina", dialogo: "c20_vina" }]
+      }
+    ]
+  },
+  {
+    id: 21,
+    titulo: "Las islas del mar",
+    cita: "1 Nefi 21",
+    escena: "islas",
+    ambiente: "amanecer",
+    inicio: { x: 0, z: 14, yaw: 3.14 },
+    intro:
+      "Desde la isla se ve la tierra de promisión y, más allá, el mar que baña las islas de las que habla Isaías. El Señor llama a su siervo y le promete sacar de las tinieblas a los presos, y ser una luz para las naciones lejanas.",
+    pasos: [
+      {
+        id: "isla",
+        objetivo: "El Señor llama a las islas del mar. Ve al centro de la isla.",
+        guia: { zona: "isla" },
+        eventos: [{ tipo: "zona", id: "isla", dialogo: "c21_isla" }]
+      },
+      {
+        id: "mar",
+        objetivo: "Las olas rompen en la orilla del oeste. Baja hasta el mar.",
+        guia: { zona: "mar" },
+        eventos: [{ tipo: "zona", id: "mar", dialogo: "c21_mar" }]
+      },
+      {
+        id: "iglesia",
+        objetivo: "En lo alto de la isla hay un claro con doce piedras. Sube hasta él.",
+        guia: { zona: "iglesia" },
+        eventos: [{ tipo: "zona", id: "iglesia", dialogo: "c21_iglesia" }]
+      },
+      {
+        id: "promision",
+        objetivo: "Al sur, al otro lado del agua, está la tierra de promisión. Mira hacia ella.",
+        guia: { zona: "promision" },
+        eventos: [{ tipo: "zona", id: "promision", dialogo: "c21_promision" }]
+      },
+      {
+        id: "juan",
+        objetivo: "Juan baja de las piedras y te espera junto al agua. Habla con él.",
+        guia: { npc: "juan" },
+        eventos: [{ tipo: "hablar", id: "juan", dialogo: "c21_juan" }]
+      },
+      {
+        id: "apostol",
+        objetivo: "El apóstol más joven sigue mirando el mar. Escucha lo que te dice.",
+        guia: { npc: "apostol1" },
+        eventos: [{ tipo: "hablar", id: "apostol1", dialogo: "c21_apostol" }]
+      }
+    ]
+  },
+  {
+    id: 22,
+    titulo: "El significado de las profecías",
+    cita: "1 Nefi 22",
+    escena: "juicio",
+    ambiente: "atardecer",
+    inicio: { x: 0, z: 18, yaw: 3.14 },
+    intro:
+      "Tus hermanos se acercan a preguntarte qué significan las palabras que has leído. Les respondes que las Escrituras hablan de cosas temporales y espirituales a la vez: de la dispersión de Israel, de la gran iglesia abominable y del día en que el Santo de Israel reinará.",
+    pasos: [
+      {
+        id: "explanada",
+        objetivo: "Tus hermanos te esperan en la explanada. Ve hacia ellos.",
+        guia: { zona: "explanada" },
+        eventos: [{ tipo: "zona", id: "explanada", dialogo: "c22_explanada" }]
+      },
+      {
+        id: "vid",
+        objetivo: "Una viña vieja cubre la ladera norte. Ve a verla.",
+        guia: { zona: "vid" },
+        eventos: [{ tipo: "zona", id: "vid", dialogo: "c22_vid" }]
+      },
+      {
+        id: "vara",
+        objetivo: "Una vara de hierro se alza junto a la explanada. Acércate a ella.",
+        guia: { zona: "vara" },
+        eventos: [{ tipo: "zona", id: "vara", dialogo: "c22_vara" }]
+      },
+      {
+        id: "resucitados",
+        objetivo: "En el campo del oeste la tierra está removida. Ve hacia allí.",
+        guia: { zona: "resucitados" },
+        eventos: [{ tipo: "zona", id: "resucitados", dialogo: "c22_resucitados" }]
+      },
+      {
+        id: "templo",
+        objetivo: "El templo se alza al fondo del llano. Ve hasta sus escalones.",
+        guia: { zona: "templo" },
+        eventos: [{ tipo: "zona", id: "templo", dialogo: "c22_templo" }]
+      },
+      {
+        id: "juan",
+        objetivo: "Juan te espera al pie de la escalera. Escucha sus últimas palabras.",
+        guia: { npc: "juan" },
+        eventos: [{ tipo: "hablar", id: "juan", dialogo: "c22_juan" }]
+      }
+    ]
   }
 ];
 
@@ -4009,6 +4208,620 @@ export const DIALOGOS = {
     ]
   },
 
+  // ---------- Los capitulos 19 y 20: las planchas y la viña del Señor ----------
+
+  // El mandato de escribir: las planchas de bronce del ministerio.
+  c19_planchas: {
+    lineas: [
+      { narracion: true, t: "En la explanada del tabernáculo el aire huele a bronce y a piedra. Sobre el altar descansan unas planchas de metal, y el punzón espera en tu mano." },
+      { narracion: true, v: [19, 1], cita: true },
+      { narracion: true, t: "El Señor no te pide un registro de guerras: te pide lo más sagrado, el ministerio, las profecías y lo que la gente de Dios necesita saber para guardar los mandamientos.", ref: "1 Nefi 19:3-5" },
+      { narracion: true, t: "Y hay una parte que te pesa: la de Jerusalén. Has visto su iniquidad y sabes que ellos han de vagar en la carne. Lo confiesas con tus propias palabras antes de escribirlo de otras.", ref: "1 Nefi 19:20" },
+      {
+        eleccion: [
+          {
+            t: "Empezar por la historia de tu padre.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Empiezas por el principio: la visión de Lehi junto a la roca de Jerusalén, el libro que le dieron para leer y la promesa que hizo a sus hijos antes de salir." },
+              { narracion: true, t: "Lo escribes despacio, con el pulso quieto de quien sabe que lo que escribe lo leerán otros.", ref: "1 Nefi 19:2" }
+            ]
+          },
+          {
+            t: "Grabar primero el ministerio y las profecías, como te mandan.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Tocas el metal con el punzón y grabas lo primero que el Señor te ha ordenado, sin añadir nada de tu cuenta." },
+              { narracion: true, t: "Las letras quedan hundidas en el bronce. Es un buen comienzo: lo que se escribe primero es lo que no se puede perder." }
+            ]
+          },
+          {
+            t: "Preguntar a tu padre cómo se soportan estas cosas.",
+            ef: { amor: 1 },
+            sigue: [
+              { q: "lehi", t: "Hijo, no las soportamos: las escribimos. El Señor no te ha dado una tarea fácil, sino una tarea que se sostiene con la obediencia." },
+              { narracion: true, t: "Le das las gracias. Desde hoy entiendes mejor por qué su voz se endurecía cuando hablaba de los que no escuchan." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Al caer la tarde, las planchas quedan cubiertas de polvo de bronce, con la historia de tu pueblo grabada en ellas.", ef: { diario: { ref: "1 Nefi 19:1-5", texto: "Nefi hace unas planchas de metal para grabar la historia de su pueblo, el ministerio y las profecías.", sonido: "escribir" } } }
+    ]
+  },
+  // El altar: dos juegos de planchas, la historia y el ministerio.
+  c19_altar: {
+    lineas: [
+      { narracion: true, t: "El altar está frío bajo los dedos. Sobre la piedra, las planchas recién hechas y el buril con el que las grabas." },
+      { narracion: true, v: [19, 3], cita: true },
+      { narracion: true, t: "Hacen falta dos juegos de planchas: unas guardan la historia y las guerras del pueblo; otras, el ministerio y las profecías. Y ninguna se ha de perder: se pasarán de una generación a otra, de un profeta a otro.", ref: "1 Nefi 19:4" },
+      { q: "lehi", t: "Escribe lo sagrado, hijo, y deja lo demás. Si yerras, erraron también los antiguos, pero no escribas por vanidad: escribe por lo que el Señor te ha confiado." },
+      { narracion: true, t: "Guardas el buril con cuidado. Lo que hoy grabas tú será lo que lean tus hijos.", ref: "1 Nefi 19:5-6" },
+      { narracion: true, t: "Los dos juegos de planchas quedan listos sobre el altar, y el bronce empieza a llevar la memoria de tu pueblo.", ef: { diario: { ref: "1 Nefi 19:3-4", texto: "Nefi prepara dos juegos de planchas: uno para la historia del pueblo y otro para el ministerio y las profecías.", sonido: "escribir" } } }
+    ]
+  },
+  // El árbol de la vida: la señal de su muerte.
+  c19_arbol: {
+    lineas: [
+      { narracion: true, t: "El árbol de la vida se alza en la ladera. Su tronco es fuerte y las hojas brillan como metal pulido." },
+      { narracion: true, v: [19, 10], cita: true },
+      { narracion: true, t: "La señal que has de escribir es esa: el Señor visitará a su pueblo con su voz a unos, y con truenos, relámpagos, fuego y humo a otros. Las montañas se levantarán y las rocas de la tierra se henderán.", ref: "1 Nefi 19:11-12" },
+      { q: "juan", t: "Nefi, lo que vi en el libro era mayor que una vida. Era una muerte y una resurrección, y una señal para las islas del mar." },
+      {
+        eleccion: [
+          {
+            t: "Pedirle a Juan que te cuente lo que vio.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Juan te lo cuenta despacio: un cordero manso, una cruz, y después el día en que los muertos se levantan." },
+              { narracion: true, t: "Y luego añade una cosa que no esperabas: que el Cordero caminaba delante, solo." }
+            ]
+          },
+          {
+            t: "Callar y mirar el árbol en silencio.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Te quedas quieto junto al tronco. El viento mueve las hojas y el ruido es el de un bosque lleno de gente que aún no ha nacido." },
+              { narracion: true, t: "La visión se queda grabada. No la entiendes todavía, y por eso mismo no se te va." }
+            ]
+          },
+          {
+            t: "Escribir la señal tal y como la has visto.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Escribes sin adornarlo. Que lo lean después los que están en la cautividad, y que no se queden sin palabras.", ref: "1 Nefi 19:18-19" }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Bajo el árbol, el bronce guarda la primera noticia de su muerte.", ef: { diario: { ref: "1 Nefi 19:10-12", texto: "Nefi escribe la señal de la muerte del Mesías: tres días de tinieblas, truenos y montañas que se levantan.", sonido: "escribir" } } }
+    ]
+  },
+  // La lectura a los hermanos: Isaías comparado con ellos.
+  c19_lectura: {
+    lineas: [
+      { narracion: true, t: "Tus hermanos se han sentado en círculo sobre la tierra. En el centro, las planchas abiertas." },
+      { narracion: true, v: [19, 22], cita: true },
+      { narracion: true, t: "Les lees lo de Moisés, y después lo de Isaías, y comparas todas las Escrituras con vosotros mismos, para vuestro provecho y vuestra instrucción.", ref: "1 Nefi 19:23" },
+      { narracion: true, v: [19, 24], cita: true },
+      { q: "sam", t: "Hermano, ¿qué quiere decir que somos una rama que ha sido desgajada?" },
+      { q: "nefi", t: "Que sois un resto que guarda la promesa, aunque el mundo os ha echado de su casa. Comparad las Escrituras con vosotros mismos y tendréis esperanza, como vuestros hermanos de quienes habéis sido separados." },
+      { narracion: true, t: "Y Sam asiente despacio. Aquella tarde nadie se marcha hasta que se acaba la lectura.", ef: { diario: { ref: "1 Nefi 19:22-24", texto: "Nefi lee a sus hermanos lo que está grabado en las planchas de bronce y les pide que comparen las Escrituras con ellos mismos.", sonido: "escribir" } } }
+    ]
+  },
+  // La conversación con Lehi: los convenios que el Señor no olvida.
+  c19_lehi: {
+    lineas: [
+      { narracion: true, t: "Tu padre se acerca despacio. Tiene el pelo más blanco y las manos más temblorosas, pero la voz firme." },
+      { q: "lehi", t: "Has tomado las planchas del ministerio. Eso es lo que el Señor me dijo que harías, y lo que hicieron los antiguos profetas antes de ti." },
+      { narracion: true, v: [19, 15], cita: true },
+      { q: "lehi", t: "El Señor no olvida sus convenios. Algún día los de Jerusalén dejarán de apartar el corazón, y entonces él se acordará de su pueblo." },
+      { q: "nefi", t: "¿Y qué será de nosotros, padre?" },
+      { q: "lehi", t: "Que de ti hablen. Escríbelo, hijo, y escríbelo hasta que se cumpla: de una generación a otra, de un profeta a otro, hasta que recibas mandamientos nuevos del Señor." },
+      { narracion: true, t: "Te pone la mano en el hombro. La mano le tiembla, pero el gesto es el de siempre.", ref: "1 Nefi 19:4", ef: { fe: 1, diario: { ref: "1 Nefi 19:15-16", texto: "Lehi recuerda a Nefi que el Señor se acordará de los convenios con la casa de Israel, y que las planchas se pasarán de generación en generación." } } }
+    ]
+  },
+  // Las montañas que se levantarán.
+  c19_montanas: {
+    lineas: [
+      { narracion: true, t: "Al norte, más allá de la loma, la tierra se rompe en riscos y canteras. Aquí el Señor te mostró lo que ha de venir." },
+      { narracion: true, v: [19, 12], cita: true },
+      { narracion: true, t: "Los reyes de las islas del mar: pueblos que hoy no sabes ni el nombre. Cuando la tierra se hienda, ellos mismos gritarán por el Espíritu de Dios." },
+      {
+        eleccion: [
+          {
+            t: "Escribir la profecía tal como la has visto.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Escribes la hendidura de la tierra y el gemido de los reyes, sin arreglar nada. Lo que tiene que oír el mundo se escribe como es." }
+            ]
+          },
+          {
+            t: "Subir hasta el risco más alto y mirar hacia las islas.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Desde el risco se ve el mar, y más allá del mar, apenas una raya de tierra. Son las islas de las que habló Isaías.", ref: "1 Nefi 19:16" }
+            ]
+          },
+          {
+            t: "Volver con tu padre y contárselo.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Bajas corriendo a contárselo. Tu padre asiente, despacio, como quien ya lo sabía: los antiguos profetas vieron lo mismo." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "La tierra tiembla bajo tus pies. No es un temblor: es una promesa, y tú la has escrito.", ef: { diario: { ref: "1 Nefi 19:11-12", texto: "Nefi escribe la profecía de las montañas que se levantarán y de las rocas de la tierra que se henderán." } } }
+    ]
+  },
+  // Las cumbres: la recogida de las cuatro partes de la tierra.
+  c19_cumbres: {
+    lineas: [
+      { narracion: true, t: "Desde la cumbre se ve toda la tierra prometida: el valle abajo, el mar al sur y, al otro lado del agua, las islas. El viento te corta la cara." },
+      { narracion: true, v: [19, 16], cita: true },
+      { narracion: true, v: [19, 17], cita: true },
+      { q: "juan", t: "Cuatro partes de la tierra, dice el profeta. Y ninguna de ellas está lejos, si el Señor ha de recoger a su pueblo." },
+      { narracion: true, t: "Escribes hasta que se acaba la luz, con el frío de la altura. La montaña se queda con la tinta todavía húmeda.", ref: "1 Nefi 19:21", ef: { fe: 1, diario: { ref: "1 Nefi 19:16-17", texto: "Nefi escribe que el Señor recogerá a los de la casa de Israel de las cuatro partes de la tierra y que toda la tierra verá su salvación." } } }
+    ]
+  },
+
+  // ---------- El capitulo 20: la viña del Señor ----------
+  c20_fuente: {
+    lineas: [
+      { narracion: true, t: "La fuente brota entre las rocas con el agua tan clara que se ve el fondo." },
+      { narracion: true, v: [20, 21], cita: true },
+      { narracion: true, t: "Esa es la voz del Señor a los que saca del cautiverio: agua donde no la había, y un camino llano donde solo había piedra.", ref: "1 Nefi 20:17-18" },
+      {
+        eleccion: [
+          {
+            t: "Beber de la fuente.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "El agua está fría y sabe a piedra. Bebe despacio, y algo dentro de ti afloja." }
+            ]
+          },
+          {
+            t: "Llenar la vasija para la familia.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Llenas la vasija y la tapas con un paño mojado. Es lo que hay: pan, agua y una promesa para el camino." }
+            ]
+          },
+          {
+            t: "Buscar la grieta por donde sale el agua.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Levantas las piedras y miras. El agua no empuja: sale. Como la palabra del Señor, que tampoco empuja, pero sale." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Dejas la fuente llena y el odre al lado, para el que tenga sed.", ef: { diario: { ref: "1 Nefi 20:21", texto: "En la viña del Señor hay una fuente que brota de la roca, como las aguas que el Señor dio a su pueblo en el desierto." } } }
+    ]
+  },
+  // La torre: el Señor que es el primero y el postrero.
+  c20_torre: {
+    lineas: [
+      { narracion: true, t: "La torre de la viña se alza sobre la ladera. Desde arriba se ve la plantación, fila tras fila." },
+      { narracion: true, v: [20, 12], cita: true },
+      { narracion: true, t: "Y antes te dijo por qué: porque eras obstinado, y tendón de hierro es tu cerviz, y tu frente de bronce. Por eso él te purifica en el horno de la aflicción.", ref: "1 Nefi 20:4-5, 10" },
+      { q: "apostol1", t: "El Señor no deja a su gente como está. La limpia en el horno de la aflicción para que su nombre, y no el del mundo, sea el que se glorie." },
+      { narracion: true, t: "En la torre hay una hornilla apagada y un cuenco de barro. Aquí se vigilaba la viña mucho antes de que hubiera viña." },
+      { narracion: true, t: "Desde la torre se ve el mar al fondo, y la tierra que el Señor dio a tu padre.", ef: { diario: { ref: "1 Nefi 20:4-10", texto: "Nefi escribe que el Señor purifica a su pueblo en el horno de la aflicción, aunque sea de cerviz de hierro.", sonido: "escribir" } } }
+    ]
+  },
+  // El lagar: el nombre que no ha de ser raído.
+  c20_lagar: {
+    lineas: [
+      { narracion: true, t: "El lagar está junto a la prensa. Cuando llegue la vendimia, el mosto correrá por la piedra como sangre." },
+      { narracion: true, v: [20, 19], cita: true },
+      { narracion: true, t: "La viña no se salva sola: la podan, la riegan y la vendorean a su tiempo. También el pueblo del Señor tiene que ser cuidado así." },
+      { narracion: true, v: [20, 20], cita: true },
+      { q: "nefi", t: "¿Ha de ser nuestro el canto, o el de los que todavía no nos oyen?" },
+      { q: "lehi", t: "El canto es vuestro, hijo. A los que no nos oyen les llegará el día en que sea tarde, y su canto ya no les servirá de nada.", ref: "1 Nefi 20:20" },
+      { narracion: true, t: "Lavas la piedra del lagar y te quedas un rato mirando la prensa, pensando en la uva que falta.", ef: { diario: { ref: "1 Nefi 20:19-20", texto: "Nefi escribe que el Señor redimió a Jacob y que su nombre no ha de ser cortado ni raído de su presencia." } } }
+    ]
+  },
+  // La sentencia: no hay paz para los inicuos.
+  c20_sentencia: {
+    lineas: [
+      { narracion: true, t: "Al pie de la torre hay una explanada de piedra. Es donde se dicta la sentencia sobre la viña." },
+      { narracion: true, v: [20, 22], cita: true },
+      { narracion: true, t: "No hay paz para los inicuos. Ni en la viña, ni en la tierra, ni en la casa. Y tampoco para quien cree que basta con llamarse del pueblo del Señor." },
+      {
+        eleccion: [
+          {
+            t: "Preguntar por qué el Señor difiere su ira.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Y la respuesta está escrita: por causa de su nombre. El Señor no difiere su ira por conveniencia, sino para que su nombre no sea manchado y su honra no se dé a otro.", ref: "1 Nefi 20:9-11" }
+            ]
+          },
+          {
+            t: "Volver a las hileras y quitar las malezas.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Arrancas las malas hierbas de las hileras. Es un trabajo sin final, y por eso mismo es el trabajo del que el Señor habla." }
+            ]
+          },
+          {
+            t: "Buscar a tu madre y a Sam para que te ayuden.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Tu madre y Sam se quedan sin aliento, y las hileras se acaban antes. Nadie dice nada, pero al rato te incorporas con la espalda menos doblada." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "La sentencia está escrita. Y en la sentencia hay, para los que la oyen, una promesa escondida.", ef: { diario: { ref: "1 Nefi 20:22", texto: "Nefi escribe que, aun después de todo lo que el Señor ha hecho, no hay paz para los inicuos." } } }
+    ]
+  },
+  // Los doce apóstoles en la ladera.
+  c20_apostoles: {
+    lineas: [
+      { narracion: true, t: "En la ladera, los doce están sentados en fila, como los que viste en la visión. No hablan entre ellos: esperan." },
+      { narracion: true, v: [20, 6], cita: true },
+      { narracion: true, t: "Ellos no escriben los anales: escuchan y lo guardan. Porque lo que el Señor ha de hacer con los gentiles también tiene que llegar a ellos.", ref: "1 Nefi 20:6-8" },
+      { q: "apostol2", t: "Nefi, Nosotros ya tenemos nuestro camino. Lo nuestro es dar testimonio." },
+      { q: "nefi", t: "Lo que el Señor os ha dado: que seáis sus testigos en las islas del mar, donde aún no ha llegado nuestra voz." },
+      { narracion: true, t: "El apóstol asiente. Se levanta, se sacude la tierra de la tunica, y vuelve a sentarse a esperar.", ef: { diario: { ref: "1 Nefi 20:6-8", texto: "El Señor promete poner a su siervo por luz de los gentiles, y los doce apóstoles esperan el testimonio que les toca." } } }
+    ]
+  },
+  // La viña misma: el horno de la aflicción.
+  c20_vina: {
+    lineas: [
+      { narracion: true, t: "Las hileras suben y bajan con la ladera. El fruto todavía está verde, y el mosto todavía no corre." },
+      { narracion: true, v: [20, 10], cita: true },
+      { narracion: true, v: [20, 9], cita: true },
+      { narracion: true, t: "El Señor no te ha escogido porque fueras mejor que otros: te ha escogido después de la aflicción, y por su nombre te sostiene.", ref: "1 Nefi 20:9-11" },
+      {
+        eleccion: [
+          {
+            t: "Trabajar la viña un día entero.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Poda, liga, riega. Cuando cae el sol te duelen los hombros y la viña está mejor que antes." }
+            ]
+          },
+          {
+            t: "Preguntar a tu padre por qué el Señor difiere su ira.",
+            ef: { fe: 1 },
+            sigue: [
+              { q: "lehi", t: "Porque su nombre vale más que nuestra impaciencia, hijo. Y porque un pueblo que no ha aprendido a esperar no ha aprendido a ser suyo." }
+            ]
+          },
+          {
+            t: "Traer a tu madre a ver la viña.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Tu madre sube despacio, mirando las hileras una a una. Dice que de esta tierra no se puede hacer una promesa, pero que de la promesa sí se puede hacer una tierra." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Escribes el resto con el sol todavía alto: te he purificado, te he escogido en el horno de la aflicción.", ef: { diario: { ref: "1 Nefi 20:9-10", texto: "El Señor dice que ha purificado a su siervo y lo ha escogido en el horno de la aflicción." } } }
+    ]
+  },
+
+  // ---------- Los capitulos 21 y 22: las islas del mar y el significado ----------
+
+  // La isla: el Señor llama a las islas.
+  c21_isla: {
+    lineas: [
+      { narracion: true, t: "La isla es pequeña: arena, matorral y una roca que se pierde en la bruma. Desde aquí se ve la tierra de promisión, al otro lado del canal." },
+      { narracion: true, v: [21, 1], cita: true },
+      { narracion: true, v: [21, 3], cita: true },
+      { narracion: true, t: "No es una carta para un solo pueblo: es un encargo para las islas del mar y para los pueblos lejanos que todavía no sabes nombrar.", ref: "1 Nefi 21:1, 21:6-8" },
+      {
+        eleccion: [
+          {
+            t: "Buscar señales de otros pueblos entre las piedras del claro.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Hay conchas pulidas por el mar, una red secada al sol y una piedra con un dibujo que no reconoces. Alguien más ha pisado esta isla." },
+              { narracion: true, t: "Guardas el dibujo. Si el Señor ha de recoger a su pueblo de las cuatro partes de la tierra, aquí habrá de llegar alguien.", ref: "1 Nefi 21:16" }
+            ]
+          },
+          {
+            t: "Escribir el mandato en la piedra de la orilla.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Grabas con un punzón de piedra lo que el Señor te ha dicho, para que lo lea quien llegue después de ti." }
+            ]
+          },
+          {
+            t: "Volver a casa con la familia y contarlo.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Lo cuentas en la cena, y Sam pregunta si las islas tienen de verdad nombres. Tú le dices que tienen un nombre: las islas del mar." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "El viento del mar trae un olor de sal y de otra tierra. Aquí empieza lo que el Señor te ha pedido que escribas.", ef: { diario: { ref: "1 Nefi 21:1-3", texto: "El Señor llama a las islas del mar y a la casa de Israel, y a su siervo le dice: en ti seré glorificado." } } }
+    ]
+  },
+  // El mar: el que tiene misericordia de ellos los guiará.
+  c21_mar: {
+    lineas: [
+      { narracion: true, t: "El mar se levanta y se calma. Las olas dejan espuma en la arena y luego se la llevan." },
+      { narracion: true, v: [21, 10], cita: true },
+      { narracion: true, t: "El Señor no solo saca de la cautividad: da de comer, da de beber y aparta el sol de encima. Su cuidado no se acaba en el camino.", ref: "1 Nefi 21:9-11" },
+      { narracion: true, v: [21, 11], cita: true },
+      { narracion: true, t: "Y hasta el monte se mueve, si hace falta, para que el camino de su gente sea llano." },
+      {
+        eleccion: [
+          {
+            t: "Coger agua del mar y probarla.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Es salada, claro. Pero al lado, en la grieta de la roca, hay una vena dulce que baja a la playa. El Señor no ha quitado el mar: ha puesto la fuente al lado." }
+            ]
+          },
+          {
+            t: "Recoger leña seca para la noche.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "La madera de la orilla está seca y dura. Con una rama tierna y un poco de paciencia se consigue fuego." }
+            ]
+          },
+          {
+            t: "Buscar un lugar alto donde dormir y mirar a los demás.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Eliges el sitio donde el viento no llega y lo dejas todo preparado antes de que oscurezca. Los demás se agrupan sin que nadie lo diga." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "La noche cae sobre el agua. Aquí el hambre, la sed y el sol no tienen ya nada que hacer.", ef: { diario: { ref: "1 Nefi 21:9-11", texto: "El Señor promete a los presos de las tinieblas que saldrán, que no tendrán hambre ni sed, y que los guiará a manantiales de aguas." } } }
+    ]
+  },
+  // El claro de las doce piedras: el convenio con el pueblo.
+  c21_iglesia: {
+    lineas: [
+      { narracion: true, t: "En lo alto de la isla hay un claro con doce piedras en pie, como los doce apóstoles, y entre ellas un paso abierto." },
+      { narracion: true, v: [21, 8], cita: true },
+      { narracion: true, t: "Te has vuelto convenio: las islas del mar oirán la palabra y la tierra desolada volverá a ser de alguien.", ref: "1 Nefi 21:8-9" },
+      { q: "apostol2", t: "Aquí es donde nos reuniremos. Doce piedras, doce testigos, y el paso abierto para el que llegue de fuera." },
+      { q: "nefi", t: "Y el que llegue no tendrá que traer nada, solo escucharlo." },
+      { narracion: true, t: "Te sientas entre dos piedras. El sol da de lleno y no hace falta sombra todavía.", ef: { diario: { ref: "1 Nefi 21:8-9", texto: "El Señor conserva a su siervo y lo da por convenio del pueblo, para establecer la tierra y hacer heredar las desoladas heredades." } } }
+    ]
+  },
+
+  // La tierra de promisión: la tiene grabada en las palmas de las manos.
+  c21_promision: {
+    lineas: [
+      { narracion: true, t: "Al sur, al otro lado del agua, está la tierra de promisión. Las colinas verdes bajan hasta la orilla y el humo sube de los campos." },
+      { narracion: true, v: [21, 16], cita: true },
+      { narracion: true, v: [21, 18], cita: true },
+      { narracion: true, t: "No estás solo en esta orilla. Hay gente que viene: los que el Señor sacó de la cautividad, los que fueron arrojados lejos y los que hoy no tienen sitio.", ref: "1 Nefi 21:17-20" },
+      { narracion: true, v: [21, 23], cita: true },
+      {
+        eleccion: [
+          {
+            t: "Mirar el otro lado del agua hasta que se cierre la luz.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "La tierra se vuelve gris, luego azul, y al final una línea de oro. Te quedas mirando hasta que el último barco se pierde." }
+            ]
+          },
+          {
+            t: "Contar las barcas que hay en la orilla.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Hay seis barcas de madera, dos de ellas remendadas con tablones. Las redes están extendidas y secándose al sol." },
+              { narracion: true, t: "Apuntas las cuentas en el canto de una tablilla. Las cifras de un puerto se guardan en la memoria." }
+            ]
+          },
+          {
+            t: "Ir a buscar a tu madre para que vea la tierra con sus propios ojos.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Tu madre se queda un rato largo mirando. Después dice que la tierra es buena, y que lo bueno de una tierra no es que dé de sí, sino que por ella se pueda dar." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "A lo lejos, una barca se aleja de la costa. Todavía no trae a nadie, pero ya trae a alguien.", ef: { diario: { ref: "1 Nefi 21:16-18", texto: "El Señor tiene a su pueblo grabado en las palmas de sus manos, y los que fueron arrojados lejos se acercarán de nuevo." } } }
+    ]
+  },
+  // Juan junto al agua.
+  c21_juan: {
+    lineas: [
+      { narracion: true, t: "Juan baja de las piedras y se queda contigo mirando el mar." },
+      { q: "juan", t: "Yo vi al Cordero y a los que le siguen. Y vi que su camino era el mismo que el nuestro, solo que por delante iba él." },
+      { narracion: true, v: [21, 15], cita: true },
+      { q: "nefi", t: "Entonces, ¿cómo cumplimos lo que se nos ha encargado?" },
+      { q: "juan", t: "Escribiendo. Lo que el Señor ha grabado en las palmas de sus manos no se pierde por escribirlo: se asegura. Mañana habrá más manos que lo lean." },
+      { narracion: true, t: "El agua sube y baja en la roca. Detrás de vosotros, en el claro, los doce siguen sentados, esperando que los llamen.", ef: { diario: { ref: "1 Nefi 21:15-16", texto: "El Señor dice que nunca olvidará a la casa de Israel, que tiene grabada en las palmas de sus manos." } } }
+    ]
+  },
+  // El apóstol joven: los reyes se levantarán.
+  c21_apostol: {
+    lineas: [
+      { narracion: true, t: "El apóstol más joven sigue mirando el mar. Es el único que no se ha sentado." },
+      { q: "apostol1", t: "Escribe, Nephi. Nosotros ya tenemos el testimonio; lo que nos toca es el camino, y el camino pasa por el mar." },
+      { narracion: true, v: [21, 7], cita: true },
+      { narracion: true, t: "Un día los reyes de la tierra se levantarán ante este Siervo. Por eso hay que escribirlo bien: para que lo lean cuando ya no quede quien se lo cuente." },
+      { q: "nefi", t: "¿Y si no lo leen?" },
+      { q: "apostol1", t: "Entonces otro lo leerá por nosotros, como tú lees hoy a Isaías. La palabra no se queda en quien la oyó: busca a quien la necesita." },
+      { narracion: true, t: "El apóstol señala el mar con la barbilla. Una naveza con las velas desplegadas, y dentro de la proa cabe un pueblo entero.", ef: { diario: { ref: "1 Nefi 21:6-7", texto: "El Señor pondrá a su siervo por luz de las naciones, y los reyes se levantarán y los príncipes adorarán a causa del Señor que es fiel." } } }
+    ]
+  },
+
+  // ---------- El capitulo 22: el significado de las profecias ----------
+
+  // La explanada: los hermanos preguntan qué significan estas cosas.
+  c22_explanada: {
+    lineas: [
+      { narracion: true, t: "En la explanada delante del templo, tus hermanos te esperan: Sam, Lemuel y Lamán, los tres juntos, como cuando eran pequeños." },
+      { narracion: true, v: [22, 1], cita: true },
+      { narracion: true, v: [22, 2], cita: true },
+      { q: "lemuel", t: "¿Y de quién hablan esas cosas, Nefi? ¿De nosotros?" },
+      { q: "nefi", t: "De nosotros y de todos los que vendrán después. Lo que está escrito es verdad, y tiene que ver con la carne y con el espíritu a la vez." },
+      { narracion: true, t: "Y entonces Lemuel se sienta en el suelo, porque esa respuesta le ha quitado el aire.", ref: "1 Nefi 22:2-3" },
+      {
+        eleccion: [
+          {
+            t: "Explicarles lo de la casa de Israel dispersada por todas las naciones.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Les cuentas que los de Jerusalén serán llevados en cautividad, que la mayor parte de las tribus ya ha sido dispersada y que nadie sabe dónde están.", ref: "1 Nefi 22:4-5" },
+              { narracion: true, t: "Sam pregunta por qué el Señor se lo cuenta a ellos antes de tiempo. Le dices que para que se preparen." }
+            ]
+          },
+          {
+            t: "Hablar del libro del Cordero y del que lo abre.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Les hablas del libro que se abrirá al final, y de la vara de hierro, y de que los justos se agarran a ella para no caer.", ref: "1 Nefi 22:29" },
+              { narracion: true, t: "Lamán pregunta quién sostiene la vara. Le dices que el Santo de Israel, y que él juzgará con justicia.", ref: "1 Nefi 22:21" }
+            ]
+          },
+          {
+            t: "Contarles lo que has aprendido de tu padre y de tus hermanos.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Les cuentas la huida de Jerusalén, el barco, la tempestad y el milagro de que el Señor te soltara las ligaduras. Lo escuchan como se escuchan las cosas que se saben de memoria." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Cuando se hace de noche, los tres se van a sus casas. Han entendido lo que pueden, que no es poco.", ef: { diario: { ref: "1 Nefi 22:1-3", texto: "Los hermanos de Nefi le preguntan qué significan las cosas que ha leído, y él les responde que la voz del Espíritu las manifestó al profeta." } } }
+    ]
+  },
+  // La viña vieja: la grande y abominable iglesia.
+  c22_vid: {
+    lineas: [
+      { narracion: true, t: "Una viña vieja cubre la ladera norte. Es la gran vid de las profecías, y sus uvas son casi negras." },
+      { narracion: true, v: [22, 13], cita: true },
+      { narracion: true, t: "La gran iglesia abominable, la ramera de toda la tierra. No la ves todavía en esta tierra, pero ya está escribiendo su historia en las palabras que acabas de leer.", ref: "1 Nefi 22:13-14" },
+      { q: "juan", t: "La que se levanta contra el Cordero acaba cayendo, y grande será su caída." },
+      { narracion: true, t: "Mientras habla, un pájaro oscuro se lleva una uva de la parra más alta y echa a volar hacia el sur." }
+    ]
+  },
+  // La vara de hierro: el profeta semejante a Moisés.
+  c22_vara: {
+    lineas: [
+      { narracion: true, t: "Una vara de hierro se alza junto a la explanada, con el brillo frío del metal recién forjado." },
+      { narracion: true, v: [22, 20], cita: true },
+      { narracion: true, v: [22, 21], cita: true },
+      { narracion: true, t: "La vara no se suelta. Por eso los justos se agarran a ella cuando la niebla los ciega: para no caer.", ref: "1 Nefi 22:20-21" },
+      {
+        eleccion: [
+          {
+            t: "Aferrarte a la vara con las dos manos.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "El metal está frío y vibra un poco, como si algo pasara por dentro. No sueltas." }
+            ]
+          },
+          {
+            t: "Ensayar en voz alta el mensaje para el pueblo.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Lo repites tres veces. A la tercera sale limpio, y te das cuenta de que ya no lo repites por rutina. " }
+            ]
+          },
+          {
+            t: "Volver a la explanada y buscar a tus hermanos.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Los encuentras junto al fuego y les lees lo de la vara. Lemuel la mira mucho rato y asiente sin decir nada." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "La vara de hierro queda ahí, plantada en la tierra, esperando a los que la necesiten.", ef: { diario: { ref: "1 Nefi 22:20-21", texto: "El Señor preparará una vía para su pueblo y levantará un profeta semejante a Moisés, que es el Santo de Israel y juzgará con justicia." } } }
+    ]
+  },
+
+  // El campo de los muertos: el que no perecerá.
+  c22_resucitados: {
+    lineas: [
+      { narracion: true, t: "En el campo del oeste la tierra está removida. Muchos han sido enterrados aquí, y el viento se lleva el polvo." },
+      { narracion: true, v: [22, 18], cita: true },
+      { narracion: true, v: [22, 19], cita: true },
+      { narracion: true, t: "Viene un tiempo de sangre, de fuego y de humo, y será sobre la superficie de esta tierra. Los que endurezcan el corazón pagarán por ello." },
+      {
+        eleccion: [
+          {
+            t: "Ponerte en el lugar de los que están bajo la tierra.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Piensas en los que yacen aquí: los que creyeron al Señor y los que no. Los dos están en la misma tierra, y la tierra no hace distinciones." }
+            ]
+          },
+          {
+            t: "Marcar las lápidas para saber cuántas quedan.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Cuentas las piedras de pie y las que ya se han tumbado. Es un trabajo largo, y sirve más de lo que parece." }
+            ]
+          },
+          {
+            t: "Llevar agua a los que trabajan en el campo.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Dejas el cántaro en el borde y beben sin que tengas que decir nada. Uno de ellos te saluda con la cabeza." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "El viento sopla entre las lápidas. La tierra guarda a los justos y a los injustos por igual; el Señor no los guarda por igual.", ef: { diario: { ref: "1 Nefi 22:18-19", texto: "Nefi escribe que el tiempo de sangre, fuego y humo vendrá sobre la superficie de la tierra, y que los justos no perecerán." } } }
+    ]
+  },
+  // El templo: el redil, el pastor y el Santo de Israel.
+  c22_templo: {
+    lineas: [
+      { narracion: true, t: "El templo se alza al fondo del llano. Es el único edificio alto de toda la tierra de promisión, y todavía no tiene puertas." },
+      { narracion: true, v: [22, 24], cita: true },
+      { narracion: true, v: [22, 25], cita: true },
+      { narracion: true, t: "Un redil y un pastor. Y ovejas que lo conocen, que se dejan conducir en vez de tirar de la correa.", ref: "1 Nefi 22:25-26" },
+      { q: "apostol3", t: "Yo estuve en la visión, Nefi. Y vi a los que caminaban hacia el redil. No iban arrastrados: iban solos, y sabían a dónde iban." },
+      {
+        eleccion: [
+          {
+            t: "Subir los escalones y entrar en el templo.",
+            ef: { fe: 1 },
+            sigue: [
+              { narracion: true, t: "Dentro está vacío, y la luz entra por las rendijas del techo. Aquí se predicará, un día, a toda la gente que quiera oír." }
+            ]
+          },
+          {
+            t: "Medir la fachada con pasos, como si ya tuvieras que construirla.",
+            ef: { obediencia: 1 },
+            sigue: [
+              { narracion: true, t: "Dieciocho pasos de ancho, veintidós de fondo. Los números no importan, pero el agua bendice a quien los mide." }
+            ]
+          },
+          {
+            t: "Esperar a tus hermanos en la sombra del templo.",
+            ef: { amor: 1 },
+            sigue: [
+              { narracion: true, t: "Llegan los tres juntos, como siempre. Y esta vez se quedan contigo hasta que el sol se pone." }
+            ]
+          }
+        ]
+      },
+      { narracion: true, t: "Desde los escalones se ve el llano entero, con la vara de hierro brillando a lo lejos.", ef: { diario: { ref: "1 Nefi 22:24-25", texto: "El Santo de Israel ha de reinar con dominio y fuerza, y ha de recoger a sus hijos de las cuatro partes de la tierra y contar sus ovejas." } } }
+    ]
+  },
+  // Juan al pie de la escalera: las últimas palabras de este capítulo.
+  c22_juan: {
+    lineas: [
+      { narracion: true, t: "Juan te espera al pie de la escalera, con el mar a la espalda y el sol ya bajo." },
+      { narracion: true, v: [22, 30], cita: true },
+      { narracion: true, v: [22, 31], cita: true },
+      { q: "juan", t: "Entonces las planchas no son solo para nosotros. Cada generación las recibirá y las llevará adelante, y ninguna se quedará sin leer." },
+      { q: "nefi", t: "¿Y si alguno la deja sin leer?" },
+      { q: "juan", t: "Habrá otro que la lea. Eso es lo que significan las cuatro partes de la tierra: que la palabra no conoce fronteras." },
+      { narracion: true, t: "La luz se va del cielo poco a poco. Y así termina la historia de Nefi el que escribe: no con una despedida, sino con una tarea que sigue." },
+      { narracion: true, t: "Y así es. Amén.", ef: { fe: 1, obediencia: 1, diario: { ref: "1 Nefi 22:30-31", texto: "Nefi escribe que las cosas de las planchas de bronce son verdaderas, y que los que son obedientes y perseveran hasta el fin serán salvos en el postrer día." } } }
+    ]
+  },
+
   // ---------- Oraciones opcionales ----------
   oracion_1: {
     lineas: [
@@ -4035,7 +4848,8 @@ export const DIALOGOS = {
 };
 
 export const TEXTO_FINAL = [
-  "Has llegado al final de los capítulos 1 a 18 de 1 Nefi. La familia de Lehi ha cruzado el mar y está en la tierra prometida, después de ocho años de desierto, de la esfera de bronce que la guió, del arco de madera y del barco que construiste con tus manos.",
-  "Lo que sigue en las Escrituras: Nefi recibe de su padre las planchas de bronce y sigue escribiendo (1 Nefi 19); Jacob y José son bendecidos (2 Nefi 2 y 3); y Nefi enseña a su pueblo y reina sobre él hasta el fin de sus días (2 Nefi 4 y 5).",
+  "Has llegado al final de los capítulos 1 a 22 de 1 Nefi. La familia de Lehi ha cruzado el mar y está en la tierra prometida, después de ocho años de desierto, de la esfera de bronce que la guió, del arco de madera y del barco que construiste con tus manos.",
+  "Lo último que has hecho es escribir: en unas planchas de bronce has grabado la historia de tu pueblo, el ministerio y las profecías, y has leído a tus hermanos las palabras de Isaías. Son palabras para los que están en la cautividad, y también para los que vendrán después.",
+  "Lo que sigue en las Escrituras: Jacob, que recibe las planchas menores y predica en la tierra de Sión; Enós, Jarom y Omni, que anotan los anales; y Mosíah, que reúne a su pueblo y le enseña a guardar los mandamientos. Y al final de tus días ungirás a otro que sea rey sobre el pueblo de Dios.",
   "Puedes volver a recorrer cualquier capítulo desde el menú."
 ];

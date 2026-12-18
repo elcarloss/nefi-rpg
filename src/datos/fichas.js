@@ -46,6 +46,14 @@ export const FICHAS = {
   jacob: { nombre: "Jacob", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.82, modelo: "nino" },
   jose: { nombre: "José", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.78, modelo: "nino" },
 
+  // --- Los doce apostoles que Nefi ve en la vision del juicio ---
+  // Reutilizan los modelos de la gente de la ciudad y del desierto, con otros
+  // colores: los cuatro que aparecen en escena son hombres.
+  apostol1: { nombre: "Apóstol", tunica: 0x4a6a9a, manto: 0xe8dcc0, piel: 0xd9a577, barba: true, escala: 1.0, modelo: "pastor", repintar: { tunica: 0x4a6a9a, manto: 0xe8dcc0 } },
+  apostol2: { nombre: "Apóstol", tunica: 0x5a7a4a, manto: 0xd8c8b0, piel: 0xc99868, barba: true, escala: 1.02, modelo: "sacerdote", repintar: { tunica: 0x5a7a4a, manto: 0xd8c8b0 } },
+  apostol3: { nombre: "Apóstol", tunica: 0x6a5a7a, manto: 0xe4d8c0, piel: 0xd4a070, barba: true, escala: 0.99, modelo: "mercader", repintar: { tunica: 0x6a5a7a, manto: 0xe4d8c0 } },
+  apostol4: { nombre: "Apóstol", tunica: 0x8a6a3a, manto: 0xe0d0b0, piel: 0xc48f60, barba: true, escala: 1.01, modelo: "ismael", repintar: { tunica: 0x8a6a3a, manto: 0xe0d0b0 } },
+
   // --- Los que Nefi ve en la vision ---
   // "repintar" cambia el color de la tunica y del manto del modelo 3D: asi la
   // virgen y el Cordero van de blanco y azul, y Juan de blanco.

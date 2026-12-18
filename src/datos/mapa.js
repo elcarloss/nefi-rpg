@@ -130,6 +130,66 @@ export function alturaMar(x, z) {
   return dentro ? 1.3 : -3;
 }
 
+// El santuario (capitulo 19): una meseta alta con el templo en la loma central,
+// el arbol de la vida al este y las montanas que se encalifican al fondo.
+export function alturaSantuario(x, z) {
+  const base = ruidoFbm(x * 0.028, z * 0.028, 211, 3) - 0.45;
+  // La loma del santuario: una meseta ancha y escalonada.
+  const templo = 6.4 * Math.exp(-((x * x) / (2 * 13 * 13) + ((z + 20) * (z + 20)) / (2 * 11 * 11)));
+  // El cogollito del arbol de la vida, al este.
+  const arbol = 2.4 * Math.exp(-(((x - 17) * (x - 17)) / (2 * 6 * 6) + ((z + 9) * (z + 9)) / (2 * 6 * 6)));
+  const colinas = Math.max(0, Math.abs(z) - 30) * 0.12 + Math.max(0, x - 24) * 0.1;
+  return base * 1.6 + templo + arbol + colinas;
+}
+
+// La vina del Senor (capitulo 20): la ladera de la viña, con la torre al
+// norte, el lagar junto al camino y la fuente de las aguas de vida al pie.
+export function alturaVina(x, z) {
+  const base = ruidoFbm(x * 0.035, z * 0.035, 223, 3) - 0.45;
+  // La ladera sube hacia el norte; al sur baja hacia la fuente.
+  const ladera = -z * 0.11;
+  // Las terrazas de la vina: escalones regulares.
+  const terrazas = Math.sin(z * 0.42) * 0.22;
+  const torre = 3.2 * Math.exp(-((x * x) / (2 * 7 * 7) + ((z + 26) * (z + 26)) / (2 * 6 * 6)));
+  const fuente = -1.5 * Math.exp(-((x - 3) * (x - 3) + (z - 24) * (z - 24)) / (2 * 7 * 7));
+  return base * 1.8 + ladera + terrazas + torre + fuente;
+}
+
+// Las montanas que se levantan (final del capitulo 19): un valle entre dos
+// cordilleras altisimas.
+export function alturaMontes(x, z) {
+  const base = ruidoFbm(x * 0.03, z * 0.03, 229, 3) - 0.45;
+  const valle = -3.4 * Math.exp(-(z * z) / (2 * 11 * 11));
+  const cordillera = Math.max(0, Math.abs(z) - 12) * 0.42;
+  // Las cumbres nevadas del fondo.
+  const cumbres = 9.5 * Math.exp(-((x * x) / (2 * 16 * 16) + ((z + 34) * (z + 34)) / (2 * 12 * 12)));
+  return base * 3.4 + valle + cordillera + cumbres;
+}
+
+// Las islas del mar (capitulo 21): la isla donde Nefi ve la tierra de
+// promision, rodeada de agua por los cuatro lados.
+export function alturaIslas(x, z) {
+  const base = ruidoFbm(x * 0.035, z * 0.035, 233, 3) - 0.45;
+  // La isla: una loma en el centro, el mar alrededor.
+  const isla = 3.6 * Math.exp(-(x * x / (2 * 15 * 15) + z * z / (2 * 13 * 13)));
+  const mar = -Math.max(0, Math.hypot(x, z) - 19) * 0.22;
+  // La tierra de promision, al otro lado del agua, hacia el sur.
+  const promision = 5.5 * Math.exp(-((x * x) / (2 * 18 * 18) + ((z - 40) * (z - 40)) / (2 * 9 * 9)));
+  return base * 1.4 + isla + mar + promision;
+}
+
+// El gran juicio (capitulo 22): la explanada delante del templo del
+// Senor, con la vara de hierro y los muertos resucitados.
+export function alturaJuicio(x, z) {
+  const base = ruidoFbm(x * 0.026, z * 0.026, 241, 3) - 0.45;
+  // La plataforma del templo, al norte.
+  const templo = 5.6 * Math.exp(-((x * x) / (2 * 16 * 16) + ((z + 26) * (z + 26)) / (2 * 12 * 12)));
+  // La explanada llana del juicio.
+  const explanada = Math.exp(-((x * x) / (2 * 18 * 18) + ((z + 2) * (z + 2)) / (2 * 12 * 12)));
+  const colinas = Math.max(0, Math.abs(x) - 26) * 0.1;
+  return base * 1.2 * (1 - explanada * 0.8) + templo + colinas;
+}
+
 // El interior de la tienda de Lehi: el suelo es llano.
 export function alturaTienda() {
   return 0;
@@ -599,5 +659,148 @@ export const ESCENAS = {
     },
     especiales: ["tormenta"],
     oraciones: []
+  },
+  // ---------- Capitulos 19 a 22 ----------
+
+  // El santuario (capitulo 19): la explanada de piedra donde Nefi ve el
+  // tabernaculo del Senor, el arbol de la vida y las montanas que se
+  // encalifican. Las planchas de bronce descansan sobre el altar.
+  santuario: {
+    nombre: "El santuario del Señor",
+    base: "santuario",
+    altura: alturaSantuario,
+    limites: { minX: -40, maxX: 40, minZ: -42, maxZ: 42 },
+    inicio: { x: 0, z: 32, yaw: 3.14 },
+    zonas: {
+      explanada: { x: 0, z: -20, r: 6 },
+      altar: { x: -9, z: -12, r: 4.5 },
+      arbol: { x: 17, z: -9, r: 5 },
+      lectura: { x: -15, z: 8, r: 5 },
+      montanas: { x: 0, z: -34, r: 6 }
+    },
+    npcs: {
+      lehi: { x: 4, z: -18, yaw: 0 },
+      saria: { x: 9.6, z: -19.5, yaw: -0.3 },
+      sam: { x: -13, z: 7, yaw: 0.8 },
+      lemuel: { x: -15, z: 9.5, yaw: 0.7 },
+      laman: { x: -17, z: 6, yaw: 1 },
+      juan: { x: 0, z: -12, yaw: 0 },
+      nino: { x: 8, z: 4, yaw: 0.5, ficha: "nino" },
+      pastor: { x: 12, z: 8, yaw: 2.4, ficha: "pastor" }
+    },
+    oraciones: [{ id: "oracion_santuario", x: -4, z: 18, dialogo: "oracion_1" }]
+  },
+
+  // La vina del Senor (capitulo 20): la ladera de la vina con su torre
+  // y su lagar, el lugar del juicio, la fuente de las aguas de vida y los
+  // doce apostoles sentados en la ladera.
+  vina: {
+    nombre: "La viña del Señor",
+    base: "vina",
+    altura: alturaVina,
+    limites: { minX: -42, maxX: 42, minZ: -42, maxZ: 42 },
+    inicio: { x: 0, z: 32, yaw: 3.14 },
+    zonas: {
+      fuente: { x: 3, z: 24, r: 5.5 },
+      vina: { x: -9, z: 6, r: 6 },
+      lagar: { x: 11, z: -6, r: 4.5 },
+      sentencia: { x: 0, z: -13, r: 5.5 },
+      torre: { x: 0, z: -26, r: 4.5 },
+      apostoles: { x: -19, z: -13, r: 5 }
+    },
+    npcs: {
+      lehi: { x: 5, z: -14, yaw: 0 },
+      saria: { x: 7, z: -15, yaw: -0.3 },
+      sam: { x: -6, z: 2, yaw: 0.6 },
+      lemuel: { x: -8, z: 4, yaw: 0.5 },
+      laman: { x: -11, z: 3, yaw: 0.8 },
+      juan: { x: 0, z: -8, yaw: 0 },
+      apostol1: { x: -16, z: -16, yaw: 2.4 },
+      apostol2: { x: -19, z: -14, yaw: 2.4 },
+      apostol3: { x: -21, z: -12, yaw: 2.5 },
+      apostol4: { x: -18, z: -11, yaw: 2.2 },
+      nino: { x: 4, z: 12, yaw: 0.4, ficha: "nino" },
+      paloma: { x: 6, z: 16, yaw: 0, ficha: "paloma" }
+    },
+    oraciones: [{ id: "oracion_vina", x: -3, z: 18, dialogo: "oracion_2" }]
+  },
+
+  // Las montanas que se levantan (final del capitulo 19): el valle entre
+  // dos cordilleras, y las cumbres que el Señor toca hasta ponerlas blancas.
+  montes: {
+    nombre: "Las montanas que se encalifican",
+    base: "montes",
+    altura: alturaMontes,
+    limites: { minX: -40, maxX: 40, minZ: -42, maxZ: 34 },
+    inicio: { x: 0, z: 22, yaw: 3.14 },
+    zonas: {
+      valle: { x: 0, z: 6, r: 6 },
+      cumbres: { x: 0, z: -30, r: 7 },
+      blanco: { x: -17, z: -16, r: 5 },
+      sendero: { x: 15, z: -6, r: 5 }
+    },
+    npcs: {
+      sam: { x: 4, z: 4, yaw: 0.5 },
+      juan: { x: -4, z: 2, yaw: 0.8 },
+      nino: { x: 9, z: -2, yaw: 1.2, ficha: "nino" },
+      pastor: { x: -13, z: -12, yaw: 1.6, ficha: "pastor" },
+      cuervo: { x: -6, z: -10, yaw: 0, ficha: "cuervo" }
+    },
+    // El jugador llega aqui desde el santuario, al pie de la ladera.
+    salidas: { santuario: { x: 0, z: 18, yaw: 0 } },
+    oraciones: [{ id: "oracion_montes", x: 3, z: 12, dialogo: "oracion_1" }]
+  },
+
+  // Las islas del mar (capitulo 21): la isla desde donde Nefi ve la
+  // tierra de promision, y la iglesia del Cordero que se congrega.
+  islas: {
+    nombre: "Las islas del mar",
+    base: "islas",
+    altura: alturaIslas,
+    limites: { minX: -34, maxX: 34, minZ: -30, maxZ: 46 },
+    inicio: { x: 0, z: 14, yaw: 3.14 },
+    zonas: {
+      isla: { x: 0, z: 4, r: 6 },
+      iglesia: { x: 11, z: -3, r: 5 },
+      mar: { x: -13, z: -12, r: 5 },
+      promision: { x: 0, z: 34, r: 6 }
+    },
+    npcs: {
+      sam: { x: 5, z: 2, yaw: 0.4 },
+      juan: { x: -3, z: 6, yaw: 0.9 },
+      apostol1: { x: 13, z: -4, yaw: -2.2 },
+      apostol2: { x: 15, z: -1, yaw: -2.3 },
+      nino: { x: -8, z: 8, yaw: 0.2, ficha: "nino" },
+      panadera: { x: -11, z: -9, yaw: 1.4, ficha: "panadera" },
+      paloma: { x: -6, z: 1, yaw: 0, ficha: "paloma" }
+    },
+    oraciones: [{ id: "oracion_islas", x: 7, z: 8, dialogo: "oracion_2" }]
+  },
+
+  // El gran juicio (capitulo 22): la explanada delante del templo, con
+  // la vara de hierro, los muertos resucitados y la gran vid.
+  juicio: {
+    nombre: "El gran juicio",
+    base: "juicio",
+    altura: alturaJuicio,
+    limites: { minX: -42, maxX: 42, minZ: -40, maxZ: 38 },
+    inicio: { x: 0, z: 18, yaw: 3.14 },
+    zonas: {
+      explanada: { x: 0, z: -2, r: 7 },
+      templo: { x: 0, z: -28, r: 7 },
+      vara: { x: 13, z: -4, r: 4.5 },
+      resucitados: { x: -13, z: -1, r: 6 },
+      vid: { x: -5, z: 13, r: 5 }
+    },
+    npcs: {
+      juan: { x: 0, z: -10, yaw: 0 },
+      apostol1: { x: -5, z: -12, yaw: 0.2 },
+      apostol2: { x: 5, z: -12, yaw: -0.2 },
+      apostol3: { x: -9, z: -14, yaw: 0.4 },
+      apostol4: { x: 9, z: -14, yaw: -0.4 },
+      nino: { x: -11, z: 2, yaw: 0.5, ficha: "nino" },
+      pastor: { x: -15, z: -2, yaw: 0.9, ficha: "pastor" }
+    },
+    oraciones: [{ id: "oracion_juicio", x: 6, z: 8, dialogo: "oracion_1" }]
   }
 };
