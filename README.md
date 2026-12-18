@@ -107,6 +107,10 @@ configurar nada. La guia de despliegue esta en [`nube/README.md`](nube/README.md
 Esta desplegado en **<https://nefi-rpg.davburgos7.workers.dev>**: ahi se juega
 y ahi esta la API de las cuentas. El espacio de KV se llama `NEFI`.
 
+Para publicar una version nueva (traer el commit, redesplegar el Worker y
+reiniciar el servidor del tunel) esta el paso a paso en
+[`DESPLIEGUE.md`](DESPLIEGUE.md).
+
 Mientras tanto, el servidor local (`tools/servidor.py`) trae la misma API
 guardada en `nube_local.json`, para poder probarlo todo en este equipo sin
 desplegar nada.
