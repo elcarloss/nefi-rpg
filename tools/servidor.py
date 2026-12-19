@@ -851,8 +851,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         return super().do_HEAD()
 
+    def _obtener_usuario_remoto(self):
+        """Intenta obtener el nombre de usuario desde el token Bearer de la sesión."""
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return None
+        token = auth[len("Bearer "):].strip()
+        try:
+            return self.nube.sesion(token)
+        except Exception:
+            return None
+
+    def _es_admin_calarcon_remoto(self):
+        """Devuelve True si la sesión actual corresponde al usuario calarcon."""
+        usuario = self._obtener_usuario_remoto()
+        return usuario is not None and usuario.lower() == "calarcon"
+
     def _panel(self):
-        if not self.es_local():
+        if not self.es_local() and not self._es_admin_calarcon_remoto():
             return self.texto(
                 403,
                 "Las estadísticas solo se ven desde esta computadora.\n"
