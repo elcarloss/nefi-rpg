@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Progreso del Jugador - Nefi RPG</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Mi Progreso en Nefi RPG</h1>
+      <p class="sub" id="aviso-sesion">Entra con tu cuenta del juego para ver tu progreso.</p>
+    </header>
+
+    <p id="panel-cargando" class="nota">Cargando…</p>
+    <p id="panel-fallo" class="error" hidden>No se pudo cargar el panel: falta algún archivo o el navegador es demasiado antiguo.</p>
+
+    <section id="login-screen" class="acceso" hidden>
+      <form class="cuenta" id="login-form" novalidate>
+        <h2>Iniciar Sesión</h2>
+        <label class="cuenta-campo">
+          <span>Usuario</span>
+          <input type="text" id="login-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+        </label>
+        <label class="cuenta-campo">
+          <span>Clave</span>
+          <input type="password" id="login-clave" autocomplete="current-password" maxlength="128">
+        </label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button id="btn-login" type="submit">Entrar</button>
+        <p class="cuenta-nota">Tu clave no sale de este navegador: de ella se deriva una huella y el servidor solo recibe esa huella. Si ya entraste en el juego desde este navegador, no te vuelve a pedir la clave.</p>
+      </form>
+    </section>
+
+    <section id="app-screen" hidden>
+      <div class="acciones">
+        <button id="btn-actualizar" type="button">Actualizar</button>
+        <button id="btn-salir" type="button">Salir de la cuenta</button>
+        <a href="/">Ir al juego</a>
+        <span id="estado-carga" class="nota"></span>
+      </div>
+      <p id="panel-error" class="error" hidden></p>
+
+      <section>
+        <h2>Estado de la Partida</h2>
+        <div id="estado-partida" class="bloque">Cargando…</div>
+        <p id="nota-local" class="aviso" hidden></p>
+      </section>
+
+      <div id="contenido-partida" hidden>
+        <section>
+          <h2>Capítulo Actual</h2>
+          <div class="capitulo-actual" id="capitulo-actual">—</div>
+          <p class="nota" id="capitulo-cita"></p>
+          <p id="objetivo-actual"></p>
+        </section>
+
+        <section>
+          <h2>Capítulos Completados</h2>
+          <div class="rejilla-capitulos" id="capitulos-completados"></div>
+          <p class="nota" id="resumen-capitulos"></p>
+          <p class="nota">Verde: completado. Dorado: en curso. Atenuado: todavía bloqueado.</p>
+        </section>
+
+        <section>
+          <h2>Estadísticas Personales</h2>
+          <div class="tarjetas">
+            <div class="tarjeta">
+              <div class="etq">Fe</div>
+              <div class="valor" id="stat-fe">—</div>
+            </div>
+            <div class="tarjeta">
+              <div class="etq">Obediencia</div>
+              <div class="valor" id="stat-obediencia">—</div>
+            </div>
+            <div class="tarjeta">
+              <div class="etq">Amor</div>
+              <div class="valor" id="stat-amor">—</div>
+            </div>
+            <div class="tarjeta">
+              <div class="etq">Entradas del Diario</div>
+              <div class="valor" id="stat-diario">—</div>
+            </div>
+            <div class="tarjeta">
+              <div class="etq">Objetos</div>
+              <div class="valor" id="stat-objetos">—</div>
+            </div>
+            <div class="tarjeta">
+              <div class="etq">Capítulo más alto</div>
+              <div class="valor" id="stat-max">—</div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Inventario</h2>
+          <div class="chips" id="inventario"></div>
+        </section>
+
+        <section>
+          <h2>Diario de Nefi</h2>
+          <div id="diario"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="/">Volver al juego</a> ·
+    <a href="estadisticas-dashboard.html">Panel de Estadísticas</a> ·
+    <a href="seguimiento-visitas.html">Seguimiento de Visitas</a>
+  </footer>
+
+  <script>
+    // Si el módulo no llega a arrancar (falta un archivo, navegador antiguo),
+    // se avisa en vez de dejar la página muda.
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        if (document.documentElement.dataset.panel === "listo") return;
+        var aviso = document.getElementById("panel-fallo");
+        if (aviso) aviso.hidden = false;
+      }, 4000);
+    });
+  </script>
+
+  <script type="module">
+    import { CAPITULOS, OBJETOS } from "./src/datos/guion.js";
+    import { cargarGuardado } from "./src/motor/guardado.js";
+    import {
+      $,
+      montarLogin,
+      sesionGuardada,
+      salir,
+      leerPartida,
+      fechaHora,
+      hace,
+      horaLocal
+    } from "./src/panel/panel.js";
+
+    const login = montarLogin({ alEntrar: cargar });
+    const aviso = $("#aviso-sesion");
+    const estado = $("#estado-carga");
+    const error = $("#panel-error");
+    const AVISO = "Entra con tu cuenta del juego para ver tu progreso.";
+
+    function parrafo(contenedor, texto) {
+      const p = document.createElement("p");
+      p.textContent = texto;
+      contenedor.appendChild(p);
+    }
+
+    function pintarCapitulos(est, maxCapitulo) {
+      const rejilla = $("#capitulos-completados");
+      rejilla.textContent = "";
+      let completados = 0;
+      for (const cap of CAPITULOS) {
+        const terminado = cap.id < est.capitulo || (cap.id === est.capitulo && !!est.terminado);
+        const actual = cap.id === est.capitulo && !est.terminado;
+        const bloqueado = cap.id > maxCapitulo;
+        const celda = document.createElement("div");
+        celda.className = "capitulo"
+          + (terminado ? " hecho" : actual ? " actual" : bloqueado ? " bloqueado" : "");
+        celda.title = cap.id + ". " + cap.titulo
+          + (terminado ? " (completado)" : actual ? " (en curso)" : bloqueado ? " (bloqueado)" : " (disponible)");
+        celda.textContent = String(cap.id);
+        rejilla.appendChild(celda);
+        if (terminado) completados += 1;
+      }
+      $("#resumen-capitulos").textContent = completados + " de " + CAPITULOS.length + " capítulos completados.";
+    }
+
+    function pintarInventario(inventario) {
+      const contenedor = $("#inventario");
+      contenedor.textContent = "";
+      if (!inventario.length) {
+        parrafo(contenedor, "No llevas ningún objeto.");
+        return;
+      }
+      for (const id of inventario) {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = OBJETOS[id] || id;
+        contenedor.appendChild(chip);
+      }
+    }
+
+    function pintarDiario(entradas) {
+      const diario = $("#diario");
+      diario.textContent = "";
+      if (!entradas.length) {
+        parrafo(diario, "Todavía no hay entradas en el diario.");
+        return;
+      }
+      for (const entrada of entradas) {
+        const fila = document.createElement("div");
+        fila.className = "diario-item";
+        const ref = document.createElement("span");
+        ref.className = "diario-ref";
+        ref.textContent = entrada.ref || "";
+        const texto = document.createElement("span");
+        texto.textContent = entrada.texto || "";
+        fila.appendChild(ref);
+        fila.appendChild(texto);
+        diario.appendChild(fila);
+      }
+    }
+
+    function pintarPartida(partida, sesion) {
+      const datos = partida.datos || {};
+      const est = datos.estado || {};
+      const cap = CAPITULOS.find((c) => c.id === est.capitulo) || null;
+      const maxCapitulo = Math.max(Number(datos.maxCapitulo) || 1, Number(est.capitulo) || 1);
+      const paso = cap && Array.isArray(cap.pasos) ? cap.pasos[est.paso] : null;
+
+      const bloque = $("#estado-partida");
+      bloque.textContent = "";
+      parrafo(bloque, "Partida guardada en la nube el " + fechaHora(partida.actualizado)
+        + " (" + hace(new Date(partida.actualizado)) + ").");
+      parrafo(bloque, "Vas en el capítulo " + (est.capitulo || "—") + " de " + CAPITULOS.length + ".");
+
+      $("#capitulo-actual").textContent = cap ? cap.id + ". " + cap.titulo : "—";
+      $("#capitulo-cita").textContent = cap ? cap.cita : "";
+      let objetivo = "—";
+      if (est.terminado) {
+        objetivo = "Capítulo completado. Recorre el lugar cuanto quieras.";
+      } else if (paso && paso.objetivo) {
+        objetivo = paso.objetivo;
+        if ((paso.requeridos || 1) > 1) {
+          objetivo += " (" + Math.min(est.progreso || 0, paso.requeridos) + " de " + paso.requeridos + ")";
+        }
+      }
+      $("#objetivo-actual").textContent = objetivo;
+
+      pintarCapitulos(est, maxCapitulo);
+      $("#stat-fe").textContent = String(est.fe || 0);
+      $("#stat-obediencia").textContent = String(est.obediencia || 0);
+      $("#stat-amor").textContent = String(est.amor || 0);
+      $("#stat-diario").textContent = String(Array.isArray(est.diario) ? est.diario.length : 0);
+      $("#stat-objetos").textContent = String(Array.isArray(est.inventario) ? est.inventario.length : 0);
+      $("#stat-max").textContent = String(maxCapitulo);
+      pintarInventario(Array.isArray(est.inventario) ? est.inventario : []);
+      pintarDiario(Array.isArray(est.diario) ? est.diario : []);
+
+      // Si en este navegador hay una copia más nueva que la de la nube, se
+      // avisa: el juego la subirá en cuanto se abra.
+      const nota = $("#nota-local");
+      const local = cargarGuardado(sesion.nombre);
+      if (local && local.estado && (Number(local.actualizado) || 0) > (partida.actualizado || 0)) {
+        nota.textContent = "En este navegador hay una copia más reciente (capítulo "
+          + local.estado.capitulo + ", guardada el " + fechaHora(local.actualizado)
+          + ") que todavía no se ha subido. Abre el juego para sincronizarla.";
+        nota.hidden = false;
+      } else {
+        nota.hidden = true;
+      }
+      $("#contenido-partida").hidden = false;
+    }
+
+    function pintarSinPartida(texto) {
+      $("#estado-partida").textContent = texto;
+      $("#contenido-partida").hidden = true;
+      $("#nota-local").hidden = true;
+    }
+
+    async function cargar() {
+      const sesion = sesionGuardada();
+      if (!sesion) {
+        aviso.textContent = AVISO;
+        login.mostrarLogin();
+        return;
+      }
+      login.mostrarApp();
+      aviso.textContent = "Sesión de " + sesion.nombre;
+      error.hidden = true;
+      estado.textContent = "Cargando…";
+      try {
+        const partida = await leerPartida(sesion.token, sesion.clave);
+        if (partida) {
+          pintarPartida(partida, sesion);
+        } else {
+          pintarSinPartida("Todavía no hay ninguna partida guardada en la nube con esta cuenta.");
+        }
+        estado.textContent = "Actualizado a las " + horaLocal();
+      } catch (e) {
+        estado.textContent = "";
+        if (e.estado === 401) {
+          salir();
+          aviso.textContent = AVISO;
+          login.mostrarLogin(e.message);
+          return;
+        }
+        if (e.estado === 409) {
+          pintarSinPartida("No se pudo leer la partida guardada.");
+        }
+        error.textContent = e.message || "No se pudo cargar la partida.";
+        error.hidden = false;
+      }
+    }
+
+    $("#btn-actualizar").addEventListener("click", cargar);
+    $("#btn-salir").addEventListener("click", () => {
+      salir();
+      aviso.textContent = AVISO;
+      login.mostrarLogin("Has salido de la cuenta.", "info");
+    });
+
+    $("#panel-cargando").hidden = true;
+    cargar();
+    document.documentElement.dataset.panel = "listo";
+  </script>
+</body>
+</html>

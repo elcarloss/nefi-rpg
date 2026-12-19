@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Seguimiento de Visitas - Nefi RPG</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Seguimiento de Visitas</h1>
+      <p class="sub" id="aviso-sesion">Solo la cuenta administradora puede ver este panel.</p>
+    </header>
+
+    <p id="panel-cargando" class="nota">Cargando…</p>
+    <p id="panel-fallo" class="error" hidden>No se pudo cargar el panel: falta algún archivo o el navegador es demasiado antiguo.</p>
+
+    <section id="login-screen" class="acceso" hidden>
+      <form class="cuenta" id="login-form" novalidate>
+        <h2>Iniciar Sesión</h2>
+        <label class="cuenta-campo">
+          <span>Usuario</span>
+          <input type="text" id="login-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+        </label>
+        <label class="cuenta-campo">
+          <span>Clave</span>
+          <input type="password" id="login-clave" autocomplete="current-password" maxlength="128">
+        </label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button id="btn-login" type="submit">Entrar</button>
+        <p class="cuenta-nota">Tu clave no sale de este navegador: de ella se deriva una huella y el servidor solo recibe esa huella. Si ya entraste en el juego desde este navegador, no te vuelve a pedir la clave.</p>
+      </form>
+    </section>
+
+    <section id="app-screen" hidden>
+      <div class="acciones">
+        <button id="btn-actualizar" type="button">Actualizar</button>
+        <button id="btn-salir" type="button">Salir de la cuenta</button>
+        <span id="estado-carga" class="nota"></span>
+      </div>
+      <p id="panel-error" class="error" hidden></p>
+
+      <section class="tarjetas">
+        <div class="tarjeta">
+          <label class="etq" for="ip-buscador">IP o equipo</label>
+          <input type="search" id="ip-buscador" placeholder="Filtrar por IP" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="tarjeta">
+          <div class="etq">Capítulo Actual</div>
+          <div class="valor" id="capitulo-actual">—</div>
+        </div>
+        <div class="tarjeta">
+          <div class="etq">Latido Último</div>
+          <div class="valor chico" id="latido-ultimo">—</div>
+        </div>
+        <div class="tarjeta">
+          <div class="etq">Hora Última Visita</div>
+          <div class="valor chico" id="hora-ultima">—</div>
+        </div>
+      </section>
+
+      <h2>Historial de Visitas por IP</h2>
+      <div class="tabla" id="historial-ip"></div>
+
+      <h2>Estadísticas por Capítulo</h2>
+      <div class="tabla" id="estadisticas-capitulo"></div>
+      <p class="nota">Las horas son las del equipo donde corre el servidor. «Activo hoy» y las estadísticas por capítulo se calculan con las 100 sesiones más recientes: se suman las que empezaron hoy.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="/">Volver al juego</a> ·
+    <a href="estadisticas-dashboard.html">Panel de Estadísticas</a> ·
+    <a href="progreso-jugador.html">Mi Progreso</a>
+  </footer>
+
+  <script>
+    // Si el módulo no llega a arrancar (falta un archivo, navegador antiguo),
+    // se avisa en vez de dejar la página muda.
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        if (document.documentElement.dataset.panel === "listo") return;
+        var aviso = document.getElementById("panel-fallo");
+        if (aviso) aviso.hidden = false;
+      }, 4000);
+    });
+  </script>
+
+  <script type="module">
+    import {
+      $,
+      montarLogin,
+      sesionGuardada,
+      salir,
+      leerEstadisticas,
+      pintarTabla,
+      normalizar,
+      segundosDe,
+      duracion,
+      fechaDe,
+      hace,
+      horaLocal
+    } from "./src/panel/panel.js";
+
+    const login = montarLogin({ alEntrar: cargar });
+    const aviso = $("#aviso-sesion");
+    const estado = $("#estado-carga");
+    const error = $("#panel-error");
+    const filtro = $("#ip-buscador");
+    const AVISO = "Solo la cuenta administradora puede ver este panel.";
+    const REFRESCO = 30000;
+    let panel = null;
+    let temporizador = null;
+
+    function esHoy(fecha) {
+      if (!fecha) return false;
+      const hoy = new Date();
+      return fecha.getFullYear() === hoy.getFullYear()
+        && fecha.getMonth() === hoy.getMonth()
+        && fecha.getDate() === hoy.getDate();
+    }
+
+    // Suma el tiempo de las sesiones que empezaron hoy y son de ese visitante.
+    // El panel solo trae "equipo o IP", así que se reconoce al visitante por
+    // su IP o por el nombre de su equipo.
+    function activoHoy(visitante, sesiones) {
+      const identidades = [visitante.ip, visitante.equipo]
+        .filter((x) => x && x !== "—" && x !== "esta computadora");
+      let total = 0;
+      for (const sesion of sesiones) {
+        if (!identidades.includes(sesion["equipo o ip"])) continue;
+        if (!esHoy(fechaDe(sesion.inicio))) continue;
+        total += segundosDe(sesion.duracion);
+      }
+      return total;
+    }
+
+    function pintar() {
+      if (!panel) return;
+      const visitantes = panel.tablas[0] ? panel.tablas[0].filas : [];
+      const sesiones = panel.tablas[1] ? panel.tablas[1].filas : [];
+
+      // El servidor ordena los visitantes por su última visita: el primero es
+      // el que se movió al final.
+      const ultimo = visitantes[0];
+      $("#capitulo-actual").textContent = ultimo && ultimo.capitulo && ultimo.capitulo !== "—"
+        ? "Capítulo " + ultimo.capitulo
+        : "—";
+      $("#latido-ultimo").textContent = ultimo ? hace(fechaDe(ultimo["ultima vez"])) : "—";
+      $("#hora-ultima").textContent = ultimo ? (ultimo["ultima vez"] || "—") : "—";
+
+      const texto = normalizar(filtro.value);
+      const filasIp = visitantes
+        .filter((v) => !texto || normalizar(v.ip + " " + v.equipo).includes(texto))
+        .map((v) => ({
+          ip: v.ip,
+          equipo: v.equipo,
+          visitas: v.visitas,
+          capitulo: v.capitulo,
+          "ultima vez": v["ultima vez"],
+          "activo hoy": duracion(activoHoy(v, sesiones))
+        }));
+      pintarTabla($("#historial-ip"), {
+        titulos: ["IP", "Equipo", "Visitas", "Último capítulo", "Última vez", "Activo hoy"],
+        claves: ["ip", "equipo", "visitas", "capitulo", "ultima vez", "activo hoy"],
+        numericas: [false, false, true, true, false, true],
+        filas: filasIp,
+        vacia: texto ? "Ninguna visita coincide con el filtro." : "Todavía no hay visitas registradas."
+      });
+
+      const porCapitulo = new Map();
+      for (const sesion of sesiones) {
+        const clave = sesion.capitulo && sesion.capitulo !== "—" ? sesion.capitulo : "—";
+        let grupo = porCapitulo.get(clave);
+        if (!grupo) {
+          grupo = { visitas: 0, visitantes: new Set(), segundos: 0 };
+          porCapitulo.set(clave, grupo);
+        }
+        grupo.visitas += 1;
+        grupo.visitantes.add(sesion["equipo o ip"]);
+        grupo.segundos += segundosDe(sesion.duracion);
+      }
+      const filasCapitulo = Array.from(porCapitulo.entries())
+        .sort((a, b) => (Number(a[0]) || 99) - (Number(b[0]) || 99))
+        .map(([clave, grupo]) => ({
+          capitulo: clave === "—" ? "Sin capítulo" : "Capítulo " + clave,
+          visitas: String(grupo.visitas),
+          visitantes: String(grupo.visitantes.size),
+          "tiempo total": duracion(grupo.segundos),
+          "duracion media": duracion(grupo.visitas ? grupo.segundos / grupo.visitas : 0)
+        }));
+      pintarTabla($("#estadisticas-capitulo"), {
+        titulos: ["Capítulo", "Visitas", "Visitantes únicos", "Tiempo total", "Duración media"],
+        claves: ["capitulo", "visitas", "visitantes", "tiempo total", "duracion media"],
+        numericas: [false, true, true, true, true],
+        filas: filasCapitulo,
+        vacia: "Todavía no hay sesiones registradas."
+      });
+    }
+
+    async function cargar() {
+      const sesion = sesionGuardada();
+      if (!sesion) {
+        aviso.textContent = AVISO;
+        login.mostrarLogin();
+        return;
+      }
+      login.mostrarApp();
+      aviso.textContent = "Sesión de " + sesion.nombre + " · se actualiza cada 30 segundos";
+      error.hidden = true;
+      estado.textContent = "Cargando…";
+      try {
+        panel = await leerEstadisticas(sesion.token);
+        pintar();
+        estado.textContent = "Actualizado a las " + horaLocal();
+      } catch (e) {
+        estado.textContent = "";
+        if (e.estado === 401 || e.estado === 403) {
+          if (e.estado === 401) salir();
+          aviso.textContent = AVISO;
+          login.mostrarLogin(e.message);
+          return;
+        }
+        error.textContent = e.message || "No se pudieron cargar las visitas.";
+        error.hidden = false;
+      }
+    }
+
+    // Mientras el panel está a la vista se vuelve a pedir al servidor.
+    function programarRefresco() {
+      clearInterval(temporizador);
+      temporizador = setInterval(() => {
+        if (document.hidden || $("#app-screen").hidden) return;
+        cargar();
+      }, REFRESCO);
+    }
+
+    filtro.addEventListener("input", pintar);
+    $("#btn-actualizar").addEventListener("click", cargar);
+    $("#btn-salir").addEventListener("click", () => {
+      salir();
+      aviso.textContent = AVISO;
+      login.mostrarLogin("Has salido de la cuenta.", "info");
+    });
+
+    $("#panel-cargando").hidden = true;
+    cargar();
+    programarRefresco();
+    document.documentElement.dataset.panel = "listo";
+  </script>
+</body>
+</html>

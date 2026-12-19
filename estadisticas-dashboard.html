@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel de Estadísticas - Nefi RPG</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Estadísticas de Visitas</h1>
+      <p class="sub" id="aviso-sesion">Solo la cuenta administradora puede ver este panel.</p>
+    </header>
+
+    <p id="panel-cargando" class="nota">Cargando…</p>
+    <p id="panel-fallo" class="error" hidden>No se pudo cargar el panel: falta algún archivo o el navegador es demasiado antiguo.</p>
+
+    <section id="login-screen" class="acceso" hidden>
+      <form class="cuenta" id="login-form" novalidate>
+        <h2>Iniciar Sesión</h2>
+        <label class="cuenta-campo">
+          <span>Usuario</span>
+          <input type="text" id="login-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32">
+        </label>
+        <label class="cuenta-campo">
+          <span>Clave</span>
+          <input type="password" id="login-clave" autocomplete="current-password" maxlength="128">
+        </label>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button id="btn-login" type="submit">Entrar</button>
+        <p class="cuenta-nota">Tu clave no sale de este navegador: de ella se deriva una huella y el servidor solo recibe esa huella. Si ya entraste en el juego desde este navegador, no te vuelve a pedir la clave.</p>
+      </form>
+    </section>
+
+    <section id="app-screen" hidden>
+      <div class="acciones">
+        <button id="btn-actualizar" type="button">Actualizar</button>
+        <button id="btn-salir" type="button">Salir de la cuenta</button>
+        <span id="estado-carga" class="nota"></span>
+      </div>
+      <p id="panel-error" class="error" hidden></p>
+
+      <section class="tarjetas">
+        <div class="tarjeta">
+          <div class="etq">Visitas Totales</div>
+          <div class="valor" id="visitas-totales">—</div>
+        </div>
+        <div class="tarjeta">
+          <div class="etq">Visitantes Únicos</div>
+          <div class="valor" id="visitantes-unicos">—</div>
+        </div>
+        <div class="tarjeta">
+          <div class="etq">Tiempo Total</div>
+          <div class="valor" id="tiempo-total">—</div>
+        </div>
+        <div class="tarjeta">
+          <div class="etq">Duración Media</div>
+          <div class="valor" id="duracion-media">—</div>
+        </div>
+      </section>
+
+      <h2>Visitantes por Equipo</h2>
+      <div class="tabla" id="tabla-visitantes"></div>
+
+      <h2>Sesiones Recientes</h2>
+      <div class="tabla" id="tabla-sesiones"></div>
+      <p class="nota">Se muestran las 100 sesiones más recientes. El tiempo cuenta solo mientras la pestaña está a la vista.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="/">Volver al juego</a> ·
+    <a href="seguimiento-visitas.html">Seguimiento de Visitas</a> ·
+    <a href="progreso-jugador.html">Mi Progreso</a> ·
+    <a href="https://nefi-rpg.davburgos7.workers.dev" target="_blank" rel="noopener">Versión Web (Cloudflare)</a>
+  </footer>
+
+  <script>
+    // Si el módulo no llega a arrancar (falta un archivo, navegador antiguo),
+    // se avisa en vez de dejar la página muda.
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        if (document.documentElement.dataset.panel === "listo") return;
+        var aviso = document.getElementById("panel-fallo");
+        if (aviso) aviso.hidden = false;
+      }, 4000);
+    });
+  </script>
+
+  <script type="module">
+    import {
+      $,
+      montarLogin,
+      sesionGuardada,
+      salir,
+      leerEstadisticas,
+      valorTarjeta,
+      pintarTabla,
+      horaLocal
+    } from "./src/panel/panel.js";
+
+    const login = montarLogin({ alEntrar: cargar });
+    const aviso = $("#aviso-sesion");
+    const estado = $("#estado-carga");
+    const error = $("#panel-error");
+    const AVISO = "Solo la cuenta administradora puede ver este panel.";
+
+    async function cargar() {
+      const sesion = sesionGuardada();
+      if (!sesion) {
+        aviso.textContent = AVISO;
+        login.mostrarLogin();
+        return;
+      }
+      login.mostrarApp();
+      aviso.textContent = "Sesión de " + sesion.nombre + " · solo la cuenta administradora ve estas estadísticas";
+      error.hidden = true;
+      estado.textContent = "Cargando…";
+      try {
+        const panel = await leerEstadisticas(sesion.token);
+        $("#visitas-totales").textContent = valorTarjeta(panel, "visitas") || "—";
+        $("#visitantes-unicos").textContent = valorTarjeta(panel, "visitantes") || "—";
+        $("#tiempo-total").textContent = valorTarjeta(panel, "tiempo total") || "—";
+        $("#duracion-media").textContent = valorTarjeta(panel, "duración media") || "—";
+        pintarTabla($("#tabla-visitantes"), panel.tablas[0]);
+        pintarTabla($("#tabla-sesiones"), panel.tablas[1]);
+        estado.textContent = "Actualizado a las " + horaLocal();
+      } catch (e) {
+        estado.textContent = "";
+        // Sin sesión válida, o con una cuenta que no es la administradora:
+        // se vuelve a la entrada con el motivo.
+        if (e.estado === 401 || e.estado === 403) {
+          if (e.estado === 401) salir();
+          aviso.textContent = AVISO;
+          login.mostrarLogin(e.message);
+          return;
+        }
+        error.textContent = e.message || "No se pudieron cargar las estadísticas.";
+        error.hidden = false;
+      }
+    }
+
+    $("#btn-actualizar").addEventListener("click", cargar);
+    $("#btn-salir").addEventListener("click", () => {
+      salir();
+      aviso.textContent = AVISO;
+      login.mostrarLogin("Has salido de la cuenta.", "info");
+    });
+
+    $("#panel-cargando").hidden = true;
+    cargar();
+    document.documentElement.dataset.panel = "listo";
+  </script>
+</body>
+</html>

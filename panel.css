@@ -1,0 +1,153 @@
+/* Estilo de las páginas del panel de nefi-rpg: estadísticas, seguimiento de
+   visitas y progreso del jugador.
+   Es una hoja propia. estilos.css es la del juego y fija el cuerpo a pantalla
+   completa, sin desplazamiento y sin poder seleccionar texto. */
+
+:root {
+  --oro: #e6b85c;
+  --oro-suave: #c9a063;
+  --fondo: rgba(22, 16, 10, 0.84);
+  --texto: #f6eedc;
+  --tenue: #cbbd9f;
+  --acento: #8fc3e0;
+  --verde: #8fd19e;
+  --rojo: #ffb4a2;
+  --radio: 10px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #0d0a07;
+  color: var(--texto);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+
+h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: 0; }
+h1 { font-size: 2rem; }
+h2 {
+  font-size: 0.95rem; color: var(--oro); letter-spacing: 0.12em;
+  text-transform: uppercase; margin: 30px 0 10px;
+}
+
+a { color: var(--oro); }
+
+.sub { color: var(--tenue); margin: 4px 0 0; }
+.nota { color: var(--tenue); font-size: 0.82rem; margin: 10px 0 0; }
+.error { color: var(--rojo); font-size: 0.9rem; margin: 12px 0 0; }
+.aviso {
+  background: rgba(143, 209, 158, 0.14);
+  border: 1px solid rgba(143, 209, 158, 0.5);
+  border-radius: var(--radio);
+  padding: 10px 14px; margin: 12px 0 0; font-size: 0.9rem;
+}
+
+button {
+  font: inherit; color: var(--texto);
+  background: rgba(230, 184, 92, 0.14);
+  border: 1px solid rgba(230, 184, 92, 0.55);
+  border-radius: var(--radio);
+  padding: 9px 16px; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+button:hover { background: rgba(230, 184, 92, 0.28); border-color: var(--oro); }
+button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+button:disabled { opacity: 0.6; cursor: progress; }
+
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+.acciones .nota { margin: 0 0 0 auto; }
+
+/* Entrada */
+.acceso { max-width: 420px; margin: 50px auto 0; }
+.cuenta {
+  background: var(--fondo);
+  border: 1px solid rgba(230, 184, 92, 0.35);
+  border-radius: var(--radio);
+  padding: 22px 22px 20px;
+}
+.cuenta h2 { margin: 0; font-size: 1.2rem; letter-spacing: 0.04em; text-transform: none; }
+.cuenta-campo { display: flex; flex-direction: column; gap: 5px; margin: 14px 0 0; }
+.cuenta-campo span { color: var(--oro); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.cuenta-campo input,
+.tarjeta input {
+  font: inherit; color: var(--texto); background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(230, 184, 92, 0.45); border-radius: var(--radio);
+  padding: 10px 12px; width: 100%;
+}
+.cuenta-campo input:focus-visible,
+.tarjeta input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+#btn-login {
+  width: 100%; margin-top: 16px; font-weight: 600;
+  background: var(--oro); color: #1a130c; border-color: var(--oro);
+}
+#btn-login:hover { background: var(--oro-suave); }
+.cuenta-nota { color: var(--tenue); font-size: 0.76rem; line-height: 1.55; margin: 16px 0 0; }
+
+/* Tarjetas */
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tarjeta {
+  background: var(--fondo);
+  border: 1px solid rgba(230, 184, 92, 0.35);
+  border-radius: var(--radio);
+  padding: 14px 16px;
+}
+.tarjeta .etq { display: block; color: var(--tenue); font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.tarjeta .valor { font-size: 1.6rem; color: var(--oro); margin-top: 4px; }
+.tarjeta .valor.chico { font-size: 1.15rem; }
+.tarjeta input { margin-top: 8px; padding: 8px 10px; }
+
+/* Tablas */
+.tabla { overflow-x: auto; }
+table {
+  width: 100%; border-collapse: collapse; background: var(--fondo);
+  border: 1px solid rgba(230, 184, 92, 0.25); border-radius: var(--radio);
+}
+th, td {
+  text-align: left; padding: 9px 12px;
+  border-bottom: 1px solid rgba(230, 184, 92, 0.14);
+  font-size: 0.92rem; vertical-align: top;
+}
+th { color: var(--oro); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }
+tr:last-child td { border-bottom: none; }
+.num { text-align: right; white-space: nowrap; }
+.vacio { color: var(--tenue); }
+
+/* Progreso del jugador */
+.bloque {
+  background: var(--fondo);
+  border: 1px solid rgba(230, 184, 92, 0.25);
+  border-radius: var(--radio);
+  padding: 14px 16px;
+}
+.bloque p { margin: 0 0 6px; }
+.bloque p:last-child { margin-bottom: 0; }
+.capitulo-actual { font-family: Georgia, serif; font-size: 1.5rem; color: var(--oro); margin-top: 4px; }
+#objetivo-actual { margin: 8px 0 0; }
+.rejilla-capitulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; }
+.capitulo {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1;
+  border-radius: var(--radio); border: 1px solid rgba(230, 184, 92, 0.35);
+  background: var(--fondo); font-weight: 600;
+}
+.capitulo.hecho { background: rgba(143, 209, 158, 0.18); border-color: var(--verde); color: var(--verde); }
+.capitulo.actual { border-color: var(--oro); color: var(--oro); box-shadow: 0 0 0 2px rgba(230, 184, 92, 0.35); }
+.capitulo.bloqueado { opacity: 0.35; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.4);
+  border-radius: 999px; padding: 5px 12px; font-size: 0.88rem;
+}
+.diario-item { border-left: 2px solid rgba(230, 184, 92, 0.5); padding: 3px 0 3px 10px; margin-bottom: 9px; }
+.diario-ref { display: block; color: var(--oro); font-size: 0.8rem; letter-spacing: 0.06em; }
+
+footer {
+  max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px;
+  border-top: 1px solid rgba(230, 184, 92, 0.2);
+  color: var(--tenue); font-size: 0.82rem;
+}
