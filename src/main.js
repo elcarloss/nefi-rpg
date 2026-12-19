@@ -1115,31 +1115,24 @@ async function iniciarCapitulo(id, estadoGuardado) {
   await revisarRetoPendiente();
 }
 
-// Los capítulos de un libro, con "Volver" para regresar al menú principal.
-async function elegirCapitulo(libro) {
-  const elegido = J.librosDe(CAPITULOS).find((l) => l.nombre === libro);
-  if (!elegido) return null;
-  const acciones = elegido.capitulos.map((c) => ({
+// Muestra los niveles disponibles (los capítulos creados hasta ahora).
+async function elegirNivel() {
+  const acciones = CAPITULOS.map((c) => ({
     id: "cap" + c.id,
     texto: c.id + ". " + c.titulo,
     deshabilitado: c.id > G.maxCapitulo
   }));
   acciones.push({ id: "volver", texto: "Volver" });
-  const id = await ui.menu(acciones, libro);
+  const id = await ui.menu(acciones, "Elegir Nivel");
   if (id === "volver") return null;
   return Number(id.slice(3));
-}
-
-// En el menú principal van los libros, no la lista de capítulos.
-function opcionesDeLibro() {
-  return J.librosDe(CAPITULOS).map((l) => ({ id: "libro:" + l.nombre, texto: l.nombre }));
 }
 
 function accionesDelMenu() {
   const acciones = [
     { id: "continuar", texto: "Continuar", principal: true },
     { id: "reiniciar", texto: "Reiniciar capítulo" },
-    ...opcionesDeLibro(),
+    { id: "niveles", texto: "Elegir Nivel" },
     { id: "sonido", texto: audio.activo ? "Sonido: sí" : "Sonido: no" }
   ];
   if (cuenta) acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
@@ -1157,8 +1150,8 @@ async function abrirMenu() {
     G.modo = "jugando";
   } else if (op === "reiniciar") {
     await iniciarCapitulo(G.cap.id, null);
-  } else if (op.startsWith("libro:")) {
-    const n = await elegirCapitulo(op.slice(6));
+  } else if (op === "niveles") {
+    const n = await elegirNivel();
     if (n) await iniciarCapitulo(n, null);
     else {
       // "Volver" regresa al menú de pausa, no al juego.
@@ -1407,12 +1400,12 @@ async function mostrarTitulo() {
   if (cuenta) {
     if (g && g.estado) acciones.push({ id: "continuar", texto: "Continuar", principal: true });
     acciones.push({ id: "nuevo", texto: g && g.estado ? "Comenzar de nuevo" : "Comenzar", principal: !(g && g.estado) });
-    for (const libro of opcionesDeLibro()) acciones.push(libro);
+    acciones.push({ id: "niveles", texto: "Elegir Nivel" });
     acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
   } else {
     acciones.push({ id: "cuenta", texto: "Crear cuenta o entrar", principal: true });
     acciones.push({ id: "invitado", texto: "Jugar como invitado" });
-    for (const libro of opcionesDeLibro()) acciones.push(libro);
+    acciones.push({ id: "niveles", texto: "Elegir Nivel" });
   }
   if (esAdmin()) acciones.push({ id: "estadisticas", texto: "Estadísticas" });
   document.getElementById("titulo-nota").textContent = cuenta
@@ -1435,8 +1428,8 @@ async function mostrarTitulo() {
   } else if (id === "invitado") {
     ui.aviso("Modo invitado: tu partida no se guardará", 3200);
     await iniciarCapitulo(1, null);
-  } else if (id.startsWith("libro:")) {
-    const n = await elegirCapitulo(id.slice(6));
+  } else if (id === "niveles") {
+    const n = await elegirNivel();
     if (n) await iniciarCapitulo(n, null);
     else await mostrarTitulo();
   } else {

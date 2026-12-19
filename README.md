@@ -178,7 +178,7 @@ La suite tiene veintidós secciones:
 | 19. El Worker de la nube | Que el Worker cree cuentas, abra sesiones y guarde partidas contra un KV de mentira, que un nombre repetido no gaste la cuota, que el tope del cuerpo no se salte quitando la cabecera de largo, que las visitas y los intentos fallidos se topen, y que el servidor local lleve los mismos topes |
 | 20. Los capítulos 19 a 22 | Que los cuatro capítulos que cierran 1 Nefi tengan su mundo, sus pasos y sus citas; que el capítulo 19 salte del santuario a las montanas; que los nuevos mundos traigan su árbol, su vara y su voz; que los apóstoles tengan modelo 3D; y que ningún terreno se dispare hasta romper la malla |
 | 21. Las estadísticas del juego | Que solo la sesión de calarcon vea las estadísticas, que cada visita guarde usuario, IP y país, que el tiempo conectado y los usuarios registrados se cuenten bien, que una visita que cambia de red cuente en su última IP y que el servidor local lleve el mismo endpoint |
-| 22. El menú principal por libros | Que los capítulos se agrupen por el libro del que vienen (1 Nefi, con sus 22 capítulos), que una cita que abarca dos capítulos siga siendo del mismo libro y que el menú principal ofrezca el libro en vez de la lista de capítulos |
+| 22. Elegir Nivel por libros | Que los capítulos se agrupen por el libro del que vienen (1 Nefi, con sus 22 capítulos), que una cita que abarca dos capítulos siga siendo del mismo libro y que «Elegir Nivel» muestre primero los libros y después los niveles de ese libro |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—

@@ -2782,8 +2782,8 @@ comprobar(worker.includes('ruta === "/api/estadisticas"') && worker.includes('co
   "El Worker tiene el endpoint de estadísticas");
 console.log("   calarcon: " + d.resumen.visitas + " visitas, " + d.resumen.usuarios + " usuarios, " + d.resumen.visitantes + " IPs");
 
-// ---------- 22. El menú principal por libros ----------
-seccion("22. El menú principal: primero el libro, después sus capítulos");
+// ---------- 22. Elegir Nivel ----------
+seccion("22. Elegir Nivel: lista directa de los niveles disponibles");
 
 const libros = J.librosDe(CAPITULOS);
 comprobar(libros.length === 1 && libros[0].nombre === "1 Nefi", "Todos los capítulos son del libro 1 Nefi");
@@ -2797,14 +2797,15 @@ comprobar(dosLibros.length === 2 && dosLibros[0].nombre === "1 Nefi" && dosLibro
   dosLibros[1].nombre === "2 Nefi" && dosLibros[1].capitulos.length === 1,
   "Con dos libros, cada uno agrupa sus capítulos en orden");
 
-// El juego: el menú principal ofrece el libro y los capítulos se ven al entrar.
-const mainLibros = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
-comprobar(mainLibros.includes('id: "libro:" + l.nombre'), "El menú principal ofrece el libro");
-comprobar(!mainLibros.includes('id: "capitulos"'), "El menú principal ya no ofrece la lista de capítulos");
-comprobar(mainLibros.includes('op.startsWith("libro:")') && mainLibros.includes('id.startsWith("libro:")'),
-  "El título y el menú de pausa abren los capítulos del libro");
-comprobar(mainLibros.includes("J.librosDe(CAPITULOS)"), "Los libros salen de los capítulos del guion");
-console.log("   libros en el menú: " + libros.map((l) => l.nombre + " (" + l.capitulos.length + " capítulos)").join(", "));
+// El juego: "Elegir Nivel" abre directo la lista de niveles disponibles.
+const mainNiveles = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+comprobar(mainNiveles.includes('id: "niveles", texto: "Elegir Nivel"'), "El título y el menú de pausa ofrecen «Elegir Nivel»");
+comprobar(mainNiveles.includes('const id = await ui.menu(acciones, "Elegir Nivel");') && mainNiveles.includes("elegirNivel()"),
+  "«Elegir Nivel» abre la lista de niveles disponibles");
+comprobar(mainNiveles.includes("CAPITULOS.map((c) => ({"), "La lista de niveles sale de los capítulos creados hasta ahora");
+comprobar(!mainNiveles.includes("elegirLibro()") && !mainNiveles.includes("opcionesDeLibro"),
+  "El menú no pasa por una pantalla intermedia de libros");
+console.log("   niveles disponibles: " + CAPITULOS.length);
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);
