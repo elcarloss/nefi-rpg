@@ -2540,6 +2540,10 @@ comprobar(servidor.includes("intento_fallido"), "El servidor local cuenta los in
 comprobar(servidor.includes("VISITAS_POR_EQUIPO"), "El servidor local topa los avisos de visita");
 comprobar(servidor.includes("SAL_RE") && servidor.includes("HUELLA_RE"),
   "El servidor local valida la sal y la huella como el Worker");
+comprobar(servidor.includes("CF-Connecting-IP") && servidor.includes("def ip_cliente"),
+  "El servidor local toma la IP real del visitante cuando viene por el tunel");
+comprobar(!servidor.includes("ip = self.client_address[0]"),
+  "El servidor local ya no registra la IP del socket en las visitas ni en los topes");
 // ---------- 20. Los capitulos 19 a 22: el cierre de 1 Nefi ----------
 seccion("20. Los capitulos 19 a 22: las planchas, la vina, las islas y el juicio");
 

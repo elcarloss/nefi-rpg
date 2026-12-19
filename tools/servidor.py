@@ -7,6 +7,10 @@ Escucha siempre en 127.0.0.1 (esta computadora) y, además, en la IP privada
 de la red local, para que otros equipos puedan jugar. Si se pasa una IP, se
 escucha en ella en lugar de la privada; con 0.0.0.0, en todas las interfaces.
 
+La IP del visitante se toma de la cabecera CF-Connecting-IP que pone Cloudflare
+cuando la petición llega desde un proxy de confianza: por el túnel, la IP del
+socket es la de cloudflared y no la del jugador. Ver REDES_PROXY.
+
 Rutas propias:
   POST /api/visita    registra el inicio, los latidos y el fin de una visita
   GET  /estadisticas  panel de visitas (solo desde esta computadora)
@@ -28,6 +32,7 @@ por HTTP ni se versionan.
 """
 import html
 import http.server
+import ipaddress
 import json
 import math
 import os
@@ -54,6 +59,63 @@ EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
 LOCALES = ("127.0.0.1", "::1")
 ADMIN = "calarcon"   # el único usuario que puede ver las estadísticas
 AGENTE_MAX = 120
+
+# Cuando el juego se publica por el túnel de Cloudflare, la conexión no llega
+# desde el visitante sino desde cloudflared: la IP del socket es siempre la
+# misma. Cloudflare manda la IP real del visitante en la cabecera
+# CF-Connecting-IP, y solo se cree si la petición viene de un proxy de
+# confianza: loopback y la red de Docker donde suele correr cloudflared. Si se
+# creyera siempre, cualquier equipo de la red podría inventarse una IP para
+# ensuciar las estadísticas o saltarse los topes por equipo.
+# La lista se cambia con la variable NEFI_PROXY_IPS (redes separadas por comas).
+def _redes_proxy():
+    redes = []
+    for texto in os.environ.get("NEFI_PROXY_IPS", "127.0.0.0/8,::1/128,172.17.0.0/16").split(","):
+        texto = texto.strip()
+        if not texto:
+            continue
+        try:
+            redes.append(ipaddress.ip_network(texto, strict=False))
+        except ValueError:
+            print("NEFI_PROXY_IPS: se ignora %r, no es una red válida" % texto,
+                  file=sys.stderr, flush=True)
+    return tuple(redes)
+
+
+REDES_PROXY = _redes_proxy()
+
+
+def _direccion(ip):
+    """La IP como objeto de ipaddress, o None si no es una IP válida.
+
+    Una IPv4 mapeada en IPv6 (::ffff:127.0.0.1) se devuelve como IPv4.
+    """
+    try:
+        direccion = ipaddress.ip_address(str(ip).strip())
+    except ValueError:
+        return None
+    if direccion.version == 6 and direccion.ipv4_mapped:
+        return direccion.ipv4_mapped
+    return direccion
+
+
+def ip_de_proxy(ip):
+    """True si la conexión viene de un proxy de confianza (ver REDES_PROXY)."""
+    direccion = _direccion(ip)
+    return direccion is not None and any(direccion in red for red in REDES_PROXY)
+
+
+def ip_valida(texto):
+    """La IP en forma normalizada, o None si el texto no es una IP."""
+    direccion = _direccion(texto)
+    return None if direccion is None else str(direccion)
+
+
+def ip_es_privada(ip):
+    """True si la IP es de la red local (privada o loopback)."""
+    direccion = _direccion(ip)
+    return direccion is not None and (direccion.is_private or direccion.is_loopback)
+
 
 # Los mismos topes y las mismas formas que el Worker (nube/src/index.js), para
 # que lo que se prueba en local sea lo que pasa en la nube.
@@ -290,7 +352,10 @@ class Visitas:
             if capitulo > s["capitulo"]:
                 s["capitulo"] = capitulo
             self.sucio = True
-            if not s["equipo"] and ip not in self.pendientes:
+            # Solo se busca el nombre de los equipos de la red local: una IP
+            # pública no tiene nombre que mostrar, y la consulta se la haría al
+            # DNS del proveedor con la IP del visitante.
+            if not s["equipo"] and ip not in self.pendientes and ip_es_privada(ip):
                 self.pendientes.add(ip)
                 threading.Thread(target=self._resolver, args=(ip,), daemon=True).start()
         return nueva
@@ -685,6 +750,25 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             host = host.split(":")[0]
         return host in self.hosts_validos
 
+    def ip_cliente(self):
+        """La IP de quien hizo la petición.
+
+        Detrás del túnel de Cloudflare la conexión llega desde cloudflared, así
+        que la IP del socket no dice quién es el visitante: se usa la cabecera
+        CF-Connecting-IP que pone Cloudflare, y solo si la petición viene de un
+        proxy de confianza (ver REDES_PROXY).
+        """
+        par = self.client_address[0]
+        if not ip_de_proxy(par):
+            return par
+        valor = self.headers.get("CF-Connecting-IP")
+        if not valor:
+            # Otros proxies dejan la IP al final de X-Forwarded-For; lo que
+            # venga antes lo puso el cliente y no es de fiar.
+            reenviadas = self.headers.get("X-Forwarded-For") or ""
+            valor = reenviadas.split(",")[-1]
+        return ip_valida(valor) or par
+
     def es_local(self):
         return self.client_address[0] in LOCALES
 
@@ -850,7 +934,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if not isinstance(iteraciones, int) or not 10000 <= iteraciones <= 2000000:
             return self._error_json("Iteraciones inválidas")
 
-        ip = self.client_address[0]
+        ip = self.ip_cliente()
         dia = time.strftime("%Y-%m-%d")
 
         # Un nombre que ya existe no es una cuenta nueva: no gasta la cuota
@@ -901,7 +985,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         huella = datos.get("huella")
         if not re.match(r"^[a-z0-9._-]{3,32}$", usuario) or not isinstance(huella, str):
             return self._error_json("Datos inválidos")
-        ip = self.client_address[0]
+        ip = self.ip_cliente()
         dia = time.strftime("%Y-%m-%d")
         ficha = self.nube.usuario(usuario)
         # Un nombre que no existe y una clave incorrecta cuentan igual: asi no
@@ -980,7 +1064,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         visible = datos.get("visible", True) is not False
         # Las visitas se cuentan por equipo: sin tope, cualquiera podria llenar
         # el almacen de claves nuevas mandando avisos.
-        ip = self.ip_de()
+        ip = self.ip_cliente()
         dia = time.strftime("%Y-%m-%d")
         if self.nube.contador("vi:%s:%s" % (ip, dia)) >= VISITAS_POR_EQUIPO:
             return self.texto(429, "Demasiados avisos de visita desde este equipo\n")
