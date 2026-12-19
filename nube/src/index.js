@@ -172,6 +172,8 @@ async function sesionDe(req, env) {
 
 // ---------- Cuentas ----------
 
+// La direccion real del visitante, solo para los topes por equipo: no se
+// guarda en las visitas.
 function ipDe(req) {
   return req.headers.get("CF-Connecting-IP") || "desconocido";
 }

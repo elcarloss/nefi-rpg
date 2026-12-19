@@ -11,6 +11,10 @@ La IP del visitante se toma de la cabecera CF-Connecting-IP que pone Cloudflare
 cuando la petición llega desde un proxy de confianza: por el túnel, la IP del
 socket es la de cloudflared y no la del jugador. Ver REDES_PROXY.
 
+En las visitas solo se reporta una IPv4: si el visitante llega con IPv6 se
+guarda la etiqueta "IPv6", y su dirección real queda aparte, en "origen", solo
+para contar visitantes y aplicar los topes por equipo.
+
 Rutas propias:
   POST /api/visita    registra el inicio, los latidos y el fin de una visita
   GET  /estadisticas  panel de visitas (solo desde esta computadora)
@@ -59,6 +63,8 @@ EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
 LOCALES = ("127.0.0.1", "::1")
 ADMIN = "calarcon"   # el único usuario que puede ver las estadísticas
 AGENTE_MAX = 120
+# Lo que se guarda y se muestra en lugar de una dirección IPv6.
+ETIQUETA_IPV6 = "IPv6"
 
 # Cuando el juego se publica por el túnel de Cloudflare, la conexión no llega
 # desde el visitante sino desde cloudflared: la IP del socket es siempre la
@@ -109,6 +115,19 @@ def ip_valida(texto):
     """La IP en forma normalizada, o None si el texto no es una IP."""
     direccion = _direccion(texto)
     return None if direccion is None else str(direccion)
+
+
+def ip_para_reporte(ip):
+    """La IP que se guarda y se muestra en las visitas: solo IPv4.
+
+    Las direcciones IPv6 no sirven para geolocalizar, así que en su lugar se
+guarda la etiqueta ETIQUETA_IPV6. La dirección real se guarda aparte, en
+"origen", solo para contar visitantes y aplicar los topes por equipo.
+    """
+    direccion = _direccion(ip)
+    if direccion is None:
+        return ""
+    return str(direccion) if direccion.version == 4 else ETIQUETA_IPV6
 
 
 def ip_es_privada(ip):
@@ -287,13 +306,22 @@ class Visitas:
             return
         if not isinstance(datos, dict) or not isinstance(datos.get("sesiones"), dict):
             return
+        # Las visitas guardadas antes de reportar solo IPv4 se convierten al
+        # cargarlas: la dirección real pasa a "origen" y "ip" queda como la
+        # IPv4 o como la etiqueta. Si algo cambió, el archivo se vuelve a
+        # escribir en el siguiente guardado.
+        cambio = False
         for sesion, s in datos["sesiones"].items():
             if not isinstance(sesion, str) or not ID_SESION.match(sesion) or not isinstance(s, dict):
                 continue
             try:
-                self.sesiones[sesion] = self._limpia(s)
+                limpia = self._limpia(s)
             except (TypeError, ValueError, OverflowError):
                 continue
+            if "origen" not in s or limpia["ip"] != s.get("ip"):
+                cambio = True
+            self.sesiones[sesion] = limpia
+        self.sucio = cambio
 
     @staticmethod
     def _limpia(s):
@@ -302,8 +330,13 @@ class Visitas:
             if isinstance(valor, bool) or not isinstance(valor, (int, float)):
                 return 0
             return valor
+        # "origen" es la dirección real (IPv4 o IPv6) y "ip" lo que se reporta.
+        # Las visitas viejas no tienen "origen": su "ip" era la dirección real.
+        origen = str(s.get("origen") or s.get("ip", ""))[:45]
+        origen = ip_valida(origen) or origen
         return {
-            "ip": str(s.get("ip", ""))[:45],
+            "ip": ip_para_reporte(origen),
+            "origen": origen,
             "equipo": str(s.get("equipo", ""))[:120],
             "agente": str(s.get("agente", ""))[:300],
             "inicio": numero(s.get("inicio")),
@@ -315,14 +348,19 @@ class Visitas:
         }
 
     def registrar(self, sesion, ip, agente, evento, capitulo, visible, usuario="", pais=""):
-        """Crea la sesión o la actualiza. Devuelve True si es nueva."""
+        """Crea la sesión o la actualiza. Devuelve True si es nueva.
+
+        ip es la dirección real del visitante: se guarda en "origen" y lo que
+        se reporta es su IPv4, o la etiqueta si es IPv6.
+        """
         ahora = time.time()
         with self.bloqueo:
             s = self.sesiones.get(sesion)
             nueva = s is None
             if nueva:
                 s = {
-                    "ip": ip,
+                    "ip": ip_para_reporte(ip),
+                    "origen": ip,
                     "equipo": "",
                     "agente": agente[:300],
                     "inicio": ahora,
@@ -342,7 +380,8 @@ class Visitas:
                 s["ultimo"] = ahora
                 # La IP y el país se actualizan en cada aviso: un móvil puede
                 # cambiar de red a mitad de la partida.
-                s["ip"] = ip
+                s["ip"] = ip_para_reporte(ip)
+                s["origen"] = ip
                 if pais:
                     s["pais"] = pais
                 # Sin sesión no se borra el usuario que ya había: el jugador
@@ -368,7 +407,7 @@ class Visitas:
             return
         with self.bloqueo:
             for s in self.sesiones.values():
-                if s["ip"] == ip and not s["equipo"]:
+                if s["origen"] == ip and not s["equipo"]:
                     s["equipo"] = nombre[:120]
             self.sucio = True
 
@@ -571,10 +610,14 @@ def pagina_estadisticas(sesiones, borradas=False):
     e = html.escape
     visitantes = {}
     for s in sesiones:
-        v = visitantes.get(s["ip"])
+        # Se agrupa por la dirección real ("origen") y no por la IP reportada:
+        # así los visitantes que llegan con IPv6 no cuentan todos como uno.
+        origen = s.get("origen") or s["ip"]
+        v = visitantes.get(origen)
         if v is None:
-            v = visitantes[s["ip"]] = {
+            v = visitantes[origen] = {
                 "ip": s["ip"],
+                "origen": origen,
                 "equipo": s["equipo"],
                 "agente": s["agente"],
                 "visitas": 0,
@@ -599,7 +642,7 @@ def pagina_estadisticas(sesiones, borradas=False):
     def equipo_de(v):
         if v["equipo"]:
             return v["equipo"]
-        return "esta computadora" if v["ip"] in LOCALES else "—"
+        return "esta computadora" if v["origen"] in LOCALES else "—"
 
     def capitulo_de(n):
         return str(n) if n else "—"
@@ -757,8 +800,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         que la IP del socket no dice quién es el visitante: se usa la cabecera
         CF-Connecting-IP que pone Cloudflare, y solo si la petición viene de un
         proxy de confianza (ver REDES_PROXY).
+
+        Devuelve la dirección real, sea IPv4 o IPv6. Lo que se guarda y se
+        muestra en las visitas sale de ip_para_reporte().
         """
-        par = self.client_address[0]
+        par = ip_valida(self.client_address[0]) or self.client_address[0]
         if not ip_de_proxy(par):
             return par
         valor = self.headers.get("CF-Connecting-IP")
@@ -771,19 +817,6 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
     def es_local(self):
         return self.client_address[0] in LOCALES
-
-    def ip_de(self):
-        # La IP del jugador. Detrás del túnel de Cloudflare la conexión llega
-        # desde esta misma computadora: la IP real viene en la cabecera que
-        # pone Cloudflare. Esa cabecera solo se cree si la petición viene de
-        # aquí, para que un equipo de la red local no pueda decir desde dónde
-        # juega.
-        ip = self.client_address[0]
-        if ip in LOCALES:
-            real = (self.headers.get("CF-Connecting-IP") or "").strip()
-            if re.match(r"^[0-9a-fA-F:.]{3,45}$", real):
-                return real
-        return ip
 
     def pais_de(self):
         # El país que da Cloudflare con cada petición, si llega por el túnel.
@@ -1079,7 +1112,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             capitulo = 0
         visible = datos.get("visible", True) is not False
         # Las visitas se cuentan por equipo: sin tope, cualquiera podria llenar
-        # el almacen de claves nuevas mandando avisos.
+        # el almacen de claves nuevas mandando avisos. El tope cuenta por la
+        # dirección real, sea IPv4 o IPv6; lo que se reporta es otra cosa.
         ip = self.ip_cliente()
         dia = time.strftime("%Y-%m-%d")
         if self.nube.contador("vi:%s:%s" % (ip, dia)) >= VISITAS_POR_EQUIPO:

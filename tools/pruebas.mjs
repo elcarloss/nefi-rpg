@@ -2500,6 +2500,18 @@ comprobar(visita.estado === 200, "La visita se registra");
 comprobar(p1.kv.mapa.has("v:sesion-de-visita-1234"), "La visita queda en el KV");
 comprobar(JSON.parse(p1.kv.mapa.get("v:sesion-de-visita-1234")).capitulo === 3, "La visita guarda el capitulo");
 
+// Las visitas del Worker guardan la IP del visitante, sea IPv4 o IPv6: es la
+// que usan las estadisticas y los topes por equipo.
+const pIp = entornoDePrueba();
+await Worker.fetch(new Request("https://juego.example/api/visita", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "CF-Connecting-IP": "2806:288:26:dc6c:467:e9ff:fea9:8bf9" },
+  body: JSON.stringify({ sesion: "sesion-ipv6-1234", evento: "inicio" })
+}), pIp.env);
+const registroIp = pIp.kv.mapa.get("v:sesion-ipv6-1234");
+comprobar(typeof registroIp === "string" && JSON.parse(registroIp).ip === "2806:288:26:dc6c:467:e9ff:fea9:8bf9",
+  "El Worker guarda la IP del visitante en las visitas");
+
 const p2 = entornoDePrueba();
 let codigoVisita = 0;
 for (let i = 0; i < 2001; i++) {
@@ -2544,6 +2556,10 @@ comprobar(servidor.includes("CF-Connecting-IP") && servidor.includes("def ip_cli
   "El servidor local toma la IP real del visitante cuando viene por el tunel");
 comprobar(!servidor.includes("ip = self.client_address[0]"),
   "El servidor local ya no registra la IP del socket en las visitas ni en los topes");
+comprobar(servidor.includes("def ip_para_reporte") && servidor.includes('ETIQUETA_IPV6 = "IPv6"'),
+  "El servidor local reporta solo IPv4 y etiqueta las IPv6");
+comprobar(servidor.includes('"ip": ip_para_reporte(ip)') && servidor.includes('"origen": ip'),
+  "La visita guarda la IP reportada y aparte la direccion real");
 // ---------- 20. Los capitulos 19 a 22: el cierre de 1 Nefi ----------
 seccion("20. Los capitulos 19 a 22: las planchas, la vina, las islas y el juicio");
 
