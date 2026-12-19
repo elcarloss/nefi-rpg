@@ -101,7 +101,7 @@ python3 tools/servidor.py <puerto>
 Por el túnel, en un navegador:
 
 - La portada dice **«1 Nefi, capítulos 1 a 22»**.
-- «Elegir capítulo» lista los 22 capítulos, con «19. Las planchas del
+- «1 Nefi» abre la lista de los 22 capítulos, con «19. Las planchas del
   ministerio», «20. La viña del Señor», «21. Las islas del mar» y «22. El
   significado de las profecías».
 - Se puede entrar en una cuenta y que la partida se guarde (prueba en una

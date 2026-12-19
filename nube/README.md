@@ -37,7 +37,9 @@ pasa de 16 KB a unos 6 KB.
 | `rl:<ip>:<dia>` | Cuantas cuentas se han creado desde ese equipo | 2 dias |
 | `fi:<ip>:<dia>` | Cuantos intentos han fallado desde ese equipo | 2 dias |
 | `vi:<ip>:<dia>` | Cuantos avisos de visita han llegado desde ese equipo | 2 dias |
-| `v:<sesion>` | Las visitas al juego | 30 dias |
+| `v:<sesion>` | Las visitas al juego: usuario, IP, pais, navegador y tiempo | 30 dias |
+
+Las claves `u:` y `v:` llevan en sus metadatos un resumen de lo que guardan (la fecha de alta; el usuario, la IP, el pais y el tiempo de la visita). Asi las estadisticas salen de una lista de claves, sin leer cada ficha.
 
 ## La API
 
@@ -50,7 +52,8 @@ pasa de 16 KB a unos 6 KB.
 | `GET /api/progreso` | Devuelve la partida cifrada (con el token) |
 | `POST /api/progreso` | Guarda la partida cifrada (con el token) |
 | `DELETE /api/progreso` | Borra la partida del usuario (con el token) |
-| `POST /api/visita` | Registra el inicio, los latidos y el fin de una visita |
+| `POST /api/visita` | Registra el inicio, los latidos y el fin de una visita. Lleva el token de la sesion: el servidor saca de ahi de quien es la visita |
+| `GET /api/estadisticas` | Devuelve las estadisticas del juego: solo con la sesion de calarcon (401 sin sesion, 403 con otra) |
 
 El token va en la cabecera `Authorization: Bearer <token>`.
 
@@ -159,8 +162,13 @@ wrangler dev
 
 ## Limites
 
-- El plan gratuito de Workers da 100.000 peticiones al dia y el de KV 100.000
-  escrituras al dia: de sobra para una familia.
+- El plan gratuito de Workers da 100.000 peticiones al dia, y el de KV 100.000
+  lecturas al dia pero solo 1.000 escrituras al dia. Cada aviso de visita gasta
+  dos escrituras (el tope por equipo y la visita), asi que unas cuatro horas de
+  juego al dia entre todos los jugadores agotan el cupo: a partir de ahi, las
+  visitas de ese dia no se guardan.
+- Las estadisticas no gastan escrituras: salen de una o dos listas de claves.
+  Las visitas anteriores a los resumenes se leen una a una, con tope de 500.
 - Se pueden crear 200 cuentas por dia en todo el mundo y 5 por equipo y dia.
 - **Solo gastan cuota las cuentas que se crean de verdad.** Un nombre repetido
   o una clave incorrecta cuentan como intento fallido, con su propio tope (30

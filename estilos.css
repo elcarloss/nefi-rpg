@@ -263,3 +263,34 @@ body.en-reto #tactil-botones { display: none; }
 .titulo-nota { color: var(--oro); font-size: 0.86rem; margin-top: 12px; line-height: 1.45; }
 .titulo-nota:empty { display: none; }
 
+/* Estadísticas (solo calarcon) */
+#estadisticas {
+  position: fixed; inset: 0; z-index: 46; display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda));
+  background: rgba(8, 6, 4, 0.72); backdrop-filter: blur(3px);
+}
+.panel-estadisticas { max-width: 980px; padding-bottom: 0; }
+#estadisticas-contenido { display: grid; gap: 16px; }
+.est-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.est-tarjeta { background: rgba(230, 184, 92, 0.12); border-radius: var(--radio); padding: 10px 12px; }
+.est-tarjeta b { display: block; font-size: 1.3rem; color: var(--oro); font-family: Georgia, serif; }
+.est-tarjeta span { font-size: 0.72rem; color: var(--tenue); letter-spacing: 0.08em; text-transform: uppercase; }
+.est-bloque h4 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 1.05rem; color: var(--oro-suave); font-weight: 600; }
+.est-tabla { overflow-x: auto; }
+.est-tabla table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.est-tabla th, .est-tabla td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(230, 184, 92, 0.14); vertical-align: top; }
+.est-tabla th { color: var(--oro); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.est-tabla td.num { text-align: right; white-space: nowrap; }
+.est-tabla td.est-ip, .est-tabla td.est-usuario {
+  font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap;
+  user-select: text; -webkit-user-select: text;
+}
+.est-vacio, .est-nota { color: var(--tenue); font-size: 0.82rem; line-height: 1.5; margin: 0; }
+.est-error { color: #ffb4a2; font-size: 0.9rem; line-height: 1.5; margin: 0; }
+/* Los botones se quedan a la vista aunque el panel sea más alto que la pantalla. */
+#estadisticas-acciones {
+  display: flex; gap: 8px; justify-content: flex-end;
+  position: sticky; bottom: 0; margin-top: 16px; padding: 12px 0 26px;
+  background: var(--fondo-solido); border-top: 1px solid rgba(230, 184, 92, 0.2);
+}
+

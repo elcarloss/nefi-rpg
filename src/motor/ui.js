@@ -1,5 +1,6 @@
 // Interfaz en HTML sobre el lienzo: HUD, diálogo, diario, menús y fundidos.
 import { OBJETOS } from "../datos/guion.js";
+import { duracion, fecha, navegador, paisNombre } from "./estadisticas.js";
 
 export { OBJETOS };
 
@@ -437,6 +438,165 @@ export function crearInterfaz() {
     });
   }
 
+  // ---------- Estadísticas ----------
+  // El panel de calarcon: el resumen, los usuarios registrados, las IP desde
+  // las que se juega y las sesiones recientes. Se llama una vez para mostrar
+  // "Cargando…" y otra con los datos; devuelve "actualizar" o nada.
+
+  function crear(etiqueta, clase, texto) {
+    const nodo = document.createElement(etiqueta);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  }
+
+  function bloqueEstadisticas(titulo, contenido) {
+    const bloque = crear("div", "est-bloque");
+    bloque.appendChild(crear("h4", "", titulo));
+    bloque.appendChild(contenido);
+    return bloque;
+  }
+
+  function tablaEstadisticas(columnas, filas, vacio) {
+    const caja = crear("div", "est-tabla");
+    if (!filas.length) {
+      caja.appendChild(crear("p", "est-vacio", vacio));
+      return caja;
+    }
+    const tabla = crear("table");
+    const cabecera = crear("tr");
+    for (const c of columnas) cabecera.appendChild(crear("th", c.num ? "num" : "", c.titulo));
+    tabla.appendChild(crear("thead")).appendChild(cabecera);
+    const cuerpo = crear("tbody");
+    for (const fila of filas) {
+      const tr = crear("tr");
+      columnas.forEach((c, i) => tr.appendChild(crear("td", (c.num ? "num " : "") + (c.clase || ""), fila[i])));
+      cuerpo.appendChild(tr);
+    }
+    tabla.appendChild(cuerpo);
+    caja.appendChild(tabla);
+    return caja;
+  }
+
+  function pintarEstadisticas(contenido, datos) {
+    const r = datos.resumen || {};
+    const tarjetas = crear("div", "est-tarjetas");
+    for (const [etiqueta, valor] of [
+      ["Visitas", String(r.visitas ?? 0)],
+      ["Visitantes", String(r.visitantes ?? 0)],
+      ["Usuarios registrados", String(r.usuarios ?? 0)],
+      ["Tiempo conectado", duracion(r.tiempo)],
+      ["Duración media", duracion(r.media)]
+    ]) {
+      const tarjeta = crear("div", "est-tarjeta");
+      tarjeta.appendChild(crear("b", "", valor));
+      tarjeta.appendChild(crear("span", "", etiqueta));
+      tarjetas.appendChild(tarjeta);
+    }
+    contenido.appendChild(tarjetas);
+
+    contenido.appendChild(bloqueEstadisticas("Usuarios registrados", tablaEstadisticas(
+      [
+        { titulo: "Usuario", clase: "est-usuario" },
+        { titulo: "Creada" },
+        { titulo: "Visitas", num: true },
+        { titulo: "Tiempo", num: true },
+        { titulo: "Última vez" },
+        { titulo: "IPs" }
+      ],
+      (datos.usuarios || []).map((u) => [
+        u.nombre,
+        fecha(u.creado),
+        String(u.visitas),
+        duracion(u.tiempo),
+        fecha(u.ultimo),
+        (u.ips || []).join(", ") || "—"
+      ]),
+      "Todavía no hay cuentas registradas."
+    )));
+
+    contenido.appendChild(bloqueEstadisticas("De dónde se conectan", tablaEstadisticas(
+      [
+        { titulo: "IP", clase: "est-ip" },
+        { titulo: "País" },
+        { titulo: "Navegador" },
+        { titulo: "Visitas", num: true },
+        { titulo: "Tiempo", num: true },
+        { titulo: "Última vez" },
+        { titulo: "Usuarios" }
+      ],
+      (datos.ips || []).map((v) => [
+        v.ip,
+        paisNombre(v.pais),
+        navegador(v.agente),
+        String(v.visitas),
+        duracion(v.tiempo),
+        fecha(v.ultimo),
+        (v.usuarios || []).join(", ") || "invitado"
+      ]),
+      "Todavía no hay visitas registradas."
+    )));
+
+    contenido.appendChild(bloqueEstadisticas("Sesiones recientes", tablaEstadisticas(
+      [
+        { titulo: "Inicio" },
+        { titulo: "Duración", num: true },
+        { titulo: "Capítulo", num: true },
+        { titulo: "Usuario" },
+        { titulo: "IP", clase: "est-ip" },
+        { titulo: "Navegador" }
+      ],
+      (datos.sesiones || []).map((s) => [
+        fecha(s.inicio),
+        duracion(s.tiempo),
+        s.capitulo ? String(s.capitulo) : "—",
+        s.usuario || "invitado",
+        s.ip || "—",
+        navegador(s.agente)
+      ]),
+      "Todavía no hay visitas registradas."
+    )));
+
+    contenido.appendChild(crear("p", "est-nota",
+      "El tiempo cuenta solo mientras la pestaña está a la vista. Las visitas se guardan 30 días." +
+      (datos.truncado ? " Hay más visitas de las que se muestran: solo se listan las primeras 2000." : "") +
+      " Las direcciones IP son datos personales: solo las ve calarcon."));
+  }
+
+  // Si el jugador cierra el panel mientras se cargan los datos, la segunda
+  // llamada ya no lo abre.
+  let estadisticasAbierta = false;
+
+  function estadisticas({ cargando = false, datos = null, problema = "" } = {}) {
+    const caja = $("estadisticas");
+    const contenido = $("estadisticas-contenido");
+    const yaAbierta = estadisticasAbierta;
+    contenido.innerHTML = "";
+    if (cargando) {
+      contenido.appendChild(crear("p", "est-nota", "Cargando estadísticas…"));
+    } else if (problema) {
+      contenido.appendChild(crear("p", "est-error", problema));
+    } else if (datos) {
+      pintarEstadisticas(contenido, datos);
+    }
+    if (yaAbierta || cargando) {
+      caja.classList.remove("oculto");
+      estadisticasAbierta = true;
+    }
+    return new Promise((resolver) => {
+      if (!estadisticasAbierta) {
+        resolver();
+        return;
+      }
+      $("estadisticas-cerrar").onclick = () => {
+        caja.classList.add("oculto");
+        estadisticasAbierta = false;
+        resolver();
+      };
+      $("estadisticas-actualizar").onclick = () => resolver("actualizar");
+    });
+  }
+
   function error(texto) {
     el.error.textContent = texto;
     el.error.classList.remove("oculto");
@@ -465,6 +625,7 @@ export function crearInterfaz() {
     diario,
     final,
     cuenta,
+    estadisticas,
     error,
     mostrarBoton,
     get dialogoActivo() {

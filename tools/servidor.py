@@ -20,6 +20,7 @@ Cloudflare (nube/src/index.js):
   GET    /api/progreso           la partida cifrada del usuario
   POST   /api/progreso           guarda la partida cifrada
   DELETE /api/progreso           borra la partida del usuario
+  GET    /api/estadisticas       las estadísticas del juego (solo la sesión de calarcon)
 
 Las visitas se guardan en visitas.json y las cuentas en nube_local.json, en la
 raíz del proyecto. Esos archivos contienen datos de este equipo: no se sirven
@@ -28,6 +29,7 @@ por HTTP ni se versionan.
 import html
 import http.server
 import json
+import math
 import os
 import re
 import secrets
@@ -50,6 +52,8 @@ SESIONES_RECIENTES = 100
 ID_SESION = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
 LOCALES = ("127.0.0.1", "::1")
+ADMIN = "calarcon"   # el único usuario que puede ver las estadísticas
+AGENTE_MAX = 120
 
 # Los mismos topes y las mismas formas que el Worker (nube/src/index.js), para
 # que lo que se prueba en local sea lo que pasa en la nube.
@@ -155,6 +159,14 @@ class Nube:
             ficha = self.datos["usuarios"].get(nombre)
         return dict(ficha) if ficha else None
 
+    def usuarios(self):
+        # La lista de cuentas: nombre y fecha de alta (en segundos).
+        with self.bloqueo:
+            return [
+                {"nombre": nombre, "creado": ficha.get("creado") or 0}
+                for nombre, ficha in self.datos["usuarios"].items()
+            ]
+
     def crear_sesion(self, usuario):
         token = secrets.token_hex(24)
         expira = time.time() + 30 * 86400
@@ -236,9 +248,11 @@ class Visitas:
             "ultimo": numero(s.get("ultimo")),
             "activo": numero(s.get("activo")),
             "capitulo": int(numero(s.get("capitulo"))),
+            "usuario": str(s.get("usuario", ""))[:32],
+            "pais": str(s.get("pais", ""))[:2],
         }
 
-    def registrar(self, sesion, ip, agente, evento, capitulo, visible):
+    def registrar(self, sesion, ip, agente, evento, capitulo, visible, usuario="", pais=""):
         """Crea la sesión o la actualiza. Devuelve True si es nueva."""
         ahora = time.time()
         with self.bloqueo:
@@ -253,6 +267,8 @@ class Visitas:
                     "ultimo": ahora,
                     "activo": 0,
                     "capitulo": 0,
+                    "usuario": usuario,
+                    "pais": pais,
                 }
                 self.sesiones[sesion] = s
             else:
@@ -262,6 +278,15 @@ class Visitas:
                 if evento in ("latido", "fin") and visible:
                     s["activo"] += min(hueco, LATIDO_MAX)
                 s["ultimo"] = ahora
+                # La IP y el país se actualizan en cada aviso: un móvil puede
+                # cambiar de red a mitad de la partida.
+                s["ip"] = ip
+                if pais:
+                    s["pais"] = pais
+                # Sin sesión no se borra el usuario que ya había: el jugador
+                # puede haber salido de su cuenta a mitad de la partida.
+                if usuario:
+                    s["usuario"] = usuario
             if capitulo > s["capitulo"]:
                 s["capitulo"] = capitulo
             self.sucio = True
@@ -332,6 +357,110 @@ def fecha(marca):
     if not marca:
         return "—"
     return time.strftime("%d/%m/%Y %H:%M", time.localtime(marca))
+
+
+# Un número de los datos guardados: lo que no sea número finito vale 0.
+def numero(valor):
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        return 0
+    return valor if valor > 0 else 0
+
+
+# Una visita con las mismas unidades que manda el Worker: milisegundos y segundos.
+def visita_de(s):
+    return {
+        "inicio": int(round(numero(s.get("inicio")) * 1000)),
+        "ultimo": int(round(numero(s.get("ultimo")) * 1000)),
+        "tiempo": int(round(numero(s.get("activo")))),
+        "capitulo": int(numero(s.get("capitulo"))),
+        "ip": str(s.get("ip", ""))[:45],
+        "pais": str(s.get("pais", ""))[:2],
+        "usuario": str(s.get("usuario", ""))[:32],
+        "agente": str(s.get("agente", ""))[:AGENTE_MAX],
+    }
+
+
+# El resumen, las filas por usuario, las filas por IP y las sesiones recientes.
+# Es el mismo cálculo que hace el Worker (nube/src/index.js), para que el panel
+# del juego vea los mismos datos con un servidor o con el otro.
+def resumir_visitas(sesiones, registrados):
+    visitas = [visita_de(s) for s in sesiones]
+    ips = {}
+    por_usuario = {}
+    tiempo = 0
+    for v in visitas:
+        tiempo += v["tiempo"]
+        ip = v["ip"] or "desconocida"
+        fila = ips.get(ip)
+        if fila is None:
+            fila = ips[ip] = {
+                "ip": ip,
+                "pais": "",
+                "agente": "",
+                "visitas": 0,
+                "tiempo": 0,
+                "ultimo": 0,
+                "usuarios": [],
+            }
+        fila["visitas"] += 1
+        fila["tiempo"] += v["tiempo"]
+        if v["ultimo"] >= fila["ultimo"]:
+            fila["ultimo"] = v["ultimo"]
+            if v["agente"]:
+                fila["agente"] = v["agente"]
+        if v["pais"] and not fila["pais"]:
+            fila["pais"] = v["pais"]
+        usuario = v["usuario"]
+        if not usuario:
+            continue
+        if usuario not in fila["usuarios"]:
+            fila["usuarios"].append(usuario)
+        u = por_usuario.get(usuario)
+        if u is None:
+            u = por_usuario[usuario] = {
+                "nombre": usuario,
+                "creado": 0,
+                "visitas": 0,
+                "tiempo": 0,
+                "ultimo": 0,
+                "ips": [],
+            }
+        u["visitas"] += 1
+        u["tiempo"] += v["tiempo"]
+        u["ultimo"] = max(u["ultimo"], v["ultimo"])
+        if ip not in u["ips"]:
+            u["ips"].append(ip)
+
+    usuarios = []
+    vistos = set()
+    for r in registrados:
+        vistos.add(r["nombre"])
+        u = dict(por_usuario.get(r["nombre"]) or {"visitas": 0, "tiempo": 0, "ultimo": 0, "ips": []})
+        u["nombre"] = r["nombre"]
+        u["creado"] = int(round(numero(r.get("creado")) * 1000))
+        usuarios.append(u)
+    # Un usuario que aparece en las visitas y no en la lista también se cuenta.
+    for nombre, u in por_usuario.items():
+        if nombre not in vistos:
+            usuarios.append(u)
+
+    usuarios.sort(key=lambda u: (-u["ultimo"], u["nombre"]))
+    # Un geolocalizador por IP se engancharía aquí: cada fila ya trae la
+    # dirección y el país; bastaría con añadirle ciudad, latitud y longitud.
+    lista_ips = sorted(ips.values(), key=lambda f: -f["ultimo"])
+    recientes = sorted(visitas, key=lambda v: -v["inicio"])[:SESIONES_RECIENTES]
+    return {
+        "resumen": {
+            "visitas": len(visitas),
+            "visitantes": len(ips),
+            "usuarios": len(usuarios),
+            "tiempo": tiempo,
+            "media": int(round(tiempo / len(visitas))) if visitas else 0,
+        },
+        "usuarios": usuarios,
+        "ips": lista_ips,
+        "sesiones": recientes,
+    }
 
 
 def navegador(agente):
@@ -559,6 +688,26 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
     def es_local(self):
         return self.client_address[0] in LOCALES
 
+    def ip_de(self):
+        # La IP del jugador. Detrás del túnel de Cloudflare la conexión llega
+        # desde esta misma computadora: la IP real viene en la cabecera que
+        # pone Cloudflare. Esa cabecera solo se cree si la petición viene de
+        # aquí, para que un equipo de la red local no pueda decir desde dónde
+        # juega.
+        ip = self.client_address[0]
+        if ip in LOCALES:
+            real = (self.headers.get("CF-Connecting-IP") or "").strip()
+            if re.match(r"^[0-9a-fA-F:.]{3,45}$", real):
+                return real
+        return ip
+
+    def pais_de(self):
+        # El país que da Cloudflare con cada petición, si llega por el túnel.
+        if self.client_address[0] not in LOCALES:
+            return ""
+        codigo = (self.headers.get("CF-IPCountry") or "").strip().upper()
+        return codigo if re.match(r"^[A-Z]{2}$", codigo) and codigo != "XX" else ""
+
     def mismo_origen(self):
         """Evita que una página ajena borre las estadísticas desde el navegador."""
         sitio = self.headers.get("Sec-Fetch-Site")
@@ -610,6 +759,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return self._ver_usuario(ruta)
         if ruta == "/api/progreso":
             return self._leer_progreso()
+        if ruta == "/api/estadisticas":
+            return self._estadisticas()
         if ruta.startswith("/api/") or self.ruta_oculta(ruta):
             return self.texto(404, "No encontrado\n")
         if escritura:
@@ -803,6 +954,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         self.nube.borrar_progreso(usuario)
         self._json(200, {"ok": True})
 
+    def _estadisticas(self):
+        # Las estadísticas del juego: solo la sesión de calarcon las ve.
+        usuario = self._usuario_de_sesion()
+        if not usuario:
+            return self._error_json("Sesión no válida", 401)
+        if usuario != ADMIN:
+            return self._error_json("Solo calarcon puede ver las estadísticas", 403)
+        datos = resumir_visitas(self.visitas.listar(), self.nube.usuarios())
+        self._json(200, {"generado": int(time.time() * 1000), **datos, "truncado": False})
+
     def _registrar_visita(self):
         datos = self.leer_json()
         if not isinstance(datos, dict):
@@ -819,18 +980,23 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         visible = datos.get("visible", True) is not False
         # Las visitas se cuentan por equipo: sin tope, cualquiera podria llenar
         # el almacen de claves nuevas mandando avisos.
-        ip = self.client_address[0]
+        ip = self.ip_de()
         dia = time.strftime("%Y-%m-%d")
         if self.nube.contador("vi:%s:%s" % (ip, dia)) >= VISITAS_POR_EQUIPO:
             return self.texto(429, "Demasiados avisos de visita desde este equipo\n")
         self.nube.sumar_contador("vi:%s:%s" % (ip, dia))
+        # El usuario no se cree a ciegas: sale de la sesión abierta, si la hay.
+        token = datos.get("token")
+        usuario = self.nube.sesion(token) if isinstance(token, str) and token else ""
         self.visitas.registrar(
             sesion,
-            self.client_address[0],
+            ip,
             self.headers.get("User-Agent", ""),
             evento,
             capitulo,
             visible,
+            usuario or "",
+            self.pais_de(),
         )
         self.responder(204, "text/plain; charset=utf-8")
 

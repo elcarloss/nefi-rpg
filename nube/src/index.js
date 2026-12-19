@@ -11,6 +11,10 @@
 //   vi:<ip>:<dia> avisos de visita desde ese equipo ese dia
 //   v:<sesion>    las visitas al juego (30 dias)
 //
+// Las claves u: y v: llevan en sus metadatos un resumen de lo que guardan (la
+// fecha de alta, la IP, el pais, el usuario y el tiempo conectado): asi las
+// estadisticas salen de una lista de claves, sin leer cada ficha.
+//
 // La huella es una clave derivada con PBKDF2 de la clave del usuario: sirve
 // para comprobar que quien entra es el dueño de la cuenta, pero no sirve
 // para descifrar la partida.
@@ -27,6 +31,12 @@ const CUENTAS_POR_EQUIPO = 5;
 const FALLIDOS_POR_EQUIPO = 30;
 const VISITAS_POR_EQUIPO = 2000;
 const LATIDO_MAX = 60;
+const ADMIN = "calarcon";       // el unico usuario que puede ver las estadisticas
+const MAX_VISITAS = 2000;       // visitas que se listan como mucho (viven 30 dias)
+const MAX_USUARIOS = 1000;      // cuentas que se listan como mucho
+const MAX_SIN_RESUMEN = 500;    // fichas antiguas que se leen una a una
+const SESIONES_RECIENTES = 100;
+const AGENTE_MAX = 120;
 
 function json(datos, estado = 200) {
   return new Response(JSON.stringify(datos), {
@@ -140,10 +150,8 @@ async function crearSesion(env, usuario) {
   return { token, expira };
 }
 
-async function sesionDe(req, env) {
-  const cabecera = req.headers.get("authorization") || "";
-  const token = cabecera.startsWith("Bearer ") ? cabecera.slice(7).trim() : "";
-  if (!token) return null;
+async function sesionDeToken(env, token) {
+  if (!token || typeof token !== "string") return null;
   const texto = await env.NEFI.get("s:" + token);
   if (!texto) return null;
   let sesion;
@@ -156,10 +164,23 @@ async function sesionDe(req, env) {
   return sesion;
 }
 
+async function sesionDe(req, env) {
+  const cabecera = req.headers.get("authorization") || "";
+  const token = cabecera.startsWith("Bearer ") ? cabecera.slice(7).trim() : "";
+  return sesionDeToken(env, token);
+}
+
 // ---------- Cuentas ----------
 
 function ipDe(req) {
   return req.headers.get("CF-Connecting-IP") || "desconocido";
+}
+
+// El pais desde el que llega la peticion, segun Cloudflare. "XX" es
+// desconocido y "T1" es Tor: ninguno de los dos es un pais.
+function paisDe(req) {
+  const codigo = (req.headers.get("CF-IPCountry") || "").toUpperCase();
+  return /^[A-Z]{2}$/.test(codigo) && codigo !== "XX" ? codigo : "";
 }
 
 function hoyDe() {
@@ -211,6 +232,7 @@ async function registrar(req, env) {
     return error("Demasiadas cuentas desde este equipo. Inténtalo más tarde.", 429);
   }
 
+  const creado = Date.now();
   await env.NEFI.put(
     "u:" + usuario,
     JSON.stringify({
@@ -218,8 +240,11 @@ async function registrar(req, env) {
       salt: datos.salt,
       iteraciones,
       huella: datos.huella,
-      creado: Date.now()
-    })
+      creado
+    }),
+    // La fecha de alta va tambien en los metadatos de la clave: la lista de
+    // usuarios registrados se saca sin leer cada ficha.
+    { metadata: { creado } }
   );
   await sumaContador(env, "n:" + hoy);
   await sumaContador(env, "rl:" + ip + ":" + hoy);
@@ -319,14 +344,21 @@ async function registrarVisita(req, env) {
   }
   await sumaContador(env, "vi:" + ip + ":" + hoy);
 
+  // El usuario no se cree a ciegas: sale de la sesion abierta, si la hay.
+  const sesion = await sesionDeToken(env, typeof datos.token === "string" ? datos.token : "");
+  const usuario = sesion ? sesion.usuario : "";
+  const agente = (req.headers.get("user-agent") || "").slice(0, AGENTE_MAX);
+  const pais = paisDe(req);
+
   const clave = "v:" + datos.sesion;
   const previo = await env.NEFI.get(clave);
-  let info = { inicio: Date.now(), ultimo: Date.now(), activo: 0, capitulo: 0 };
+  let info = { inicio: Date.now(), ultimo: Date.now(), activo: 0, capitulo: 0, ip, pais, agente, usuario: "" };
   if (previo) {
     try {
-      info = JSON.parse(previo);
+      const guardado = JSON.parse(previo);
+      if (guardado && typeof guardado === "object") info = Object.assign(info, guardado);
     } catch (e) {
-      info = { inicio: Date.now(), ultimo: Date.now(), activo: 0, capitulo: 0 };
+      /* una ficha corrupta se empieza de cero */
     }
   }
   const ahora = Date.now();
@@ -339,10 +371,217 @@ async function registrarVisita(req, env) {
     info.activo = (Number(info.activo) || 0) + Math.min(hueco, LATIDO_MAX * 1000);
   }
   info.ultimo = ahora;
+  // La IP y el pais se actualizan en cada aviso: un movil puede cambiar de red
+  // a mitad de la partida.
+  info.ip = ip;
+  if (pais) info.pais = pais;
+  if (agente && !info.agente) info.agente = agente;
+  // Sin sesion no se borra el usuario que ya habia: el jugador puede haber
+  // salido de su cuenta a mitad de la partida.
+  if (usuario) info.usuario = usuario;
   const capitulo = Number(datos.capitulo);
   if (Number.isInteger(capitulo) && capitulo > 0) info.capitulo = capitulo;
-  await env.NEFI.put(clave, JSON.stringify(info), { expirationTtl: 2592000 });
+  await env.NEFI.put(clave, JSON.stringify(info), {
+    expirationTtl: 2592000,
+    // Un resumen en los metadatos de la clave: las estadisticas salen de la
+    // lista de claves, sin leer cada visita.
+    metadata: resumenDe(info)
+  });
   return json({ ok: true });
+}
+
+// El resumen que va en los metadatos de una visita (caben 1024 bytes).
+function resumenDe(info) {
+  const resumen = {
+    i: info.inicio,
+    u: info.ultimo,
+    a: info.activo,
+    c: info.capitulo,
+    ip: info.ip,
+    p: info.pais,
+    us: info.usuario,
+    ag: info.agente
+  };
+  if (JSON.stringify(resumen).length > 900) delete resumen.ag;
+  return resumen;
+}
+
+// ---------- Estadisticas ----------
+
+function numero(valor) {
+  const n = Number(valor);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function texto(valor, maximo) {
+  return typeof valor === "string" ? valor.slice(0, maximo) : "";
+}
+
+// Una visita, venga del resumen de su clave o de la ficha entera. El tiempo
+// sale en segundos y las marcas en milisegundos.
+function visitaDe(fuente, esResumen) {
+  const v = esResumen
+    ? {
+        inicio: fuente.i,
+        ultimo: fuente.u,
+        activo: fuente.a,
+        capitulo: fuente.c,
+        ip: fuente.ip,
+        pais: fuente.p,
+        usuario: fuente.us,
+        agente: fuente.ag
+      }
+    : fuente;
+  return {
+    inicio: Math.round(numero(v.inicio)),
+    ultimo: Math.round(numero(v.ultimo)),
+    tiempo: Math.round(numero(v.activo) / 1000),
+    capitulo: Math.floor(numero(v.capitulo)),
+    ip: texto(v.ip, 45),
+    pais: texto(v.pais, 2),
+    usuario: texto(v.usuario, 32),
+    agente: texto(v.agente, AGENTE_MAX)
+  };
+}
+
+// Lista las claves con un prefijo, pagina a pagina y con tope.
+async function listarClaves(env, prefijo, tope) {
+  const claves = [];
+  let cursor;
+  let completa = true;
+  for (;;) {
+    const pagina = await env.NEFI.list(cursor ? { prefix: prefijo, cursor } : { prefix: prefijo });
+    for (const clave of pagina.keys || []) claves.push(clave);
+    if (pagina.list_complete) break;
+    completa = false;
+    if (claves.length >= tope || !pagina.cursor) break;
+    cursor = pagina.cursor;
+  }
+  const truncado = claves.length > tope || (!completa && claves.length >= tope);
+  return { claves: claves.slice(0, tope), truncado };
+}
+
+// Las visitas anteriores a los resúmenes no tienen metadatos: su ficha se lee
+// una a una, con tope y de veinte en veinte.
+async function leerFichas(env, claves) {
+  const fichas = [];
+  for (let i = 0; i < claves.length; i += 20) {
+    const textos = await Promise.all(claves.slice(i, i + 20).map((clave) => env.NEFI.get(clave.name)));
+    for (const texto of textos) {
+      if (!texto) continue;
+      try {
+        const ficha = JSON.parse(texto);
+        if (ficha && typeof ficha === "object") fichas.push(ficha);
+      } catch (e) {
+        /* una ficha corrupta no cuenta */
+      }
+    }
+  }
+  return fichas;
+}
+
+// Con las visitas y la lista de usuarios registrados salen el resumen, las
+// filas por usuario, las filas por IP y las sesiones recientes.
+function resumir(visitas, registrados) {
+  const ips = new Map();
+  const porUsuario = new Map();
+  let tiempo = 0;
+  for (const v of visitas) {
+    tiempo += v.tiempo;
+    const ip = v.ip || "desconocida";
+    let fila = ips.get(ip);
+    if (!fila) {
+      fila = { ip, pais: "", agente: "", visitas: 0, tiempo: 0, ultimo: 0, usuarios: [] };
+      ips.set(ip, fila);
+    }
+    fila.visitas++;
+    fila.tiempo += v.tiempo;
+    if (v.ultimo >= fila.ultimo) {
+      fila.ultimo = v.ultimo;
+      if (v.agente) fila.agente = v.agente;
+    }
+    if (v.pais && !fila.pais) fila.pais = v.pais;
+    if (!v.usuario) continue;
+    if (!fila.usuarios.includes(v.usuario)) fila.usuarios.push(v.usuario);
+    let u = porUsuario.get(v.usuario);
+    if (!u) {
+      u = { nombre: v.usuario, creado: 0, visitas: 0, tiempo: 0, ultimo: 0, ips: [] };
+      porUsuario.set(v.usuario, u);
+    }
+    u.visitas++;
+    u.tiempo += v.tiempo;
+    if (v.ultimo > u.ultimo) u.ultimo = v.ultimo;
+    if (!u.ips.includes(ip)) u.ips.push(ip);
+  }
+
+  const usuarios = [];
+  const vistos = new Set();
+  for (const r of registrados) {
+    vistos.add(r.nombre);
+    const u = Object.assign({ visitas: 0, tiempo: 0, ultimo: 0, ips: [] }, porUsuario.get(r.nombre) || {});
+    u.nombre = r.nombre;
+    u.creado = r.creado;
+    usuarios.push(u);
+  }
+  // Un usuario que aparece en las visitas y no en la lista (la lista se topa)
+  // tambien se cuenta.
+  for (const [nombre, u] of porUsuario) if (!vistos.has(nombre)) usuarios.push(u);
+
+  const porUltimo = (a, b) => b.ultimo - a.ultimo;
+  usuarios.sort((a, b) => porUltimo(a, b) || a.nombre.localeCompare(b.nombre));
+  // Un geolocalizador por IP se engancharia aqui: cada fila ya trae la
+  // direccion y el pais; bastaria con anadirle ciudad, latitud y longitud.
+  const listaIps = Array.from(ips.values()).sort(porUltimo);
+  const sesiones = visitas.slice().sort((a, b) => b.inicio - a.inicio).slice(0, SESIONES_RECIENTES);
+
+  return {
+    resumen: {
+      visitas: visitas.length,
+      visitantes: ips.size,
+      usuarios: usuarios.length,
+      tiempo,
+      media: visitas.length ? Math.round(tiempo / visitas.length) : 0
+    },
+    usuarios,
+    ips: listaIps,
+    sesiones
+  };
+}
+
+// Solo calarcon, y con su sesion abierta: las estadisticas llevan las
+// direcciones IP desde las que se juega.
+async function estadisticas(req, env) {
+  const sesion = await sesionDe(req, env);
+  if (!sesion) return error("Sesión no válida", 401);
+  if (sesion.usuario !== ADMIN) return error("Solo calarcon puede ver las estadísticas", 403);
+
+  const listaVisitas = await listarClaves(env, "v:", MAX_VISITAS);
+  const listaUsuarios = await listarClaves(env, "u:", MAX_USUARIOS);
+
+  const visitas = [];
+  const antiguas = [];
+  let sinResumen = 0;
+  for (const clave of listaVisitas.claves) {
+    const meta = clave.metadata;
+    if (meta && typeof meta === "object") {
+      visitas.push(visitaDe(meta, true));
+    } else {
+      sinResumen++;
+      if (antiguas.length < MAX_SIN_RESUMEN) antiguas.push(clave);
+    }
+  }
+  for (const ficha of await leerFichas(env, antiguas)) visitas.push(visitaDe(ficha, false));
+
+  const registrados = listaUsuarios.claves.map((clave) => ({
+    nombre: clave.name.slice(2),
+    creado: clave.metadata && typeof clave.metadata === "object" ? numero(clave.metadata.creado) : 0
+  }));
+
+  return json({
+    generado: Date.now(),
+    ...resumir(visitas, registrados),
+    truncado: listaVisitas.truncado || listaUsuarios.truncado || sinResumen > antiguas.length
+  });
 }
 
 // ---------- Rutas ----------
@@ -352,6 +591,7 @@ async function api(req, env, ruta) {
     return json({ ok: true, servicio: "nefi-rpg" });
   }
   if (ruta === "/api/visita" && req.method === "POST") return registrarVisita(req, env);
+  if (ruta === "/api/estadisticas" && req.method === "GET") return estadisticas(req, env);
   if (ruta === "/api/registro" && req.method === "POST") return registrar(req, env);
   if (ruta.startsWith("/api/usuario/") && req.method === "GET") return verUsuario(req, env, ruta);
   if (ruta === "/api/sesion" && req.method === "POST") return entrar(req, env);

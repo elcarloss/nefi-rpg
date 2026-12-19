@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="estilos.css">
 <!-- La URL de la API de cuentas. Vacia = mismo origen (el Worker que sirve
      el juego). En la app de Android se pone aqui la direccion del Worker. -->
-<meta name="nube" content="">
+<meta name="nube" content="https://nefi-rpg.davburgos7.workers.dev">
 </head>
 <body>
 <canvas id="lienzo"></canvas>
@@ -109,6 +109,18 @@
     </label>
     <div id="cuenta-acciones"></div>
     <p class="cuenta-nota">Tu clave no sale de este navegador: de ella se derivan dos claves, una para cifrar la partida y otra para demostrar que eres tu. El servidor solo guarda esa segunda y el texto cifrado, que no puede leer.</p>
+  </div>
+</div>
+
+<!-- Estadísticas del juego: solo las ve el usuario calarcon. -->
+<div id="estadisticas" class="oculto">
+  <div class="panel panel-ancho panel-estadisticas">
+    <h3>Estadísticas</h3>
+    <div id="estadisticas-contenido"></div>
+    <div id="estadisticas-acciones">
+      <button id="estadisticas-actualizar">Actualizar</button>
+      <button id="estadisticas-cerrar">Cerrar</button>
+    </div>
   </div>
 </div>
 

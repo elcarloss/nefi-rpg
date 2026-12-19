@@ -1,5 +1,6 @@
 // Registro de visitas: avisa al servidor de cuándo empieza, sigue y termina
-// una partida. Nunca lanza errores: si el servidor no lo admite, el juego sigue.
+// una partida, y con qué sesión abierta (para saber de quién es la visita).
+// Nunca lanza errores: si el servidor no lo admite, el juego sigue.
 
 const LATIDO_MS = 30000;
 
@@ -15,6 +16,7 @@ function nuevoId() {
 export function crearVisitas() {
   const sesion = nuevoId();
   let capitulo = 0;
+  let token = "";
   let reloj = null;
 
   function enviar(evento) {
@@ -22,6 +24,7 @@ export function crearVisitas() {
       sesion,
       evento,
       capitulo,
+      token,
       visible: document.visibilityState !== "hidden"
     });
     try {
@@ -80,6 +83,9 @@ export function crearVisitas() {
 
   return {
     iniciar,
-    capitulo: (n) => { capitulo = Number(n) || 0; }
+    capitulo: (n) => { capitulo = Number(n) || 0; },
+    // La sesión con la que se juega: el servidor la usa para saber de quién
+    // es la visita. Sin sesión, la visita es de un invitado.
+    cuenta: (nuevo) => { token = typeof nuevo === "string" ? nuevo : ""; }
   };
 }

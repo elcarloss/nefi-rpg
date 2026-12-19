@@ -2351,11 +2351,28 @@ const Worker = (await import("../nube/src/index.js")).default;
 
 function entornoDePrueba() {
   const mapa = new Map();
+  const metadatos = new Map();
   const kv = {
     mapa,
+    metadatos,
     async get(clave) { return mapa.has(clave) ? mapa.get(clave) : null; },
-    async put(clave, valor) { mapa.set(clave, valor); },
-    async delete(clave) { mapa.delete(clave); }
+    async put(clave, valor, opciones) {
+      mapa.set(clave, valor);
+      if (opciones && opciones.metadata !== undefined) metadatos.set(clave, opciones.metadata);
+    },
+    async delete(clave) { mapa.delete(clave); metadatos.delete(clave); },
+    // La lista de claves: en páginas de mil y con sus metadatos, como el KV.
+    async list({ prefix = "", cursor } = {}) {
+      const nombres = [...mapa.keys()].filter((k) => k.startsWith(prefix)).sort();
+      const desde = cursor ? Number(cursor) : 0;
+      const pagina = nombres.slice(desde, desde + 1000);
+      const completa = desde + pagina.length >= nombres.length;
+      return {
+        keys: pagina.map((name) => ({ name, metadata: metadatos.has(name) ? metadatos.get(name) : null })),
+        list_complete: completa,
+        cursor: completa ? "" : String(desde + pagina.length)
+      };
+    }
   };
   return {
     kv,
@@ -2634,6 +2651,160 @@ comprobar(ultimoCapitulo.id === 22, "El ultimo capitulo del juego debe ser el 22
 comprobar(ultimoCapitulo.cita === "1 Nefi 22", "El ultimo capitulo debe citar 1 Nefi 22");
 comprobar(TEXTO_FINAL.join(" ").includes("capítulos 1 a 22"), "El texto final debe hablar de los capitulos 1 a 22");
 console.log("   cierre de 1 Nefi: " + cierreDeNefi.map((i) => i.id).join(", ") + " (" + dialogosNuevos.length + " dialogos nuevos)");
+
+// ---------- 21. Las estadísticas: solo calarcon ----------
+seccion("21. Las estadísticas del juego: solo calarcon");
+
+// El formato de los datos, sin navegador.
+const E = await import("../src/motor/estadisticas.js");
+comprobar(E.ADMIN === "calarcon", "El administrador de las estadísticas es calarcon");
+comprobar(E.esAdministrador("calarcon") && E.esAdministrador(" Calarcon "), "calarcon es administrador, con mayúsculas o sin ellas");
+comprobar(!E.esAdministrador("nefi") && !E.esAdministrador("calarcon2") && !E.esAdministrador("") && !E.esAdministrador(null),
+  "Los demás usuarios no son administradores");
+comprobar(E.duracion(0) === "0 s" && E.duracion(59) === "59 s", "Las duraciones cortas van en segundos");
+comprobar(E.duracion(60) === "1 min 00 s" && E.duracion(3661) === "1 h 01 min", "Las duraciones largas van en minutos y horas");
+comprobar(E.duracion(-5) === "0 s" && E.duracion("nada") === "0 s", "Una duración que no es número vale cero");
+comprobar(E.fecha(0) === "—" && E.fecha(null) === "—", "Sin fecha se muestra un guion");
+comprobar(E.fecha(new Date(2026, 0, 2, 3, 4).getTime()) === "02/01/2026 03:04", "La fecha se muestra en día, mes, año y hora");
+comprobar(E.navegador("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36") === "Chrome 120 · Windows",
+  "Se reconoce Chrome en Windows");
+comprobar(E.navegador("Mozilla/5.0 (Android 14; Mobile) Chrome/120.0.0.0 Mobile Safari/537.36") === "Chrome 120 · Android",
+  "Se reconoce Chrome en Android");
+comprobar(E.navegador("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile/15E148 Safari/604.1") === "Safari 17 · iOS",
+  "Se reconoce Safari en iPhone");
+comprobar(E.navegador("Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0") === "Firefox 121 · Linux",
+  "Se reconoce Firefox en Linux");
+comprobar(E.navegador("") === "—" && E.navegador("curl/8.0") === "Otro", "Un navegador desconocido se muestra como Otro");
+comprobar(E.paisNombre("").startsWith("—") && E.paisNombre("MX").startsWith("MX"), "El país se muestra con su código y su nombre");
+
+// El Worker: las visitas guardan quién y desde dónde, y las estadísticas solo
+// las da la sesión de calarcon.
+const p5 = entornoDePrueba();
+const admin = await llamar(p5, "/api/registro", cuenta("calarcon"));
+const tokenAdmin = admin.cuerpo.token;
+const jugador = await llamar(p5, "/api/registro", cuenta("nefi"));
+const tokenNefi = jugador.cuerpo.token;
+comprobar(admin.estado === 200 && jugador.estado === 200, "Se crean las dos cuentas de la prueba");
+
+const visitaCon = (sesion, ip, pais, agente, token) => llamar(p5, "/api/visita", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip, "CF-IPCountry": pais, "User-Agent": agente },
+  body: JSON.stringify({ sesion, evento: "inicio", capitulo: 2, token })
+});
+const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile/15E148 Safari/604.1";
+const v1 = await visitaCon("visita-decalarcon-0001", "201.1.2.3", "MX", CHROME, tokenAdmin);
+const v2 = await visitaCon("visita-de-nefi-0002", "201.1.2.3", "MX", CHROME, tokenNefi);
+const v3 = await visitaCon("visita-de-invitado-0003", "198.51.100.7", "US", IPHONE, "");
+comprobar(v1.estado === 200 && v2.estado === 200 && v3.estado === 200, "Las tres visitas se registran");
+
+const ficha1 = JSON.parse(p5.kv.mapa.get("v:visita-decalarcon-0001"));
+comprobar(ficha1.usuario === "calarcon", "La visita guarda el usuario de la sesión");
+comprobar(ficha1.ip === "201.1.2.3" && ficha1.pais === "MX", "La visita guarda la IP y el país");
+comprobar(ficha1.agente.includes("Chrome/120"), "La visita guarda el navegador");
+comprobar(JSON.parse(p5.kv.mapa.get("v:visita-de-invitado-0003")).usuario === "", "La visita sin sesión es de un invitado");
+await visitaCon("visita-token-falso-0004", "198.51.100.7", "US", "curl/8.0", "token-que-no-existe");
+comprobar(JSON.parse(p5.kv.mapa.get("v:visita-token-falso-0004")).usuario === "", "Un token falso no atribuye la visita a nadie");
+comprobar(p5.kv.metadatos.get("v:visita-decalarcon-0001").us === "calarcon", "La clave de la visita lleva su resumen en los metadatos");
+// Un móvil que cambia de red a mitad de la partida: la visita pasa a la IP nueva.
+await visitaCon("visita-de-invitado-0003", "198.51.100.7", "US", IPHONE, "");
+comprobar(JSON.parse(p5.kv.mapa.get("v:visita-de-invitado-0003")).ip === "198.51.100.7", "La visita cambia de IP si el jugador cambia de red");
+comprobar(p5.kv.metadatos.get("u:calarcon").creado > 0, "La clave del usuario lleva la fecha de alta en los metadatos");
+
+comprobar((await llamar(p5, "/api/estadisticas")).estado === 401, "Sin sesión no hay estadísticas");
+comprobar((await llamar(p5, "/api/estadisticas", { headers: { Authorization: "Bearer " + tokenNefi } })).estado === 403,
+  "Un jugador normal no ve las estadísticas");
+comprobar((await llamar(p5, "/api/estadisticas", { headers: { Authorization: "Bearer no-es-un-token" } })).estado === 401,
+  "Un token que no existe no abre las estadísticas");
+const est = await llamar(p5, "/api/estadisticas", { headers: { Authorization: "Bearer " + tokenAdmin } });
+comprobar(est.estado === 200, "calarcon ve las estadísticas");
+const d = est.cuerpo;
+comprobar(d.resumen.visitas === 4, "El resumen cuenta las cuatro visitas");
+comprobar(d.resumen.visitantes === 2, "El resumen cuenta dos IPs distintas");
+comprobar(d.resumen.usuarios === 2, "El resumen cuenta los dos usuarios registrados");
+comprobar(d.resumen.tiempo === 0 && d.resumen.media === 0, "Sin tiempo jugado, el tiempo conectado es cero");
+comprobar(d.truncado === false, "Las estadísticas no están truncadas");
+const filaIp = d.ips.find((x) => x.ip === "201.1.2.3");
+comprobar(filaIp && filaIp.visitas === 2 && filaIp.pais === "MX" && filaIp.usuarios.includes("calarcon") && filaIp.usuarios.includes("nefi"),
+  "La fila de la IP agrupa sus visitas y sus usuarios");
+const filaInvitado = d.ips.find((x) => x.ip === "198.51.100.7");
+comprobar(filaInvitado && filaInvitado.visitas === 2 && filaInvitado.usuarios.length === 0 && filaInvitado.pais === "US",
+  "La IP de los invitados no tiene usuarios");
+const filaAdmin = d.usuarios.find((u) => u.nombre === "calarcon");
+comprobar(filaAdmin && filaAdmin.visitas === 1 && filaAdmin.creado > 0 && filaAdmin.ips[0] === "201.1.2.3",
+  "La fila de calarcon trae sus visitas, su fecha de alta y su IP");
+comprobar(d.usuarios.map((u) => u.nombre).sort().join(",") === "calarcon,nefi", "Las filas de usuario son las dos cuentas");
+comprobar(d.sesiones.length === 4 && d.sesiones[0].inicio >= d.sesiones[3].inicio, "Las sesiones recientes van de la más nueva a la más vieja");
+
+// El tiempo conectado: una visita larga y una ficha antigua sin resumen.
+const marca = Date.now() - 60000;
+await p5.kv.put("v:visita-larga-0005", "{}", {
+  metadata: { i: marca, u: marca, a: 65000, c: 7, ip: "203.0.113.9", p: "ES", us: "nefi", ag: "curl/8.0" }
+});
+await p5.kv.put("v:visita-antigua-0006", JSON.stringify({
+  inicio: marca, ultimo: marca, activo: 120000, capitulo: 1, ip: "203.0.113.9", pais: "", usuario: "", agente: "curl/7.0"
+}));
+const est2 = await llamar(p5, "/api/estadisticas", { headers: { Authorization: "Bearer " + tokenAdmin } });
+comprobar(est2.cuerpo.resumen.visitas === 6, "La ficha antigua sin metadatos también cuenta");
+comprobar(est2.cuerpo.resumen.tiempo === 185 && est2.cuerpo.resumen.media === 31, "El tiempo conectado suma 65 s y 120 s");
+comprobar(est2.cuerpo.resumen.visitantes === 3, "Las visitas antiguas suman su IP al resumen");
+comprobar(est2.cuerpo.ips.find((x) => x.ip === "203.0.113.9").visitas === 2, "La IP de la ficha antigua agrupa las dos visitas");
+comprobar(est2.cuerpo.usuarios.find((u) => u.nombre === "nefi").tiempo === 65, "El tiempo de nefi es el de su visita larga");
+comprobar(est2.cuerpo.truncado === false, "Con pocas fichas antiguas no se trunca nada");
+
+// Con más de 2000 visitas, la lista se topa y lo dice.
+const p6 = entornoDePrueba();
+const admin6 = await llamar(p6, "/api/registro", cuenta("calarcon"));
+for (let i = 0; i < 2001; i++) {
+  await p6.kv.put("v:visita-" + i, "{}", {
+    metadata: { i: 1, u: 1, a: 0, c: 0, ip: "10.0.0." + (i % 5), p: "", us: "", ag: "" }
+  });
+}
+const est6 = await llamar(p6, "/api/estadisticas", { headers: { Authorization: "Bearer " + admin6.cuerpo.token } });
+comprobar(est6.estado === 200 && est6.cuerpo.truncado === true && est6.cuerpo.resumen.visitas === 2000,
+  "Con más de 2000 visitas la lista se topa y lo dice");
+comprobar(est6.cuerpo.resumen.visitantes === 5, "Las visitas topadas siguen agrupando bien las IPs");
+
+// El juego y los dos servidores: las piezas están en su sitio.
+const mainStats = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+comprobar(mainStats.includes("esAdministrador(cuenta.nombre)"), "El juego solo ofrece las estadísticas al administrador");
+comprobar(mainStats.includes("nube.estadisticas(cuenta.token)"), "El juego pide las estadísticas con su sesión");
+comprobar(mainStats.includes("visitas.cuenta(cuenta.token)") && mainStats.includes("visitas.cuenta(null)"),
+  "Las visitas llevan la sesión al entrar y la sueltan al salir");
+const visitasTexto = fs.readFileSync(new URL("../src/motor/visitas.js", import.meta.url), "utf8");
+comprobar(visitasTexto.includes("      token,"), "El aviso de visita lleva el token de la sesión");
+const htmlStats = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+comprobar(htmlStats.includes('id="estadisticas"') && htmlStats.includes('id="estadisticas-contenido"'),
+  "El panel de estadísticas existe en la página");
+comprobar(servidor.includes('ruta == "/api/estadisticas"') && servidor.includes('ADMIN = "calarcon"') && servidor.includes("def resumir_visitas"),
+  "El servidor local tiene el mismo endpoint de estadísticas");
+comprobar(worker.includes('ruta === "/api/estadisticas"') && worker.includes('const ADMIN = "calarcon"'),
+  "El Worker tiene el endpoint de estadísticas");
+console.log("   calarcon: " + d.resumen.visitas + " visitas, " + d.resumen.usuarios + " usuarios, " + d.resumen.visitantes + " IPs");
+
+// ---------- 22. El menú principal por libros ----------
+seccion("22. El menú principal: primero el libro, después sus capítulos");
+
+const libros = J.librosDe(CAPITULOS);
+comprobar(libros.length === 1 && libros[0].nombre === "1 Nefi", "Todos los capítulos son del libro 1 Nefi");
+comprobar(libros[0].capitulos.length === CAPITULOS.length, "El libro 1 Nefi agrupa los " + CAPITULOS.length + " capítulos");
+comprobar(CAPITULOS.every((c) => J.libroDe(c) === "1 Nefi"), "Cada capítulo dice de qué libro viene");
+comprobar(J.libroDe({ cita: "1 Nefi 2 y 3:1-8" }) === "1 Nefi", "Una cita que abarca dos capítulos sigue siendo de 1 Nefi");
+comprobar(J.libroDe({ cita: "2 Nefi 5" }) === "2 Nefi" && J.libroDe({ cita: "Mosíah 3" }) === "Mosíah", "El libro se saca del principio de la cita");
+comprobar(J.libroDe({}) === "" && J.libroDe(null) === "", "Un capítulo sin cita no inventa libro");
+const dosLibros = J.librosDe([{ id: 1, cita: "1 Nefi 1" }, { id: 2, cita: "2 Nefi 1" }, { id: 3, cita: "1 Nefi 2" }]);
+comprobar(dosLibros.length === 2 && dosLibros[0].nombre === "1 Nefi" && dosLibros[0].capitulos.length === 2 &&
+  dosLibros[1].nombre === "2 Nefi" && dosLibros[1].capitulos.length === 1,
+  "Con dos libros, cada uno agrupa sus capítulos en orden");
+
+// El juego: el menú principal ofrece el libro y los capítulos se ven al entrar.
+const mainLibros = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+comprobar(mainLibros.includes('id: "libro:" + l.nombre'), "El menú principal ofrece el libro");
+comprobar(!mainLibros.includes('id: "capitulos"'), "El menú principal ya no ofrece la lista de capítulos");
+comprobar(mainLibros.includes('op.startsWith("libro:")') && mainLibros.includes('id.startsWith("libro:")'),
+  "El título y el menú de pausa abren los capítulos del libro");
+comprobar(mainLibros.includes("J.librosDe(CAPITULOS)"), "Los libros salen de los capítulos del guion");
+console.log("   libros en el menú: " + libros.map((l) => l.nombre + " (" + l.capitulos.length + " capítulos)").join(", "));
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

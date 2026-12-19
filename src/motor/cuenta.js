@@ -289,6 +289,11 @@ export function crearCliente({ base = "" } = {}) {
       return pedir("/api/progreso", { headers: { Authorization: "Bearer " + token } });
     },
 
+    // Las estadísticas del juego: el servidor solo las da a la sesión de calarcon.
+    async estadisticas(token) {
+      return pedir("/api/estadisticas", { headers: { Authorization: "Bearer " + token } });
+    },
+
     async guardar(token, paquete) {
       return pedir("/api/progreso", {
         ...json(paquete),

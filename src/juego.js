@@ -34,6 +34,26 @@ export function capituloDe(estado) {
   return CAPITULOS.find((c) => c.id === estado.capitulo) || null;
 }
 
+// El libro del que viene un capítulo: "1 Nefi 3" y "1 Nefi 2 y 3:1-8" son del
+// libro "1 Nefi".
+export function libroDe(capitulo) {
+  const cita = String((capitulo && capitulo.cita) || "");
+  const m = /^(.*?)\s+\d/.exec(cita);
+  return m ? m[1].trim() : "";
+}
+
+// Los capítulos agrupados por libro, en el orden en que aparecen. El menú
+// principal muestra los libros; los capítulos se ven al entrar en uno.
+export function librosDe(capitulos) {
+  const grupos = new Map();
+  for (const c of capitulos) {
+    const nombre = libroDe(c);
+    if (!grupos.has(nombre)) grupos.set(nombre, []);
+    grupos.get(nombre).push(c);
+  }
+  return Array.from(grupos, ([nombre, caps]) => ({ nombre, capitulos: caps }));
+}
+
 // La escena de un paso es la última que se haya indicado hasta ese paso.
 export function escenaDePaso(capitulo, indice) {
   if (!capitulo) return null;

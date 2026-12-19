@@ -115,6 +115,27 @@ Mientras tanto, el servidor local (`tools/servidor.py`) trae la misma API
 guardada en `nube_local.json`, para poder probarlo todo en este equipo sin
 desplegar nada.
 
+### Las estadísticas del juego
+
+La sección de estadísticas solo la ve el usuario **calarcon**: el boton aparece
+en el titulo y en el menu de pausa cuando la sesion es la suya, y el servidor
+solo entrega los datos a esa sesion (`GET /api/estadisticas`).
+
+Muestra:
+
+- **Visitas** y **visitantes** (direcciones IP distintas).
+- **Usuarios registrados**, con su fecha de alta, sus visitas y su tiempo.
+- **Tiempo conectado** de cada sesion: cuenta solo mientras la pestana esta a
+  la vista.
+- **De donde se conectan**: la IP de cada visita, el pais que da Cloudflare y
+  el navegador. Una visita que cambia de red a mitad de partida cuenta en su
+  ultima IP.
+
+Cada aviso de visita lleva la sesion con la que se juega: el servidor comprueba
+de quien es y no se cree un nombre que le mande el navegador. Las visitas viven
+30 dias. Las direcciones IP son datos personales: se guardan para poder
+geolocalizar en el futuro y solo las ve calarcon.
+
 ### En la app de Android
 
 La app pide permiso de internet solo para la sincronizacion de la cuenta; el
@@ -130,9 +151,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7315 comprobaciones, 0 fallos**.
+Estado actual: **7379 comprobaciones, 0 fallos**.
 
-La suite tiene veinte secciones:
+La suite tiene veintidós secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -156,6 +177,8 @@ La suite tiene veinte secciones:
 | 18. Las cuentas, la nube y el modo invitado | Que la clave derive dos claves distintas, que la partida se cifre y solo se abra con su clave, que sin cuenta no se guarde nada, que cada cuenta tenga su casilla y que el Worker no devuelva la huella del usuario |
 | 19. El Worker de la nube | Que el Worker cree cuentas, abra sesiones y guarde partidas contra un KV de mentira, que un nombre repetido no gaste la cuota, que el tope del cuerpo no se salte quitando la cabecera de largo, que las visitas y los intentos fallidos se topen, y que el servidor local lleve los mismos topes |
 | 20. Los capítulos 19 a 22 | Que los cuatro capítulos que cierran 1 Nefi tengan su mundo, sus pasos y sus citas; que el capítulo 19 salte del santuario a las montanas; que los nuevos mundos traigan su árbol, su vara y su voz; que los apóstoles tengan modelo 3D; y que ningún terreno se dispare hasta romper la malla |
+| 21. Las estadísticas del juego | Que solo la sesión de calarcon vea las estadísticas, que cada visita guarde usuario, IP y país, que el tiempo conectado y los usuarios registrados se cuenten bien, que una visita que cambia de red cuente en su última IP y que el servidor local lleve el mismo endpoint |
+| 22. El menú principal por libros | Que los capítulos se agrupen por el libro del que vienen (1 Nefi, con sus 22 capítulos), que una cita que abarca dos capítulos siga siendo del mismo libro y que el menú principal ofrezca el libro en vez de la lista de capítulos |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -174,6 +197,8 @@ src/
   escenas.js          Construcción y liberación de las escenas 3D
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
                       cuenta.js: cuentas de usuario, cifrado en el navegador y API de la nube
+                      visitas.js: avisos de inicio, latido y fin de cada visita, con su sesión
+                      estadisticas.js: la sección de estadísticas (solo calarcon) y su formato
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
                       atado.js: las ligaduras de Nefi (solo las cuerdas)

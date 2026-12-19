@@ -28,6 +28,7 @@ import { VERSICULOS } from "./datos/versiculos.js";
 import * as J from "./juego.js";
 import { resolverColision } from "./motor/colisiones.js";
 import { crearVisitas } from "./motor/visitas.js";
+import { esAdministrador } from "./motor/estadisticas.js";
 import { crearRetoUI } from "./motor/retoUI.js";
 
 const ui = crearInterfaz();
@@ -1114,26 +1115,35 @@ async function iniciarCapitulo(id, estadoGuardado) {
   await revisarRetoPendiente();
 }
 
-async function elegirCapitulo() {
-  const acciones = CAPITULOS.map((c) => ({
+// Los capítulos de un libro, con "Volver" para regresar al menú principal.
+async function elegirCapitulo(libro) {
+  const elegido = J.librosDe(CAPITULOS).find((l) => l.nombre === libro);
+  if (!elegido) return null;
+  const acciones = elegido.capitulos.map((c) => ({
     id: "cap" + c.id,
     texto: c.id + ". " + c.titulo,
     deshabilitado: c.id > G.maxCapitulo
   }));
   acciones.push({ id: "volver", texto: "Volver" });
-  const id = await ui.menu(acciones, "Elegir capítulo");
+  const id = await ui.menu(acciones, libro);
   if (id === "volver") return null;
   return Number(id.slice(3));
+}
+
+// En el menú principal van los libros, no la lista de capítulos.
+function opcionesDeLibro() {
+  return J.librosDe(CAPITULOS).map((l) => ({ id: "libro:" + l.nombre, texto: l.nombre }));
 }
 
 function accionesDelMenu() {
   const acciones = [
     { id: "continuar", texto: "Continuar", principal: true },
     { id: "reiniciar", texto: "Reiniciar capítulo" },
-    { id: "capitulos", texto: "Elegir capítulo" },
+    ...opcionesDeLibro(),
     { id: "sonido", texto: audio.activo ? "Sonido: sí" : "Sonido: no" }
   ];
   if (cuenta) acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
+  if (esAdmin()) acciones.push({ id: "estadisticas", texto: "Estadísticas" });
   acciones.push({ id: "titulo", texto: "Volver al título" });
   return acciones;
 }
@@ -1147,12 +1157,19 @@ async function abrirMenu() {
     G.modo = "jugando";
   } else if (op === "reiniciar") {
     await iniciarCapitulo(G.cap.id, null);
-  } else if (op === "capitulos") {
-    const n = await elegirCapitulo();
+  } else if (op.startsWith("libro:")) {
+    const n = await elegirCapitulo(op.slice(6));
     if (n) await iniciarCapitulo(n, null);
-    else G.modo = "jugando";
+    else {
+      // "Volver" regresa al menú de pausa, no al juego.
+      G.modo = "jugando";
+      await abrirMenu();
+    }
   } else if (op === "cuenta") {
     await abrirCuenta();
+    G.modo = "jugando";
+  } else if (op === "estadisticas") {
+    await abrirEstadisticas();
     G.modo = "jugando";
   } else if (op === "sonido") {
     audio.alternar();
@@ -1187,6 +1204,7 @@ function restaurarCuenta() {
   if (!clave) return null;
   cuenta = sesion;
   claveCifrado = clave;
+  visitas.cuenta(cuenta.token);
   return cuenta;
 }
 
@@ -1274,6 +1292,7 @@ async function terminarAcceso(info) {
   claveCifrado = info.claves.cifrado;
   guardarSesion(cuenta);
   guardarClaveLocal(cuenta.nombre, claveCifrado);
+  visitas.cuenta(cuenta.token);
   // Si habia una partida guardada antes de las cuentas, se importa: no se
   // pierde el avance que ya habia.
   const antigua = cargarGuardadoLocal();
@@ -1289,6 +1308,7 @@ function salirCuenta() {
   if (cuenta) {
     borrarSesion();
     borrarClaveLocal(cuenta.nombre);
+    visitas.cuenta(null);
   }
   cuenta = null;
   claveCifrado = null;
@@ -1339,6 +1359,35 @@ async function abrirCuenta() {
   }
 }
 
+// Solo calarcon ve la sección de estadísticas. El servidor lo comprueba
+// también: esto solo esconde el botón a los demás.
+function esAdmin() {
+  return !!cuenta && esAdministrador(cuenta.nombre);
+}
+
+// Panel de estadísticas: los datos los da el servidor a la sesión de calarcon.
+async function abrirEstadisticas() {
+  if (!esAdmin()) return;
+  const modo = G.modo;
+  G.modo = "pausa";
+  try {
+    for (;;) {
+      ui.estadisticas({ cargando: true });
+      let datos = null;
+      let problema = "";
+      try {
+        datos = await nube.estadisticas(cuenta.token);
+      } catch (e) {
+        problema = (e && e.message) || "No se pudieron cargar las estadísticas.";
+      }
+      const accion = await ui.estadisticas({ datos, problema });
+      if (accion !== "actualizar") break;
+    }
+  } finally {
+    if (G.modo === "pausa") G.modo = modo;
+  }
+}
+
 async function mostrarTitulo() {
   G.modo = "titulo";
   G.cap = null;
@@ -1358,13 +1407,14 @@ async function mostrarTitulo() {
   if (cuenta) {
     if (g && g.estado) acciones.push({ id: "continuar", texto: "Continuar", principal: true });
     acciones.push({ id: "nuevo", texto: g && g.estado ? "Comenzar de nuevo" : "Comenzar", principal: !(g && g.estado) });
-    acciones.push({ id: "capitulos", texto: "Elegir capítulo" });
+    for (const libro of opcionesDeLibro()) acciones.push(libro);
     acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
   } else {
     acciones.push({ id: "cuenta", texto: "Crear cuenta o entrar", principal: true });
     acciones.push({ id: "invitado", texto: "Jugar como invitado" });
-    acciones.push({ id: "capitulos", texto: "Elegir capítulo" });
+    for (const libro of opcionesDeLibro()) acciones.push(libro);
   }
+  if (esAdmin()) acciones.push({ id: "estadisticas", texto: "Estadísticas" });
   document.getElementById("titulo-nota").textContent = cuenta
     ? "Sesión de " + cuenta.nombre + ". La partida se guarda en este equipo y en la nube, cifrada."
     : "Sin cuenta, la partida no se guarda: se pierde al cerrar la pestaña. Crea una cuenta para conservarla y seguir en otro equipo.";
@@ -1379,13 +1429,18 @@ async function mostrarTitulo() {
   } else if (id === "cuenta") {
     await abrirCuenta();
     await mostrarTitulo();
+  } else if (id === "estadisticas") {
+    await abrirEstadisticas();
+    await mostrarTitulo();
   } else if (id === "invitado") {
     ui.aviso("Modo invitado: tu partida no se guardará", 3200);
     await iniciarCapitulo(1, null);
-  } else {
-    const n = await elegirCapitulo();
+  } else if (id.startsWith("libro:")) {
+    const n = await elegirCapitulo(id.slice(6));
     if (n) await iniciarCapitulo(n, null);
     else await mostrarTitulo();
+  } else {
+    await mostrarTitulo();
   }
 }
 
