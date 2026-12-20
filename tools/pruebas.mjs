@@ -232,24 +232,75 @@ if (pasoHuir) {
 
 // ---------- 4. Elementos nuevos ----------
 seccion("4. La Liahona y el árbol de la vida");
-const cap7 = CAPITULOS.find((c) => c.id === 7);
-const pasoLiahona = cap7.pasos.find((p) => p.liahona);
-comprobar(!!pasoLiahona, "El capítulo 7 debe tener un paso con la ruta de la Liahona");
+// La Liahona no aparece en el Libro de Mormón hasta 1 Nefi 16: ningún
+// capítulo anterior debe mencionarla ni colocarla, y el 16 sí.
+const mencionaLiahona = /liahona/i;
+function textosDeDialogo(d) {
+  const textos = [];
+  const visitar = (lista) => {
+    for (const l of lista) {
+      if (l.eleccion) {
+        for (const op of l.eleccion) {
+          textos.push(op.t);
+          visitar(op.sigue || []);
+        }
+        continue;
+      }
+      textos.push(J.textoDeLinea(l, VERSICULOS), l.ref);
+      if (l.ef && l.ef.diario) textos.push(l.ef.diario.ref, l.ef.diario.texto);
+    }
+  };
+  visitar(d.lineas);
+  return textos;
+}
+function usaLiahona(d) {
+  const visitar = (lista) => {
+    for (const l of lista) {
+      if (l.eleccion) {
+        for (const op of l.eleccion) if (visitar(op.sigue || [])) return true;
+        continue;
+      }
+      if ((l.ef && l.ef.objeto === "liahona") || l.sonido === "liahona") return true;
+    }
+    return false;
+  };
+  return visitar(d.lineas);
+}
+const uneTextos = (lista) => lista.filter((t) => typeof t === "string").join(" ");
+for (const cap of CAPITULOS.filter((c) => c.id < 16)) {
+  const propios = Object.entries(DIALOGOS).filter(([id]) => id.startsWith("c" + cap.id + "_"));
+  const textos = [cap.titulo, cap.cita, cap.intro];
+  for (const p of cap.pasos) {
+    textos.push(p.objetivo, p.dia);
+    if (p.reto) textos.push(p.reto.texto, p.reto.textoExito, p.reto.textoFallo, p.reto.etiquetaVida, p.reto.etiquetaTiempo);
+  }
+  for (const [, d] of propios) textos.push(...textosDeDialogo(d));
+  comprobar(!mencionaLiahona.test(uneTextos(textos)), "El capítulo " + cap.id + " no debe mencionar la Liahona");
+  const coloca = cap.pasos.some((p) => p.liahona) || propios.some(([, d]) => usaLiahona(d));
+  comprobar(!coloca, "El capítulo " + cap.id + " no debe colocar la Liahona en ningún paso ni diálogo");
+}
+// Los diálogos sin capítulo (las oraciones) se usan desde el primero.
+const genericos = Object.entries(DIALOGOS).filter(([id]) => !/^c\d+_/.test(id));
+comprobar(!mencionaLiahona.test(uneTextos(genericos.flatMap(([, d]) => textosDeDialogo(d)))), "Los diálogos sin capítulo no deben mencionar la Liahona");
+comprobar(!genericos.some(([, d]) => usaLiahona(d)), "Los diálogos sin capítulo no deben entregar la Liahona ni hacer sonar su efecto");
+const cap16Liahona = CAPITULOS.find((c) => c.id === 16);
+const pasoLiahona = cap16Liahona.pasos.find((p) => p.liahona);
+comprobar(!!pasoLiahona, "El capítulo 16 debe tener un paso con la ruta de la Liahona");
 if (pasoLiahona) {
   comprobar(Array.isArray(pasoLiahona.liahona) && pasoLiahona.liahona.length >= 2, "La ruta de la Liahona necesita varios puntos");
-  const mundoLiahona = construirEscena("liahona", {});
-  const mapaLiahona = alcanzables(mundoLiahona, ESCENAS.liahona.inicio);
-  comprobar(!mapaLiahona.error, "liahona: " + mapaLiahona.error);
+  const escenaLiahona = J.escenaDePaso(cap16Liahona, cap16Liahona.pasos.indexOf(pasoLiahona));
+  const mundoLiahona = construirEscena(escenaLiahona, {});
+  const mapaLiahona = alcanzables(mundoLiahona, ESCENAS[escenaLiahona].inicio);
+  comprobar(!mapaLiahona.error, escenaLiahona + ": " + mapaLiahona.error);
   if (!mapaLiahona.error) {
     for (const [x, z] of pasoLiahona.liahona) {
-      comprobar(mapaLiahona.cerca(x, z, 2), "liahona: la ruta de la Liahona pasa por un punto no alcanzable (" + x + ", " + z + ")");
+      comprobar(mapaLiahona.cerca(x, z, 2), escenaLiahona + ": la ruta de la Liahona pasa por un punto no alcanzable (" + x + ", " + z + ")");
     }
-    const zona = ESCENAS.liahona.zonas.liahona;
-    comprobar(mapaLiahona.cerca(zona.x, zona.z, zona.r), "liahona: la zona de la Liahona no es alcanzable");
+    const zona = ESCENAS[escenaLiahona].zonas[pasoLiahona.guia.zona];
+    comprobar(mapaLiahona.cerca(zona.x, zona.z, zona.r), escenaLiahona + ": la zona de la Liahona no es alcanzable");
   }
   // La escena no debe crear su propia Liahona decorativa: la crea el motor.
-  const conLiahona = construirEscena("liahona", {});
-  comprobar(!conLiahona.especiales.liahona, "liahona: la escena no debe crear su propia Liahona; la crea el motor");
+  comprobar(!mundoLiahona.especiales.liahona, escenaLiahona + ": la escena no debe crear su propia Liahona; la crea el motor");
 }
 const cap8 = CAPITULOS.find((c) => c.id === 8);
 comprobar(!!cap8, "Debe existir el capítulo 8");
@@ -316,23 +367,23 @@ const mundoVision = construirEscena("vision", {});
 comprobar(!!mundoVision.especiales.arbol, "vision: la escena debe contener el arbol de la vida");
 comprobar(mundoVision.animados.length >= 2, "vision: la escena debe tener elementos animados");
 
-// La Liahona del capitulo 7 debe recorrer el desert del sur, y el paso tiene
-// que caer en esa escena: el capitulo empieza en el valle y pasa por la casa
-// de Ismael antes de volver al desierto.
+// La rebelión del capitulo 7 cae en el desierto del sur: el capitulo empieza
+// en el valle y pasa por la casa de Ismael antes de volver al desierto. Ahi
+// no hay Liahona: el paso solo lleva a Nefi hasta donde se detiene el grupo.
 const cap7Desierto = CAPITULOS.find((c) => c.id === 7);
 comprobar(J.escenaDePaso(cap7Desierto, 0) === "campamento", "El capitulo 7 debe empezar en el campamento del valle");
-const pasoLiahonaDesierto = cap7Desierto.pasos.find((p) => p.liahona);
-comprobar(!!pasoLiahonaDesierto, "El capitulo 7 debe tener un paso con la ruta de la Liahona");
-if (pasoLiahonaDesierto) {
-  const escenaLiahona = J.escenaDePaso(cap7Desierto, cap7Desierto.pasos.indexOf(pasoLiahonaDesierto));
-  comprobar(escenaLiahona === "desiertoSur", "El paso de la Liahona del capitulo 7 debe transcurrir en el desierto del sur, no en " + escenaLiahona);
-  const mundoDesiertoSur = construirEscena(escenaLiahona, {});
-  const mapaDesiertoSur = alcanzables(mundoDesiertoSur, ESCENAS[escenaLiahona].inicio);
+const pasoRebelion = cap7Desierto.pasos.find((p) => p.id === "rebelion");
+comprobar(!!pasoRebelion, "El capitulo 7 debe tener el paso 'rebelion'");
+if (pasoRebelion) {
+  const escenaRebelion = J.escenaDePaso(cap7Desierto, cap7Desierto.pasos.indexOf(pasoRebelion));
+  comprobar(escenaRebelion === "desiertoSur", "La rebelión del capitulo 7 debe transcurrir en el desierto del sur, no en " + escenaRebelion);
+  comprobar(!pasoRebelion.liahona, "La rebelión del capitulo 7 no debe llevar la Liahona");
+  const mundoDesiertoSur = construirEscena(escenaRebelion, {});
+  const mapaDesiertoSur = alcanzables(mundoDesiertoSur, ESCENAS[escenaRebelion].inicio);
   comprobar(!mapaDesiertoSur.error, "desiertoSur: " + mapaDesiertoSur.error);
   if (!mapaDesiertoSur.error) {
-    for (const [x, z] of pasoLiahonaDesierto.liahona) {
-      comprobar(mapaDesiertoSur.cerca(x, z, 2), "desiertoSur: la ruta de la Liahona pasa por un punto no alcanzable");
-    }
+    const zona = ESCENAS[escenaRebelion].zonas[pasoRebelion.guia.zona];
+    comprobar(mapaDesiertoSur.cerca(zona.x, zona.z, zona.r), "desiertoSur: la zona de la rebelión no es alcanzable");
   }
 }
 

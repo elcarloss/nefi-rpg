@@ -463,11 +463,10 @@ export const CAPITULOS = [
       {
         ambiente: "dia",
         id: "rebelion",
-        objetivo: "La Liahona señala el camino. Acércate a ella y oye a Lamán.",
-        guia: { zona: "liahona" },
-        liahona: [[1.5, -60], [2, -48], [3, -34], [4, -22]],
+        objetivo: "El grupo se ha detenido en el desierto. Acércate y oye a Lamán.",
+        guia: { zona: "rebelion" },
         mover: { laman: { x: -5, z: -62, yaw: 1.2 }, lemuel: { x: -7, z: -63, yaw: 1.4 } },
-        eventos: [{ tipo: "zona", id: "liahona", dialogo: "c7_rebelion" }]
+        eventos: [{ tipo: "zona", id: "rebelion", dialogo: "c7_rebelion" }]
       },
       {
         ambiente: "tarde",
@@ -1415,7 +1414,7 @@ export const DIALOGOS = {
             t: "Escribir sobre el amor de Dios hacia tu familia.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Escribes lo que el Señor ha hecho: el pan en el desierto, la Liahona, la mano que te desató las ligaduras. Tu padre te mira y asiente." }
+              { narracion: true, t: "Escribes lo que el Señor ha hecho: el pan en el desierto, la mano que te desató las ligaduras. Tu padre te mira y asiente." }
             ]
           },
           {

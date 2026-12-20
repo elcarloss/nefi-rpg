@@ -419,7 +419,7 @@ export const ESCENAS = {
     inicio: { x: 0, z: -88, yaw: 0 },
     zonas: {
       tiendaIsmael: { x: 0, z: -74, r: 5 },
-      liahona: { x: 1.5, z: -60, r: 6 },
+      rebelion: { x: 1.5, z: -60, r: 6 },
       manantial: { x: 4, z: -20, r: 5 },
       camino: { x: 0, z: -40, r: 6 },
       colinas: { x: -14, z: 44, r: 6 }

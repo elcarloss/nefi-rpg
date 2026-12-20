@@ -557,7 +557,7 @@ function colorDesiertoSur(x, z, h, c) {
   const camino = Math.exp(-(x * x) / (2 * 3.4 * 3.4));
   c.lerp(CAMINO, Math.min(1, camino * 0.95));
   if (h < -0.28) c.lerp(MAR_ARENA, Math.min(1, (-0.28 - h) * 1.6));
-  // El surco de la Liahona: una linea mas oscura que sigue el camino.
+  // El surco del camino: una linea mas oscura que lo sigue.
   const surco = Math.exp(-Math.pow(x - 1.5, 2) / (2 * 2.6 * 2.6));
   c.lerp(ARENA_OSCURA, Math.min(0.5, surco * 0.45));
   c.multiplyScalar(0.86 + n * 0.28);
@@ -1224,7 +1224,7 @@ function construirCampamento(ctx, datos) {
 }
 
 // El desierto del sur (capitulo 7). Dunas anchas y un camino marcado
-// desde el campamento de Ismael hasta el punto donde la Liahona aparece.
+// desde el campamento de Ismael hasta donde se detiene el grupo.
 function construirDesiertoSur(ctx, datos) {
   const altura = datos.altura;
   ctx.grupo.add(
@@ -1269,8 +1269,6 @@ function construirDesiertoSur(ctx, datos) {
   const tienda3 = crearTienda({ x: -8, z: -80, ancho: 7, fondo: 5, alto: 2.9, rot: 0.4, color: 0x40322a });
   tienda3.position.y = altura(-8, -80);
   agregar(ctx, tienda3);
-
-  // La Liahona la crea el motor cuando el paso del guion la invoca.
 
   // El campamento de Ismael, con sus enseres: fardos, cestas, jarras y un
   // camello cargado.

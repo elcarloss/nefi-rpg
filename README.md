@@ -151,7 +151,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7444 comprobaciones, 0 fallos**.
+Estado actual: **7472 comprobaciones, 0 fallos**.
 
 La suite tiene veintitrés secciones:
 
@@ -160,7 +160,7 @@ La suite tiene veintitrés secciones:
 | 1. Validación del guion | Que cada capítulo, paso y diálogo esté bien formado y que las citas sean de 1 Nefi |
 | 2. Recorrido simulado | Que los veintidós capítulos se puedan jugar de principio a fin |
 | 3. Geometría | Que los personajes, las zonas y las salidas sean alcanzables a pie |
-| 4. La Liahona y el árbol de la vida | El surco de la Liahona, el árbol, la barra y el río |
+| 4. La Liahona y el árbol de la vida | Que la Liahona no aparezca antes del capítulo 16, el árbol, la barra y el río |
 | 5. Los mundos nuevos de los capítulos 5 a 8 | El campamento, el desierto del sur y el valle de la visión, con su ambiente y sus efectos |
 | 6. Los modelos 3D de los personajes | Que cada personaje con modelo lo declare y que los `.glb` traigan sus animaciones |
 | 7. El ángel, los animales y la tentación | Los modelos del ángel, Labán y Zoram, el cabello de los ángeles en las dos representaciones, los tipos de esqueleto, los 17 animales repartidos y el paso del mercader con sus tres opciones |
@@ -329,7 +329,7 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 | 4 | `ciudad4` — Jerusalén de noche | El tesoro de Labán y la liberación de Zoram |
 | 5 | `campamento` — el valle de Lemuel | El regreso, la lectura de las planchas y el huerto sembrado |
 | 6 | `campamento` — el valle de Lemuel | El propósito de los anales y la genealogía de los antepasados |
-| 7 | `campamento`, `casaIsmael` y `desiertoSur` | El mandato de Lehi, la casa de Ismael a las afueras de Jerusalén, la vuelta con su familia, la rebelión y la Liahona |
+| 7 | `campamento`, `casaIsmael` y `desiertoSur` | El mandato de Lehi, la casa de Ismael a las afueras de Jerusalén, la vuelta con su familia y la rebelión |
 | 8 | `vision` — el valle de la visión | El árbol de la vida, el fruto, el río y el vapor de tinieblas |
 | 9 | `campamento` — el valle de Lemuel | Las dos planchas que Nefi debe grabar |
 | 10 | `campamento` — el valle de Lemuel | El Mesías que ha de venir, el bautismo y el olivo |
@@ -348,7 +348,7 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 
 Los mundos de la segunda mitad son propios de esta parte de la historia: el **campamento** incluye
 el altar de las planchas, un atril y un huerto de árboles de fruta; el **desierto del sur** tiene el
-campamento de Ismael y el surco por donde avanza la Liahona; la **casa de Ismael** está a las
+campamento de Ismael y el camino marcado entre las dunas; la **casa de Ismael** está a las
 afueras de Jerusalén, con la muralla y su puerta al fondo, el patio amurallado, el pozo y los
 camellos cargados para el viaje; el **valle de la visión** reúne el árbol
 de la vida, la barra de hierro y la masa de tinieblas del oeste; la **visión de Nefi** añade la
