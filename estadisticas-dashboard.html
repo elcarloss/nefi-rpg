@@ -62,8 +62,10 @@
         </div>
       </section>
 
-      <h2>Visitantes por Equipo</h2>
+      <h2>Visitantes por IP</h2>
       <div class="tabla" id="tabla-visitantes"></div>
+      <p class="nota">El país sale de la IP del visitante (ipwho.is); las IPs locales o privadas se dejan en blanco.</p>
+      <p class="nota" id="nota-paises" hidden></p>
 
       <h2>Sesiones Recientes</h2>
       <div class="tabla" id="tabla-sesiones"></div>
@@ -99,14 +101,19 @@
       leerEstadisticas,
       valorTarjeta,
       pintarTabla,
+      duracion,
       horaLocal
     } from "./src/panel/panel.js";
+    import { tablaVisitantes, consultarPaises } from "./src/panel/paises.js";
+    import { paisNombre } from "./src/motor/estadisticas.js";
 
     const login = montarLogin({ alEntrar: cargar });
     const aviso = $("#aviso-sesion");
     const estado = $("#estado-carga");
     const error = $("#panel-error");
+    const notaPaises = $("#nota-paises");
     const AVISO = "Solo la cuenta administradora puede ver este panel.";
+    let pintado = 0;
 
     async function cargar() {
       const sesion = sesionGuardada();
@@ -125,9 +132,13 @@
         $("#visitantes-unicos").textContent = valorTarjeta(panel, "visitantes") || "—";
         $("#tiempo-total").textContent = valorTarjeta(panel, "tiempo total") || "—";
         $("#duracion-media").textContent = valorTarjeta(panel, "duración media") || "—";
-        pintarTabla($("#tabla-visitantes"), panel.tablas[0]);
+        // La tabla de visitantes cambia la columna «Equipo» por «País».
+        const visitantes = tablaVisitantes(panel.tablas[0]);
+        const turno = ++pintado;
+        pintarTabla($("#tabla-visitantes"), visitantes);
         pintarTabla($("#tabla-sesiones"), panel.tablas[1]);
         estado.textContent = "Actualizado a las " + horaLocal();
+        await pintarPaises(visitantes, turno);
       } catch (e) {
         estado.textContent = "";
         // Sin sesión válida, o con una cuenta que no es la administradora:
@@ -141,6 +152,24 @@
         error.textContent = e.message || "No se pudieron cargar las estadísticas.";
         error.hidden = false;
       }
+    }
+
+    // El país de cada visitante se pide después de pintar la tabla, para que
+    // la consulta no retrase el panel. Si el panel se vuelve a pintar mientras
+    // tanto, esta tanda se descarta.
+    async function pintarPaises(visitantes, turno) {
+      const { paises, fallidas, limite } = await consultarPaises(visitantes.filas.map((fila) => fila.ip));
+      if (turno !== pintado) return;
+      for (const fila of visitantes.filas) {
+        const codigo = paises.get(String(fila.ip === undefined || fila.ip === null ? "" : fila.ip).trim());
+        fila.pais = codigo ? paisNombre(codigo) : "";
+      }
+      pintarTabla($("#tabla-visitantes"), visitantes);
+      notaPaises.textContent = fallidas.length
+        ? "No se pudo consultar el país de " + fallidas.length + (fallidas.length === 1 ? " visitante." : " visitantes.") +
+          (limite ? " ipwho.is alcanzó su límite de consultas: se volverá a intentar en " + duracion(limite) + "." : "")
+        : "";
+      notaPaises.hidden = !fallidas.length;
     }
 
     $("#btn-actualizar").addEventListener("click", cargar);

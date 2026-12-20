@@ -151,9 +151,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7379 comprobaciones, 0 fallos**.
+Estado actual: **7444 comprobaciones, 0 fallos**.
 
-La suite tiene veintidós secciones:
+La suite tiene veintitrés secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -179,6 +179,7 @@ La suite tiene veintidós secciones:
 | 20. Los capítulos 19 a 22 | Que los cuatro capítulos que cierran 1 Nefi tengan su mundo, sus pasos y sus citas; que el capítulo 19 salte del santuario a las montanas; que los nuevos mundos traigan su árbol, su vara y su voz; que los apóstoles tengan modelo 3D; y que ningún terreno se dispare hasta romper la malla |
 | 21. Las estadísticas del juego | Que solo la sesión de calarcon vea las estadísticas, que cada visita guarde usuario, IP y país, que el tiempo conectado y los usuarios registrados se cuenten bien, que una visita que cambia de red cuente en su última IP y que el servidor local lleve el mismo endpoint |
 | 22. Elegir Nivel por libros | Que los capítulos se agrupen por el libro del que vienen (1 Nefi, con sus 22 capítulos), que una cita que abarca dos capítulos siga siendo del mismo libro y que «Elegir Nivel» muestre primero los libros y después los niveles de ese libro |
+| 23. El panel de visitas | Que la columna «País» reemplace a «Equipo», que solo se consulten en ipwho.is las IPs públicas, que lo consultado se guarde en el navegador y que un 429 deje de consultar hasta que pase el tiempo de Retry-After |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—

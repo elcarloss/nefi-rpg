@@ -2827,5 +2827,137 @@ comprobar(!mainNiveles.includes("elegirLibro()") && !mainNiveles.includes("opcio
   "El menú no pasa por una pantalla intermedia de libros");
 console.log("   niveles disponibles: " + CAPITULOS.length);
 
+// ---------- 23. El panel de visitas: el país de cada IP ----------
+seccion("23. El panel de visitas: la columna País");
+
+const PAISES = await import("../src/panel/paises.js");
+
+// Solo se consulta lo público: lo local, lo privado y lo reservado se queda sin país.
+for (const ip of ["127.0.0.1", "10.0.0.5", "172.16.1.250", "172.31.255.255", "192.168.1.10", "169.254.1.1",
+  "100.64.0.1", "0.0.0.0", "192.0.2.1", "198.51.100.7", "203.0.113.9", "224.0.0.1", "255.255.255.255"]) {
+  comprobar(!PAISES.ipPublica(ip), "La IP " + ip + " no debe consultarse");
+}
+for (const ip of ["8.8.8.8", "1.1.1.1", "189.203.10.5", "172.15.0.1", "172.32.0.1", "100.63.255.255", "100.128.0.1", "11.0.0.1"]) {
+  comprobar(PAISES.ipPublica(ip), "La IP " + ip + " sí debe consultarse");
+}
+for (const texto of ["", "—", "IPv6", "esta computadora", "desconocida", "1.2.3", "1.2.3.4.5", "256.1.1.1", "01.2.3.4", "1.2.3.-4", "a.b.c.d", null, undefined]) {
+  comprobar(!PAISES.ipPublica(texto), "El texto " + String(texto) + " no es una IP pública");
+}
+
+// La tabla de visitantes: sin «Equipo» y con «País» detrás de la IP.
+const tablaServidor = {
+  titulos: ["Equipo", "IP", "Navegador", "Visitas", "Tiempo", "Capítulo", "Última vez"],
+  claves: ["equipo", "ip", "navegador", "visitas", "tiempo", "capitulo", "ultima vez"],
+  numericas: [false, false, false, true, true, true, true],
+  filas: [
+    { equipo: "esta computadora", ip: "127.0.0.1", navegador: "Chrome 120 · Windows", visitas: "3", tiempo: "2 min 00 s", capitulo: "7", "ultima vez": "20/12/2026 08:00" },
+    { equipo: "—", ip: "189.203.10.5", navegador: "Safari 17 · iOS", visitas: "1", tiempo: "45 s", capitulo: "—", "ultima vez": "19/12/2026 21:10" },
+    { equipo: "—", ip: "IPv6", navegador: "Firefox 121 · Linux", visitas: "2", tiempo: "1 min 05 s", capitulo: "3", "ultima vez": "18/12/2026 12:30" }
+  ],
+  vacia: "Todavía no hay visitas registradas."
+};
+const conPais = PAISES.tablaVisitantes(tablaServidor);
+comprobar(!conPais.titulos.includes("Equipo") && !conPais.claves.includes("equipo"), "La tabla de visitantes ya no trae la columna Equipo");
+comprobar(conPais.titulos.join("|") === "IP|País|Navegador|Visitas|Tiempo|Capítulo|Última vez",
+  "La columna País va detrás de la IP: " + conPais.titulos.join("|"));
+comprobar(conPais.numericas.join(",") === "false,false,false,true,true,true,true", "Solo las columnas numéricas siguen alineadas a la derecha");
+comprobar(conPais.filas.length === 3 && conPais.filas.every((f) => !("equipo" in f) && f.pais === ""),
+  "Las filas no traen equipo y su país empieza vacío");
+comprobar(conPais.filas[1].ip === "189.203.10.5" && conPais.filas[1].visitas === "1" && conPais.filas[1]["ultima vez"] === "19/12/2026 21:10",
+  "Los demás datos de cada fila se conservan");
+comprobar(conPais.vacia === tablaServidor.vacia, "La tabla vacía conserva su mensaje");
+comprobar(tablaServidor.titulos[0] === "Equipo" && tablaServidor.filas[0].equipo === "esta computadora", "La tabla original no se modifica");
+
+// La consulta a ipwho.is, con un servicio de mentira.
+const pedidos = [];
+const buscarFalso = (url) => {
+  pedidos.push(url);
+  const ip = url.split("/").pop();
+  if (ip === "9.9.9.9") return Promise.resolve({ ok: false, json: async () => ({}) });
+  if (ip === "7.7.7.7") return Promise.reject(new Error("sin red"));
+  return Promise.resolve({ ok: true, json: async () => ({ ip, success: true, country: "Mexico", country_code: "MX" }) });
+};
+const r1 = await PAISES.consultarPaises(["189.203.10.5", "127.0.0.1", "192.168.1.10", "IPv6", "189.203.10.5", "8.8.8.8"], { buscar: buscarFalso });
+comprobar(r1.paises.get("189.203.10.5") === "MX" && r1.paises.get("8.8.8.8") === "MX", "Las IPs públicas traen su código de país");
+comprobar(!r1.paises.has("127.0.0.1") && !r1.paises.has("192.168.1.10") && !r1.paises.has("IPv6"),
+  "Las IPs locales, las privadas y la etiqueta IPv6 no se consultan");
+comprobar(pedidos.length === 2 && pedidos.every((u) => u.startsWith("https://ipwho.is/")),
+  "Cada IP pública se consulta una sola vez en ipwho.is: " + pedidos.join(", "));
+comprobar(r1.fallidas.length === 0 && r1.limite === 0, "Sin fallos ni límite, no hay nada que reintentar");
+comprobar(almacen.has("nefi-rpg:paises"), "Lo consultado se guarda en este navegador");
+
+// Al abrir el panel otra vez, lo consultado no se vuelve a pedir; lo de hace
+// más de un mes, sí.
+const PAISES2 = await import("../src/panel/paises.js?recarga=1");
+const pedidos2 = [];
+const recargar = (url) => {
+  pedidos2.push(url);
+  return Promise.resolve({ ok: true, json: async () => ({ success: true, country_code: "US" }) });
+};
+const r2 = await PAISES2.consultarPaises(["189.203.10.5", "8.8.8.8", "127.0.0.1"], { buscar: recargar });
+comprobar(pedidos2.length === 0 && r2.paises.get("8.8.8.8") === "MX" && !r2.paises.has("127.0.0.1"),
+  "Al abrir el panel de nuevo, lo consultado no se vuelve a pedir");
+almacen.set("nefi-rpg:paises", JSON.stringify({
+  paises: { "8.8.8.8": ["MX", Date.now() - 40 * 86400000], "1.1.1.1": ["AU", Date.now()] },
+  bloqueadoHasta: 0
+}));
+const PAISES3 = await import("../src/panel/paises.js?recarga=2");
+const r2b = await PAISES3.consultarPaises(["8.8.8.8", "1.1.1.1"], { buscar: recargar });
+comprobar(pedidos2.length === 1 && pedidos2[0].endsWith("/8.8.8.8") && r2b.paises.get("8.8.8.8") === "US" && r2b.paises.get("1.1.1.1") === "AU",
+  "Lo guardado hace más de un mes se vuelve a consultar: " + pedidos2.join(", "));
+
+// Lo que falla se puede reintentar; lo que el servicio responde sin país, no.
+const r3 = await PAISES.consultarPaises(["9.9.9.9", "7.7.7.7"], { buscar: buscarFalso });
+comprobar(r3.paises.get("9.9.9.9") === "" && r3.paises.get("7.7.7.7") === "", "Una consulta que falla deja el país vacío");
+comprobar(r3.fallidas.join(",") === "9.9.9.9,7.7.7.7", "Las consultas fallidas se reintentan al actualizar: " + r3.fallidas.join(","));
+const sinPais = await PAISES.consultarPaises(["5.5.5.5"], {
+  buscar: async () => ({ ok: true, json: async () => ({ ip: "5.5.5.5", success: false, message: "Reserved range" }) })
+});
+comprobar(sinPais.paises.get("5.5.5.5") === "" && sinPais.fallidas.length === 0, "Si el servicio responde sin país, no se reintenta");
+const colgado = (url, init) => new Promise((resolver, rechazar) => {
+  init.signal.addEventListener("abort", () => rechazar(new Error("abortado")));
+});
+const r4 = await PAISES.consultarPaises(["4.4.4.4"], { buscar: colgado, espera: 30 });
+comprobar(r4.fallidas.join(",") === "4.4.4.4" && r4.paises.get("4.4.4.4") === "", "Una consulta que no responde se corta y se reintenta después");
+
+// Las consultas van de cuatro en cuatro, no todas a la vez.
+let enCurso = 0;
+let maximo = 0;
+const lento = async () => {
+  enCurso++;
+  maximo = Math.max(maximo, enCurso);
+  await new Promise((resolver) => setTimeout(resolver, 5));
+  enCurso--;
+  return { ok: true, json: async () => ({ success: true, country_code: "US" }) };
+};
+await PAISES.consultarPaises(Array.from({ length: 10 }, (_, i) => "11.0.0." + i), { buscar: lento });
+comprobar(maximo > 1 && maximo <= 4, "Como mucho hay cuatro consultas a la vez, hubo " + maximo);
+
+// El límite de consultas: con un 429 se deja de consultar y se espera lo que
+// dice Retry-After.
+const limitados = [];
+const limitar = (url) => {
+  limitados.push(url);
+  return Promise.resolve({ ok: false, status: 429, headers: { get: (nombre) => (nombre === "Retry-After" ? "600" : null) } });
+};
+const r5 = await PAISES.consultarPaises(["9.9.9.9", "7.7.7.7", "6.6.6.6", "4.4.4.4", "3.3.3.3"], { buscar: limitar });
+comprobar(limitados.length === 4 && r5.fallidas.length === 5 && r5.limite === 600,
+  "Con un 429 se deja de consultar y se espera lo que dice Retry-After: " + limitados.length + " consultas, " + r5.fallidas.length + " pendientes");
+const sinInsistir = [];
+const r6 = await PAISES.consultarPaises(["9.9.9.9", "3.3.3.3"], {
+  buscar: (url) => { sinInsistir.push(url); return Promise.resolve({ ok: true, json: async () => ({ success: true, country_code: "US" }) }); }
+});
+comprobar(sinInsistir.length === 0 && r6.fallidas.length === 2 && r6.limite > 0 && r6.limite <= 600, "Mientras dura el bloqueo no se consulta");
+const r7 = await PAISES.consultarPaises(["3.3.3.3"], { buscar: lento, ahora: () => Date.now() + 601000 });
+comprobar(r7.paises.get("3.3.3.3") === "US" && r7.limite === 0, "Pasada la espera se vuelve a consultar");
+
+// La página del panel usa la tabla sin «Equipo» y con «País».
+const panelHtml = fs.readFileSync(new URL("../estadisticas-dashboard.html", import.meta.url), "utf8");
+comprobar(panelHtml.includes("tablaVisitantes(panel.tablas[0])"), "El panel de estadísticas pinta la tabla sin Equipo y con País");
+comprobar(panelHtml.includes("await pintarPaises(visitantes, turno)") && panelHtml.includes("paisNombre(codigo)"),
+  "El panel consulta el país de cada IP y lo muestra con su nombre");
+comprobar(panelHtml.includes("duracion(limite)"), "El panel avisa cuando ipwho.is alcanza su límite de consultas");
+comprobar(!panelHtml.includes("Visitantes por Equipo"), "El encabezado del panel ya no habla de equipos");
+console.log("   ipwho.is: " + pedidos.length + " consultas en la prueba, " + r1.paises.size + " IPs públicas");
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);
