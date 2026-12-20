@@ -2365,8 +2365,51 @@ comprobar(C.leerSesion() === null, "Sin sesion guardada no hay ninguna");
 C.guardarSesion({ nombre: "nefi", token: "abc", expira: 123 });
 const sesion = C.leerSesion();
 comprobar(sesion && sesion.nombre === "nefi" && sesion.token === "abc", "La sesion se guarda y se lee");
+comprobar(JSON.parse(almacen.get(C.CLAVE_SESION)).api === C.BASE_NUBE, "La sesion guarda la API que la emitio");
+almacen.set(C.CLAVE_SESION, JSON.stringify({ nombre: "nefi", token: "local", expira: 123 }));
+comprobar(C.leerSesion() === null, "Una sesion antigua sin API no se reutiliza");
+almacen.set(C.CLAVE_SESION, JSON.stringify({ nombre: "nefi", token: "ajeno", expira: 123, api: "https://otro.example" }));
+comprobar(C.leerSesion() === null, "Una sesion de otra API no se reutiliza en esta");
+C.guardarSesion({ nombre: "nefi", token: "abc", expira: 123 });
 C.borrarSesion();
 comprobar(C.leerSesion() === null, "Al salir de la cuenta, la sesion se borra");
+
+// El juego (Worker) y un panel local abiertos en el mismo origen no comparten
+// sesion ni clave de cifrado.
+{
+  const previoAlmacen = globalThis.localStorage;
+  const previoDocument = globalThis.document;
+  const previoLocation = globalThis.location;
+  const guardado = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (guardado.has(k) ? guardado.get(k) : null),
+    setItem: (k, v) => guardado.set(k, String(v)),
+    removeItem: (k) => guardado.delete(k)
+  };
+  try {
+    globalThis.location = { origin: "https://lmrpg.elnodo.cc" };
+    globalThis.document = { querySelector: () => ({ content: "https://nefi-rpg.davburgos7.workers.dev" }) };
+    const worker = await import(new URL("../src/motor/cuenta.js?prueba=worker", import.meta.url).href);
+    globalThis.document = { querySelector: () => null };
+    const local = await import(new URL("../src/motor/cuenta.js?prueba=local", import.meta.url).href);
+    comprobar(worker.BASE_NUBE === "https://nefi-rpg.davburgos7.workers.dev" && local.BASE_NUBE === "",
+      "El Worker del juego y el panel local usan APIs distintas");
+    worker.guardarSesion({ nombre: "calarcon", token: "token-worker", expira: 123 });
+    local.guardarSesion({ nombre: "calarcon", token: "token-local", expira: 123 });
+    comprobar(worker.leerSesion()?.token === "token-worker" && local.leerSesion()?.token === "token-local",
+      "Entrar al panel local no pisa la sesion del Worker");
+    worker.guardarClaveLocal("calarcon", new Uint8Array([1, 2, 3]));
+    local.guardarClaveLocal("calarcon", new Uint8Array([4, 5, 6]));
+    comprobar(worker.leerClaveLocal("calarcon")[0] === 1 && local.leerClaveLocal("calarcon")[0] === 4,
+      "El Worker y el panel local no comparten la clave de cifrado");
+    local.borrarSesion();
+    comprobar(worker.leerSesion()?.token === "token-worker", "Salir del panel local no cierra la sesion del juego");
+  } finally {
+    globalThis.localStorage = previoAlmacen;
+    globalThis.document = previoDocument;
+    globalThis.location = previoLocation;
+  }
+}
 
 // El codigo del juego: el invitado no deja rastro y el panel de cuenta existe.
 const mainTexto = fs.readFileSync(new URL("../src/main.js", import.meta.url), "utf8");

@@ -15,7 +15,16 @@ function baseNube() {
   try {
     if (typeof document !== "undefined" && document.querySelector) {
       const meta = document.querySelector('meta[name="nube"]');
-      if (meta && meta.content) return meta.content.replace(/\/+$/, "");
+      if (meta && meta.content) {
+        const limpia = meta.content.trim().replace(/\/+$/, "");
+        try {
+          const url = new URL(limpia);
+          if (typeof location !== "undefined" && url.origin === location.origin) return "";
+          return url.href.replace(/\/+$/, "");
+        } catch (e) {
+          return limpia;
+        }
+      }
     }
   } catch (e) {
     /* sin documento: mismo origen */
@@ -142,14 +151,21 @@ function almacenamiento() {
   }
 }
 
+// Cada API guarda su sesion aparte: entrar al panel local no pisa la sesion
+// del Worker del juego aunque ambos se abran en el mismo origen.
+function claveSesion() {
+  return CLAVE_SESION + (BASE_NUBE ? "|" + encodeURIComponent(BASE_NUBE) : "");
+}
+
 export function guardarSesion(info) {
   const mem = almacenamiento();
   if (!mem) return false;
   try {
-    mem.setItem(CLAVE_SESION, JSON.stringify({
+    mem.setItem(claveSesion(), JSON.stringify({
       nombre: info.nombre,
       token: info.token,
-      expira: info.expira || 0
+      expira: info.expira || 0,
+      api: BASE_NUBE
     }));
     return true;
   } catch (e) {
@@ -161,10 +177,13 @@ export function leerSesion() {
   const mem = almacenamiento();
   if (!mem) return null;
   try {
-    const texto = mem.getItem(CLAVE_SESION);
+    const texto = mem.getItem(claveSesion());
     if (!texto) return null;
     const datos = JSON.parse(texto);
     if (!datos || typeof datos.nombre !== "string" || typeof datos.token !== "string") return null;
+    // La sesion pertenece a la API que la emitio. Una sesion antigua sin
+    // origen, o emitida por otro servidor, no se reutiliza en este.
+    if (typeof datos.api !== "string" || datos.api !== BASE_NUBE) return null;
     return datos;
   } catch (e) {
     return null;
@@ -175,10 +194,17 @@ export function borrarSesion() {
   const mem = almacenamiento();
   if (!mem) return;
   try {
-    mem.removeItem(CLAVE_SESION);
+    mem.removeItem(claveSesion());
   } catch (e) {
     /* sin almacenamiento */
   }
+}
+
+// Cada API tiene su propia clave de cifrado: la del Worker y la del servidor
+// local no deben compartir casilla aunque se abran en el mismo origen.
+function claveDeCifrado(nombre) {
+  const servidor = BASE_NUBE ? encodeURIComponent(BASE_NUBE) + ":" : "";
+  return PREFIJO_CLAVE + servidor + nombre;
 }
 
 // La clave de cifrado se queda en este equipo (igual que la partida local):
@@ -188,7 +214,7 @@ export function guardarClaveLocal(nombre, bytes) {
   const mem = almacenamiento();
   if (!mem) return false;
   try {
-    mem.setItem(PREFIJO_CLAVE + nombre, aBase64(bytes));
+    mem.setItem(claveDeCifrado(nombre), aBase64(bytes));
     return true;
   } catch (e) {
     return false;
@@ -199,7 +225,7 @@ export function leerClaveLocal(nombre) {
   const mem = almacenamiento();
   if (!mem) return null;
   try {
-    const texto = mem.getItem(PREFIJO_CLAVE + nombre);
+    const texto = mem.getItem(claveDeCifrado(nombre));
     return texto ? deBase64(texto) : null;
   } catch (e) {
     return null;
@@ -210,7 +236,7 @@ export function borrarClaveLocal(nombre) {
   const mem = almacenamiento();
   if (!mem) return;
   try {
-    mem.removeItem(PREFIJO_CLAVE + nombre);
+    mem.removeItem(claveDeCifrado(nombre));
   } catch (e) {
     /* sin almacenamiento */
   }

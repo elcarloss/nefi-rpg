@@ -1368,13 +1368,20 @@ async function abrirEstadisticas() {
       ui.estadisticas({ cargando: true });
       let datos = null;
       let problema = "";
+      let caducada = false;
       try {
         datos = await nube.estadisticas(cuenta.token);
       } catch (e) {
-        problema = (e && e.message) || "No se pudieron cargar las estadísticas.";
+        if (e && e.estado === 401) {
+          caducada = true;
+          problema = "Tu sesión ya no es válida. Vuelve a entrar desde Mi cuenta.";
+          salirCuenta();
+        } else {
+          problema = (e && e.message) || "No se pudieron cargar las estadísticas.";
+        }
       }
       const accion = await ui.estadisticas({ datos, problema });
-      if (accion !== "actualizar") break;
+      if (accion !== "actualizar" || caducada) break;
     }
   } finally {
     if (G.modo === "pausa") G.modo = modo;
