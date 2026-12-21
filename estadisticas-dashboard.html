@@ -7,6 +7,7 @@
   <title>Panel de Estadísticas - Nefi RPG</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="vendor/leaflet.css">
 </head>
 <body>
   <main>
@@ -70,6 +71,10 @@
       <h2>Sesiones Recientes</h2>
       <div class="tabla" id="tabla-sesiones"></div>
       <p class="nota">Se muestran las 100 sesiones más recientes. El tiempo cuenta solo mientras la pestaña está a la vista.</p>
+
+      <h2>Mapa de visitantes</h2>
+      <div class="mapa" id="mapa-visitas"></div>
+      <p class="nota" id="nota-mapa">Los puntos celestes salen de la IP del visitante; los naranjas, de la posición que el jugador compartió a mano.</p>
     </section>
   </main>
 
@@ -92,6 +97,8 @@
     });
   </script>
 
+  <script src="vendor/leaflet.js"></script>
+
   <script type="module">
     import {
       $,
@@ -101,10 +108,12 @@
       leerEstadisticas,
       valorTarjeta,
       pintarTabla,
+      pedir,
       duracion,
       horaLocal
     } from "./src/panel/panel.js";
     import { tablaVisitantes, consultarPaises } from "./src/panel/paises.js";
+    import { mostrarMapa } from "./src/panel/mapa.js";
     import { paisNombre } from "./src/motor/estadisticas.js";
 
     const login = montarLogin({ alEntrar: cargar });
@@ -112,6 +121,7 @@
     const estado = $("#estado-carga");
     const error = $("#panel-error");
     const notaPaises = $("#nota-paises");
+    const notaMapa = $("#nota-mapa");
     const AVISO = "Solo la cuenta administradora puede ver este panel.";
     let pintado = 0;
 
@@ -139,6 +149,7 @@
         pintarTabla($("#tabla-sesiones"), panel.tablas[1]);
         estado.textContent = "Actualizado a las " + horaLocal();
         await pintarPaises(visitantes, turno);
+        await cargarMapa(sesion.token, turno);
       } catch (e) {
         estado.textContent = "";
         // Sin sesión válida, o con una cuenta que no es la administradora:
@@ -170,6 +181,36 @@
           (limite ? " ipwho.is alcanzó su límite de consultas: se volverá a intentar en " + duracion(limite) + "." : "")
         : "";
       notaPaises.hidden = !fallidas.length;
+    }
+
+    // Los puntos del mapa: los guarda el geolocalizador, que vive en el
+    // equipo donde corre el juego. En la nube no está, y el panel lo dice.
+    async function cargarMapa(token, turno) {
+      try {
+        const respuesta = await pedir("/api/ubicaciones", token);
+        if (turno !== pintado) return;
+        if (respuesta.estado === 404 || respuesta.estado === 503) {
+          notaMapa.textContent = "Este servidor no tiene geolocalizador: los puntos del mapa solo se ven cuando el juego corre en el equipo donde está el servicio.";
+          return;
+        }
+        if (!respuesta.ok) {
+          notaMapa.textContent = "No se pudieron cargar los puntos del mapa.";
+          return;
+        }
+        let datos = null;
+        try {
+          datos = JSON.parse(respuesta.texto);
+        } catch (e) {
+          datos = null;
+        }
+        const visitantes = datos && Array.isArray(datos.visitantes) ? datos.visitantes : [];
+        const resultado = await mostrarMapa($("#mapa-visitas"), visitantes);
+        notaMapa.textContent = resultado.mensaje +
+          " Los celestes salen de la IP del visitante; los naranjas, de la posición que el jugador compartió a mano.";
+      } catch (e) {
+        // El mapa es lo de más: si falla, las estadísticas de arriba siguen.
+        notaMapa.textContent = "No se pudo cargar el mapa: " + (e && e.message ? e.message : "el servidor no respondió.");
+      }
     }
 
     $("#btn-actualizar").addEventListener("click", cargar);

@@ -28,11 +28,15 @@ import { VERSICULOS } from "./datos/versiculos.js";
 import * as J from "./juego.js";
 import { resolverColision } from "./motor/colisiones.js";
 import { crearVisitas } from "./motor/visitas.js";
+import { crearUbicacion } from "./motor/ubicacion.js";
 import { esAdministrador } from "./motor/estadisticas.js";
 import { crearRetoUI } from "./motor/retoUI.js";
 
 const ui = crearInterfaz();
 const visitas = crearVisitas();
+// La ubicación solo se pide cuando el jugador lo elige: el módulo no hace
+// nada hasta que se llama a compartir().
+const ubicacion = crearUbicacion({ sesion: () => visitas.sesion });
 
 // La cuenta con la que se esta jugando. Sin cuenta el juego va en modo
 // invitado: la partida no se guarda en ningun sitio.
@@ -1133,12 +1137,20 @@ function accionesDelMenu() {
     { id: "continuar", texto: "Continuar", principal: true },
     { id: "reiniciar", texto: "Reiniciar capítulo" },
     { id: "niveles", texto: "Elegir Nivel" },
+    { id: "ubicacion", texto: "Compartir ubicación" },
     { id: "sonido", texto: audio.activo ? "Sonido: sí" : "Sonido: no" }
   ];
   if (cuenta) acciones.push({ id: "cuenta", texto: "Mi cuenta (" + cuenta.nombre + ")" });
   if (esAdmin()) acciones.push({ id: "estadisticas", texto: "Estadísticas" });
   acciones.push({ id: "titulo", texto: "Volver al título" });
   return acciones;
+}
+
+// Compartir la ubicación es cosa del jugador: el botón es el consentimiento.
+// Lo que se guarda es un punto en el mapa y ni el nombre ni la cuenta.
+async function compartirUbicacion() {
+  const respuesta = await ubicacion.compartir(cuenta ? cuenta.token : "");
+  ui.aviso(respuesta.mensaje, respuesta.ok ? 3400 : 4600);
 }
 
 async function abrirMenu() {
@@ -1163,6 +1175,9 @@ async function abrirMenu() {
     G.modo = "jugando";
   } else if (op === "estadisticas") {
     await abrirEstadisticas();
+    G.modo = "jugando";
+  } else if (op === "ubicacion") {
+    await compartirUbicacion();
     G.modo = "jugando";
   } else if (op === "sonido") {
     audio.alternar();
@@ -1414,6 +1429,7 @@ async function mostrarTitulo() {
     acciones.push({ id: "invitado", texto: "Jugar como invitado" });
     acciones.push({ id: "niveles", texto: "Elegir Nivel" });
   }
+  acciones.push({ id: "ubicacion", texto: "Compartir ubicación" });
   if (esAdmin()) acciones.push({ id: "estadisticas", texto: "Estadísticas" });
   document.getElementById("titulo-nota").textContent = cuenta
     ? "Sesión de " + cuenta.nombre + ". La partida se guarda en este equipo y en la nube, cifrada."
@@ -1432,6 +1448,9 @@ async function mostrarTitulo() {
   } else if (id === "estadisticas") {
     await abrirEstadisticas();
     await mostrarTitulo();
+  } else if (id === "ubicacion") {
+    // El aviso se ve sobre el mismo título: no hace falta volver a dibujarlo.
+    await compartirUbicacion();
   } else if (id === "invitado") {
     ui.aviso("Modo invitado: tu partida no se guardará", 3200);
     await iniciarCapitulo(1, null);

@@ -136,6 +136,53 @@ de quien es y no se cree un nombre que le mande el navegador. Las visitas viven
 30 dias. Las direcciones IP son datos personales: se guardan para poder
 geolocalizar en el futuro y solo las ve calarcon.
 
+### El geolocalizador
+
+El juego sabe en que parte del mundo esta cada jugador. Hay dos caminos, y los dos
+terminan en el mismo mapa:
+
+- **Por IP**: cada visita nueva se manda al geolocalizador, que consulta de que
+  pais y ciudad viene esa direccion. Es una estimacion: da la ciudad, no la calle.
+- **Por GPS**: el jugador elige «Compartir ubicacion» en el menu (o en el titulo).
+  Ahi esta su consentimiento: hasta que no lo elige, el juego no pide nada. Se
+  guardan las coordenadas y la precision, y nada mas.
+
+El boton se llama «Compartir ubicacion» porque es lo que hace: el jugador decide.
+El juego nunca pide la posicion al abrirse.
+
+Quien mira el resultado es el administrador: en el panel de estadisticas hay un
+mapa del mundo con un punto por visitante. Los celestes son los que se supieron
+por la IP; los naranjas, los que compartieron su posicion. El punto de cada
+navegador se guarda con una cookie, para que el mismo jugador no aparezca como
+uno nuevo cada vez que abre el juego.
+
+El geolocalizador es un servicio aparte (`../geolocalizador`), con su base de
+datos y su propio panel. Este servidor local habla con el mediante dos rutas:
+
+| Ruta | Qué hace |
+| --- | --- |
+| `POST /api/ubicacion` | Guarda la posicion que el jugador compartio. Exige `consent: true` y coordenadas validas |
+| `GET /api/ubicaciones` | Los puntos del mapa. Desde este equipo se ven sin token; desde otro, o por el tunel, hace falta la sesion de calarcon |
+
+El identificador del visitante es un codigo al azar (la cookie `nefi_visitante`),
+no un nombre ni una cuenta: con el se puede saber que es la misma persona sin
+saber quien es. Las visitas por IP se mandan en segundo plano, sin ralentizar el
+juego, y las IPs locales o privadas no se mandan: no se pueden geolocalizar.
+
+En la nube el geolocalizador no esta: el Worker responde `503` y el panel avisa
+de que los puntos solo se ven en el equipo donde corre el servicio.
+
+Las peticiones que llegan por el tunel de Cloudflare cuentan como si vinieran de
+otra maquina (entran desde `127.0.0.1`, pero con cabeceras de Cloudflare): por
+el tunel, los puntos del mapa tambien piden la sesion de calarcon.
+
+La direccion y la clave del servicio salen del entorno:
+
+```bash
+GEO_URL=http://127.0.0.1:8098   # donde vive el geolocalizador
+GEO_KEY=gpk_...                 # la clave del proyecto (si no, se lee del archivo)
+```
+
 ### En la app de Android
 
 La app pide permiso de internet solo para la sincronizacion de la cuenta; el
@@ -151,9 +198,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7472 comprobaciones, 0 fallos**.
+Estado actual: **7510 comprobaciones, 0 fallos**.
 
-La suite tiene veintitrés secciones:
+La suite tiene veinticuatro secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -180,6 +227,7 @@ La suite tiene veintitrés secciones:
 | 21. Las estadísticas del juego | Que solo la sesión de calarcon vea las estadísticas, que cada visita guarde usuario, IP y país, que el tiempo conectado y los usuarios registrados se cuenten bien, que una visita que cambia de red cuente en su última IP y que el servidor local lleve el mismo endpoint |
 | 22. Elegir Nivel por libros | Que los capítulos se agrupen por el libro del que vienen (1 Nefi, con sus 22 capítulos), que una cita que abarca dos capítulos siga siendo del mismo libro y que «Elegir Nivel» muestre primero los libros y después los niveles de ese libro |
 | 23. El panel de visitas | Que la columna «País» reemplace a «Equipo», que solo se consulten en ipwho.is las IPs públicas, que lo consultado se guarde en el navegador y que un 429 deje de consultar hasta que pase el tiempo de Retry-After |
+| 24. La ubicación que comparte el jugador | Que el módulo de la ubicación mande el consentimiento y las coordenadas, que rechace una posición imposible, que avise en vez de romper el juego, que no pida dos posiciones a la vez, que el servidor exija el consentimiento y topa las ubicaciones, y que el panel traiga el mapa |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -199,21 +247,28 @@ src/
   motor/              Entrada, audio, guardado, mundo, personajes, UI, ruido, colisiones, ambientes
                       cuenta.js: cuentas de usuario, cifrado en el navegador y API de la nube
                       visitas.js: avisos de inicio, latido y fin de cada visita, con su sesión
+                      ubicacion.js: la posición que el jugador comparte, solo cuando él lo pide
                       estadisticas.js: la sección de estadísticas (solo calarcon) y su formato
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
+                      mundo.geojson: el mapa del mundo del panel de estadísticas
+  panel/              Lógica de las páginas del panel: cuenta, tablas, países y mapa
 tools/
   servidor.py         Servidor local de desarrollo, sin caché, con la API de cuentas
+  geolocalizador.py   Cliente del servicio de geolocalización (visitas por IP y GPS)
   pruebas.mjs         Suite de pruebas sin navegador
+  pruebas_servidor.py Pruebas del servidor local con un geolocalizador de mentira
 nube/                 El Worker de Cloudflare: la API de cuentas y el despliegue
                       src/index.js: el Worker; wrangler.toml: la configuración
 android/              Proyecto de Android: el APK con el juego dentro (ver «Android»)
 modelos/              Los 20 modelos .glb: la familia, la gente de la ciudad, los animales,
                       Zoram, Labán y el ángel
 vendor/
+  leaflet.js          Leaflet (BSD-2-Clause), para el mapa del panel
+  leaflet.css
   three.module.js     three.js r187 (MIT), servido en local para evitar CDN
   three.core.js
   addons/             GLTFLoader y sus utilidades, tambien en local

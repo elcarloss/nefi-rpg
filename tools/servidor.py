@@ -19,6 +19,8 @@ Rutas propias:
   POST /api/visita    registra el inicio, los latidos y el fin de una visita
   GET  /estadisticas  panel de visitas (solo desde esta computadora)
   POST /api/borrar    vacía las estadísticas (solo desde esta computadora)
+  POST /api/ubicacion      guarda la posición que el jugador comparte a mano
+  GET  /api/ubicaciones    los puntos del mapa (solo la sesión de calarcon)
 
 Y la API de las cuentas, que es el espejo local de la del Worker de
 Cloudflare (nube/src/index.js):
@@ -32,9 +34,11 @@ Cloudflare (nube/src/index.js):
 
 Las visitas se guardan en visitas.json y las cuentas en nube_local.json, en la
 raíz del proyecto. Esos archivos contienen datos de este equipo: no se sirven
-por HTTP ni se versionan.
+por HTTP ni se versionan. Las pruebas usan otras rutas, con las variables
+NEFI_VISITAS y NEFI_NUBE.
 """
 import html
+import hashlib
 import http.server
 import ipaddress
 import json
@@ -50,15 +54,22 @@ import time
 from functools import partial
 from urllib.parse import unquote, urlsplit
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import geolocalizador
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ARCHIVO_VISITAS = os.path.join(RAIZ, "visitas.json")
-ARCHIVO_NUBE = os.path.join(RAIZ, "nube_local.json")
+ARCHIVO_VISITAS = os.environ.get("NEFI_VISITAS", os.path.join(RAIZ, "visitas.json"))
+ARCHIVO_NUBE = os.environ.get("NEFI_NUBE", os.path.join(RAIZ, "nube_local.json"))
 
 LATIDO_MAX = 60      # segundos que se suman como máximo entre dos avisos
 CUERPO_MAX = 4096    # bytes máximos que se aceptan en un POST
 CUERPO_PARTIDA = 300000  # la partida cifrada es mas grande que una visita
 SESIONES_RECIENTES = 100
 ID_SESION = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+# El identificador del visitante en el geolocalizador: un código al azar, sin
+# datos personales, que el navegador conserva en una cookie.
+ID_VISITANTE = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
+COOKIE_VISITANTE = "nefi_visitante"
 EVENTOS = ("inicio", "latido", "pausa", "vuelve", "fin")
 LOCALES = ("127.0.0.1", "::1")
 ADMIN = "calarcon"   # el único usuario que puede ver las estadísticas
@@ -136,12 +147,37 @@ def ip_es_privada(ip):
     return direccion is not None and (direccion.is_private or direccion.is_loopback)
 
 
+def ip_global(ip):
+    """True si la IP es pública: la única que se puede geolocalizar."""
+    direccion = _direccion(ip)
+    if direccion is None:
+        return False
+    if direccion.is_private or direccion.is_loopback or direccion.is_link_local:
+        return False
+    if direccion.is_multicast or direccion.is_reserved or direccion.is_unspecified:
+        return False
+    return bool(direccion.is_global)
+
+
+def avisar_geo(geo, visitante, ip):
+    """Manda una visita nueva al geolocalizador, sin esperar a respuesta.
+
+    Las IPs locales y privadas no se mandan: no se pueden geolocalizar. La
+    petición va en un hilo aparte para que el juego no espere.
+    """
+    if geo is None or not ip_global(ip):
+        return False
+    threading.Thread(target=geo.registrar_ip, args=(visitante, ip), daemon=True).start()
+    return True
+
+
 # Los mismos topes y las mismas formas que el Worker (nube/src/index.js), para
 # que lo que se prueba en local sea lo que pasa en la nube.
 CUENTAS_POR_DIA = 200
 CUENTAS_POR_EQUIPO = 5
 FALLIDOS_POR_EQUIPO = 30
 VISITAS_POR_EQUIPO = 2000
+UBICACIONES_POR_EQUIPO = 50
 SAL_RE = re.compile(r"^[A-Za-z0-9+/=]{20,40}$")
 HUELLA_RE = re.compile(r"^[A-Za-z0-9+/=]{40,60}$")
 
@@ -470,6 +506,15 @@ def numero(valor):
     return valor if valor > 0 else 0
 
 
+def decimal(valor):
+    """Un número de los que llegan: None si no es un número de verdad."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    if not math.isfinite(valor):
+        return None
+    return float(valor)
+
+
 # Una visita con las mismas unidades que manda el Worker: milisegundos y segundos.
 def visita_de(s):
     return {
@@ -750,12 +795,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
     visitas = None
     hosts_validos = frozenset()
+    geo = None
+    _cookie = None
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.send_header("Pragma", "no-cache")
         self.send_header("Expires", "0")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if self._cookie:
+            self.send_header("Set-Cookie", self._cookie)
         super().end_headers()
 
     def log_message(self, formato, *args):
@@ -818,6 +867,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
     def es_local(self):
         return self.client_address[0] in LOCALES
 
+    def es_local_sin_tunel(self):
+        """True si la petición viene de este equipo y no del túnel de Cloudflare.
+
+        El túnel entra desde esta misma máquina, así que por la dirección no
+        se puede saber de dónde viene: se mira si trae las cabeceras que pone
+        Cloudflare. Un navegador de aquí puede fingirlas, pero con eso solo se
+        quita el acceso, nunca se lo da.
+        """
+        if self.headers.get("CF-Ray") or self.headers.get("CF-Connecting-IP"):
+            return False
+        return self.client_address[0] in LOCALES
+
     def pais_de(self):
         # El país que da Cloudflare con cada petición, si llega por el túnel.
         if self.client_address[0] not in LOCALES:
@@ -878,6 +939,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return self._leer_progreso()
         if ruta == "/api/estadisticas":
             return self._estadisticas()
+        if ruta == "/api/ubicaciones":
+            return self._ubicaciones()
         if ruta.startswith("/api/") or self.ruta_oculta(ruta):
             return self.texto(404, "No encontrado\n")
         if escritura:
@@ -931,6 +994,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return self._entrar()
         if ruta == "/api/progreso":
             return self._guardar_progreso()
+        if ruta == "/api/ubicacion":
+            return self._ubicacion()
         self.texto(404, "No encontrado\n")
 
     def do_OPTIONS(self):
@@ -1122,7 +1187,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # El usuario no se cree a ciegas: sale de la sesión abierta, si la hay.
         token = datos.get("token")
         usuario = self.nube.sesion(token) if isinstance(token, str) and token else ""
-        self.visitas.registrar(
+        nueva = self.visitas.registrar(
             sesion,
             ip,
             self.headers.get("User-Agent", ""),
@@ -1132,7 +1197,100 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             usuario or "",
             self.pais_de(),
         )
+        # Una visita nueva se geolocaliza por IP, en segundo plano: el juego
+        # no espera a que el servicio conteste.
+        if nueva:
+            avisar_geo(self.geo, self._visitante(), ip)
         self.responder(204, "text/plain; charset=utf-8")
+
+    # --- Ubicación ---
+
+    def _visitante(self):
+        """Un identificador opaco y estable de este navegador.
+
+        Va en una cookie: el mismo navegador conserva el mismo identificador
+        aunque cierre el juego y lo vuelva a abrir, para que en el mapa no
+        aparezca un punto nuevo cada vez. Si el navegador no guarda cookies,
+        se usa un resumen de la dirección y del navegador, que da el mismo
+        resultado en la práctica.
+        """
+        valor = ""
+        for parte in (self.headers.get("Cookie") or "").split(";"):
+            nombre, _, contenido = parte.strip().partition("=")
+            if nombre == COOKIE_VISITANTE:
+                valor = unquote(contenido).strip()
+        if not ID_VISITANTE.match(valor):
+            valor = "v" + hashlib.sha256(
+                ("%s|%s" % (self.ip_cliente(), self.headers.get("User-Agent", ""))).encode("utf-8")
+            ).hexdigest()[:24]
+            self._cookie = "%s=%s; Path=/; Max-Age=31536000; SameSite=Lax" % (
+                COOKIE_VISITANTE,
+                valor,
+            )
+        return valor
+
+    def _ubicacion(self):
+        """Guarda la posición que el jugador compartió a mano."""
+        datos = self.leer_json()
+        if not isinstance(datos, dict):
+            return self._error_json("Datos inválidos")
+        # Sin consentimiento explícito no se guarda nada.
+        if datos.get("consent") is not True:
+            return self._error_json("Se requiere consentimiento explícito")
+        latitud = decimal(datos.get("latitude"))
+        longitud = decimal(datos.get("longitude"))
+        precision = decimal(datos.get("accuracy_m"))
+        if latitud is None or latitud < -90 or latitud > 90:
+            return self._error_json("Latitud no válida")
+        if longitud is None or longitud < -180 or longitud > 180:
+            return self._error_json("Longitud no válida")
+        if precision is None or precision < 0:
+            precision = 0
+        if precision > 100000:
+            precision = 100000
+        if not self.geo or not self.geo.configurado():
+            return self._error_json(
+                "El geolocalizador no está configurado en este servidor", 503
+            )
+        # Un tope por equipo y día: sin él, cualquiera podría llenar el mapa
+        # mandando posiciones sin parar.
+        ip = self.ip_cliente()
+        dia = time.strftime("%Y-%m-%d")
+        if self.nube.contador("ug:%s:%s" % (ip, dia)) >= UBICACIONES_POR_EQUIPO:
+            return self._error_json(
+                "Demasiadas ubicaciones desde este equipo. Inténtalo más tarde.", 429
+            )
+        self.nube.sumar_contador("ug:%s:%s" % (ip, dia))
+        visitante = self._visitante()
+        if not self.geo.registrar_gps(visitante, latitud, longitud, precision):
+            return self._error_json(
+                self.geo.ultimo_error or "No se pudo guardar la ubicación.", 502
+            )
+        self._json(200, {"ok": True, "mensaje": "Ubicación compartida."})
+
+    def _ubicaciones(self):
+        """Los puntos del mapa.
+
+        Igual que el panel de estadísticas: desde este equipo se ven sin más.
+        Desde otra máquina, o a través del túnel de Cloudflare, hace falta la
+        sesión de calarcon.
+        """
+        if not self.es_local_sin_tunel():
+            usuario = self._usuario_de_sesion()
+            if not usuario:
+                return self._error_json("Sesión no válida", 401)
+            if usuario != ADMIN:
+                return self._error_json("Solo calarcon puede ver las ubicaciones", 403)
+        if not self.geo or not self.geo.configurado():
+            return self._error_json(
+                "El geolocalizador no está configurado en este servidor", 503
+            )
+        visitantes = self.geo.visitantes()
+        self._json(200, {
+            "generado": int(time.time() * 1000),
+            "count": len(visitantes),
+            "visitantes": visitantes,
+        })
 
     def _borrar_visitas(self):
         if not self.es_local() or not self.mismo_origen():
@@ -1160,6 +1318,7 @@ def main():
 
     Manejador.visitas = Visitas(ARCHIVO_VISITAS)
     Manejador.nube = Nube(ARCHIVO_NUBE)
+    Manejador.geo = geolocalizador.Geo()
     Manejador.hosts_validos = frozenset(
         ["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]
         + [h.lower() for h in hosts]
@@ -1191,6 +1350,14 @@ def main():
         etiqueta = "En la red local:" if h == ip and h != "127.0.0.1" else "Juego en"
         print("%s http://%s:%d/" % (etiqueta, h, puerto), flush=True)
     print("Estadísticas: http://127.0.0.1:%d/estadisticas" % puerto, flush=True)
+    if Manejador.geo and Manejador.geo.configurado():
+        print("Geolocalizador: %s" % Manejador.geo.url, flush=True)
+    else:
+        print(
+            "Geolocalizador: sin clave de proyecto (GEO_KEY o "
+            "../geolocalizador/data/nefi-rpg.key)",
+            flush=True,
+        )
 
     try:
         while True:

@@ -588,12 +588,23 @@ async function estadisticas(req, env) {
 
 // ---------- Rutas ----------
 
+// El geolocalizador es un servicio que corre en el equipo donde está el
+// juego, no en la nube: desde aquí no se puede alcanzar.
+function sinGeolocalizador() {
+  return error(
+    "El geolocalizador solo funciona en el servidor local del juego.",
+    503
+  );
+}
+
 async function api(req, env, ruta) {
   if (ruta === "/api/salud" && req.method === "GET") {
     return json({ ok: true, servicio: "nefi-rpg" });
   }
   if (ruta === "/api/visita" && req.method === "POST") return registrarVisita(req, env);
   if (ruta === "/api/estadisticas" && req.method === "GET") return estadisticas(req, env);
+  if (ruta === "/api/ubicacion" && req.method === "POST") return sinGeolocalizador();
+  if (ruta === "/api/ubicaciones" && req.method === "GET") return sinGeolocalizador();
   if (ruta === "/api/registro" && req.method === "POST") return registrar(req, env);
   if (ruta.startsWith("/api/usuario/") && req.method === "GET") return verUsuario(req, env, ruta);
   if (ruta === "/api/sesion" && req.method === "POST") return entrar(req, env);

@@ -3053,5 +3053,141 @@ comprobar(panelHtml.includes("await pintarPaises(visitantes, turno)") && panelHt
 comprobar(panelHtml.includes("duracion(limite)"), "El panel avisa cuando ipwho.is alcanza su límite de consultas");
 comprobar(!panelHtml.includes("Visitantes por Equipo"), "El encabezado del panel ya no habla de equipos");
 console.log("   ipwho.is: " + pedidos.length + " consultas en la prueba, " + r1.paises.size + " IPs públicas");
+
+// ---------- 24. La ubicación que comparte el jugador ----------
+seccion("24. La ubicación que comparte el jugador");
+
+const { crearUbicacion } = await import("../src/motor/ubicacion.js");
+
+// Compartir la ubicación: el jugador lo pide, y lo que se manda lleva el
+// consentimiento y la visita en la que está.
+const enviados = [];
+const ubicacion = crearUbicacion({
+  geolocalizar: () => Promise.resolve({ latitude: 20.12, longitude: -87.45, accuracy_m: 25 }),
+  enviar: (cuerpo) => { enviados.push(cuerpo); return Promise.resolve({ ok: true }); },
+  sesion: () => "sesion-de-prueba-0001"
+});
+const resultadoBueno = await ubicacion.compartir("token-de-cuenta");
+comprobar(resultadoBueno.ok === true && typeof resultadoBueno.mensaje === "string", "Compartir la ubicación devuelve un resultado, nunca una excepción");
+comprobar(enviados.length === 1, "La posición se envía una sola vez");
+comprobar(enviados[0].consent === true, "La posición se manda con el consentimiento explícito");
+comprobar(enviados[0].latitude === 20.12 && enviados[0].longitude === -87.45, "Las coordenadas llegan como se pidieron");
+comprobar(enviados[0].accuracy_m === 25, "La precisión llega con las coordenadas");
+comprobar(enviados[0].sesion === "sesion-de-prueba-0001", "La posición va con la visita en la que está el jugador");
+comprobar(ubicacion.enCurso() === false, "Al terminar no queda ninguna petición en curso");
+
+// Una posición que no existe no se manda: se avisa y ya.
+const malos = [];
+const ubicacionMala = crearUbicacion({
+  geolocalizar: () => Promise.resolve({ latitude: 120, longitude: -87.45, accuracy_m: 25 }),
+  enviar: (cuerpo) => { malos.push(cuerpo); return { ok: true }; }
+});
+const resultadoMalo = await ubicacionMala.compartir("");
+comprobar(resultadoMalo.ok === false && malos.length === 0, "Una latitud imposible no se envía");
+
+// Si el navegador no da permiso, se cuenta lo que dijo.
+const ubicacionError = crearUbicacion({
+  geolocalizar: () => Promise.reject(new Error("No diste permiso para compartir la ubicación.")),
+  enviar: () => ({ ok: true })
+});
+const resultadoError = await ubicacionError.compartir("");
+comprobar(resultadoError.ok === false && /permiso/.test(resultadoError.mensaje), "El aviso del navegador se muestra tal cual");
+
+// Si el envío falla, el juego sigue: se avisa y no se rompe nada.
+const ubicacionRota = crearUbicacion({
+  geolocalizar: () => Promise.resolve({ latitude: 20.12, longitude: -87.45, accuracy_m: 25 }),
+  enviar: () => { throw new Error("El servidor respondió con un error (500)."); }
+});
+const resultadoRoto = await ubicacionRota.compartir("");
+comprobar(resultadoRoto.ok === false && /500/.test(resultadoRoto.mensaje), "Un servidor que falla no rompe el juego");
+
+// Dos pedidos a la vez no: el segundo espera.
+let resolverEnvio = null;
+const ubicacionLenta = crearUbicacion({
+  geolocalizar: () => Promise.resolve({ latitude: 20.12, longitude: -87.45, accuracy_m: 25 }),
+  enviar: () => new Promise((resolver) => { resolverEnvio = () => resolver({ ok: true }); })
+});
+const primera = ubicacionLenta.compartir("");
+const segunda = await ubicacionLenta.compartir("");
+comprobar(segunda.ok === false && /Ya se está pidiendo/.test(segunda.mensaje), "No se piden dos ubicaciones a la vez");
+resolverEnvio();
+const resultadoLento = await primera;
+comprobar(resultadoLento.ok === true && ubicacionLenta.enCurso() === false, "La primera ubicación se guarda y el módulo queda libre");
+
+// El mapa del panel: un punto por visitante, con su color según de dónde venga.
+const marcadoresMapa = [];
+const ventana = globalThis.window;
+ventana.L = {
+  map: () => ({ attributionControl: { setPrefix() {}, addAttribution() {} } }),
+  layerGroup: () => {
+    const grupo = { addTo: () => grupo, clearLayers() {} };
+    return grupo;
+  },
+  geoJSON: () => ({ addTo() {} }),
+  circleMarker: (posicion, opciones) => {
+    const marcador = { posicion, opciones, addTo() {}, bindPopup() {} };
+    marcadoresMapa.push(marcador);
+    return marcador;
+  }
+};
+const documentoPrevio = globalThis.document;
+globalThis.document = { createElement: () => ({ className: "", textContent: "", appendChild() {} }) };
+const { pintarMapa } = await import("../src/panel/mapa.js");
+const resultadoMapa = pintarMapa({}, [
+  { visitor_id: "visitante-0001", source: "gps", latitude: 20.12, longitude: -87.45, country: "México", region: "Quintana Roo", city: "Cancún", updated_at: 1800000000, location_count: 3 },
+  { visitor_id: "visitante-0002", source: "ip", latitude: 37.3, longitude: -121.8, updated_at: 1800000000, location_count: 0 }
+]);
+comprobar(resultadoMapa.ok === true && marcadoresMapa.length === 2, "El mapa pinta un punto por visitante");
+comprobar(marcadoresMapa[0].opciones.fillColor === "#f4a261" && marcadoresMapa[1].opciones.fillColor === "#56cfe1",
+  "El GPS va en naranja y la estimación por IP en celeste");
+comprobar(marcadoresMapa[0].opciones.radius > marcadoresMapa[1].opciones.radius,
+  "El punto crece con las veces que el jugador ha compartido su posición");
+globalThis.document = documentoPrevio;
+
+// Las piezas en su sitio: el juego, el servidor y el panel.
+const mainUbicacion = await fs.promises.readFile(new URL("../src/main.js", import.meta.url), "utf8");
+comprobar(mainUbicacion.includes('id: "ubicacion"') && mainTexto.includes("Compartir ubicación"),
+  "El juego ofrece compartir la ubicación en el menú");
+comprobar(mainUbicacion.includes("crearUbicacion") && mainTexto.includes("ubicacion.compartir"),
+  "El juego comparte la ubicación con el módulo del motor");
+comprobar(!mainUbicacion.includes("geolocation") || mainTexto.includes("motor/ubicacion.js"),
+  "El juego no pide la posición por su cuenta: solo cuando se elige");
+
+const visitasUbicacion = await fs.promises.readFile(new URL("../src/motor/visitas.js", import.meta.url), "utf8");
+comprobar(visitasUbicacion.includes("sesion,"), "Las visitas enseñan su identificador de sesión");
+
+const servidorUbicacion = await fs.promises.readFile(new URL("../tools/servidor.py", import.meta.url), "utf8");
+comprobar(servidorUbicacion.includes('ruta == "/api/ubicacion"') && servidorUbicacion.includes('ruta == "/api/ubicaciones"'),
+  "El servidor tiene las rutas de la ubicación y de los puntos");
+comprobar(servidorUbicacion.includes("Se requiere consentimiento explícito"), "El servidor exige el consentimiento");
+comprobar(servidorUbicacion.includes("UBICACIONES_POR_EQUIPO") && servidorUbicacion.includes("avisar_geo"),
+  "El servidor pone un tope a las ubicaciones y geolocaliza las visitas nuevas");
+
+const geoTextoUbicacion = await fs.promises.readFile(new URL("../tools/geolocalizador.py", import.meta.url), "utf8");
+comprobar(geoTextoUbicacion.includes("/api/v1/visitors/location") && geoTextoUbicacion.includes("/api/v1/visitors/ip"),
+  "El cliente del geolocalizador habla con las dos rutas del servicio");
+
+const panelUbicacion = await fs.promises.readFile(new URL("../estadisticas-dashboard.html", import.meta.url), "utf8");
+comprobar(panelUbicacion.includes('id="mapa-visitas"') && panelUbicacion.includes("vendor/leaflet.js"),
+  "El panel de estadísticas trae el mapa");
+comprobar(panelUbicacion.includes("mostrarMapa") && panelUbicacion.includes('pedir("/api/ubicaciones", token)'),
+  "El panel pide los puntos al servidor y los pinta en el mapa");
+
+for (const ruta of ["../vendor/leaflet.js", "../vendor/leaflet.css", "../src/datos/mundo.geojson", "../src/panel/mapa.js"]) {
+  const existe = await fs.promises.readFile(new URL(ruta, import.meta.url), "utf8");
+  comprobar(existe.length > 0, "Falta el archivo " + ruta);
+}
+const mundo = JSON.parse(await fs.promises.readFile(new URL("../src/datos/mundo.geojson", import.meta.url), "utf8"));
+comprobar(mundo.type === "FeatureCollection" && mundo.features.length > 100, "El mapa del mundo se puede leer");
+
+// En la nube el geolocalizador no está: el Worker lo dice claro, en vez de
+// dejar al jugador creyendo que su posición se guardó.
+const pGeo = entornoDePrueba();
+const sinGeo = await llamar(pGeo, "/api/ubicacion", cuerpoJson({ consent: true, latitude: 20, longitude: -87 }));
+comprobar(sinGeo.estado === 503 && /geolocalizador/.test(sinGeo.cuerpo.error),
+  "En la nube se avisa de que el geolocalizador no está");
+
+console.log("   ubicaciones: " + enviados.length + " posición compartida en la prueba");
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

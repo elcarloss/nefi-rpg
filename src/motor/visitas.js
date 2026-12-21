@@ -84,6 +84,9 @@ export function crearVisitas() {
   return {
     iniciar,
     capitulo: (n) => { capitulo = Number(n) || 0; },
+    // El identificador de esta visita. Lo usan las visitas y la ubicación
+    // que el jugador comparte: es un código al azar, sin datos personales.
+    sesion,
     // La sesión con la que se juega: el servidor la usa para saber de quién
     // es la visita. Sin sesión, la visita es de un invitado.
     cuenta: (nuevo) => { token = typeof nuevo === "string" ? nuevo : ""; }
