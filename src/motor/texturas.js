@@ -30,7 +30,7 @@ function hash(x, y, s) {
 
 // Ruido de valor que se repite cada px en horizontal y py en vertical, para que
 // la textura se pueda repetir sin costuras.
-function ruido(x, y, px, py, s) {
+export function ruido(x, y, px, py, s) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const fx = x - xi;
@@ -64,7 +64,7 @@ function crearLienzo() {
 }
 
 // Dibuja el brillo (0..1) que devuelve fn(u, v) en cada punto de la baldosa.
-function pintar(fn, tinte) {
+export function pintar(fn, tinte) {
   const base = crearLienzo();
   if (!base) return null;
   const { ctx, lienzo, imagen } = base;
@@ -85,7 +85,7 @@ function pintar(fn, tinte) {
 }
 
 // Convierte una altura (0..1) en un mapa de normales que se repite sin costuras.
-function pintarNormal(fnAltura, fuerza) {
+export function pintarNormal(fnAltura, fuerza) {
   const base = crearLienzo();
   if (!base) return null;
   const { ctx, lienzo, imagen } = base;

@@ -1862,7 +1862,7 @@ const bancosPorEscena = { ciudad1: 6, ciudad3: 6, campamento: 5, casaIsmael: 2, 
 for (const [clave, cuantos] of Object.entries(bancosPorEscena)) {
   const mundo = construirEscena(clave, {});
   const limites = ESCENAS[clave].limites;
-  const bancos = mundo.obstaculos.filter((o) => o.tipo === "caja" && o.ancho !== undefined && o.fondo === 0.5);
+  const bancos = mundo.obstaculos.filter((o) => o.banco === true);
   comprobar(bancos.length === cuantos, clave + ": debería tener " + cuantos + " bancos con hitbox, hay " + bancos.length);
   for (const b of bancos) {
     comprobar(!estaLibre(b.x, b.z, 0.4, mundo.obstaculos), clave + ": el centro de un banco debería estar bloqueado");
@@ -3188,6 +3188,84 @@ comprobar(sinGeo.estado === 503 && /geolocalizador/.test(sinGeo.cuerpo.error),
   "En la nube se avisa de que el geolocalizador no está");
 
 console.log("   ubicaciones: " + enviados.length + " posición compartida en la prueba");
+
+seccion("26. Las hitbox de los enseres");
+// Los enseres del campamento bloquean el paso: cesto, jarra, fardo y las
+// paredes de la tienda (con la puerta libre).
+const M = await import("../src/motor/mundo.js");
+const cesto = M.crearCesto({ x: 3, z: 4, escala: 1 });
+comprobar(cesto.userData.obstaculos.length === 1, "El cesto no tiene hitbox");
+comprobar(!estaLibre(3, 4, 0.3, cesto.userData.obstaculos), "El cesto no bloquea el paso");
+const jarra = M.crearJarra({ x: 3, z: 4 });
+comprobar(!estaLibre(3, 4, 0.3, jarra.userData.obstaculos), "La jarra no bloquea el paso");
+const fardo = M.crearFardo({ x: 3, z: 4 });
+comprobar(!estaLibre(3, 4, 0.3, fardo.userData.obstaculos), "El fardo no bloquea el paso");
+const arbolFruta = M.crearArbolFruta({ x: 3, z: 4 });
+comprobar(!estaLibre(3, 4, 0.3, arbolFruta.userData.obstaculos), "El arbol de fruta no bloquea el paso");
+const tienda = M.crearTienda({ x: 0, z: 0, ancho: 8, fondo: 6, alto: 3 });
+const obsTienda = tienda.userData.obstaculos;
+comprobar(obsTienda.length === 6, "La tienda deberia tener cinco paredes y el poste, hay " + obsTienda.length);
+// La puerta se toma por un lado del poste que la sostiene en el centro.
+comprobar(estaLibre(0.8, 3, 0.3, obsTienda), "La puerta de la tienda esta tapada");
+comprobar(!estaLibre(0, -3, 0.3, obsTienda), "La tienda se atraviesa por la trasera");
+comprobar(!estaLibre(4, 0, 0.3, obsTienda), "La tienda se atraviesa por el lado");
+// La tienda girada: las paredes giran con ella.
+const tiendaGirada = M.crearTienda({ x: 0, z: 0, ancho: 8, fondo: 6, alto: 3, rot: Math.PI / 2 });
+comprobar(estaLibre(3, 0.8, 0.3, tiendaGirada.userData.obstaculos), "La puerta de la tienda girada esta tapada");
+comprobar(!estaLibre(0, 4, 0.3, tiendaGirada.userData.obstaculos), "La tienda girada se atraviesa por el lado");
+console.log("   hitbox: cesto, jarra, fardo, arbol y tienda");
+
+seccion("25. Las texturas del escenario");
+// Se dibujan con un lienzo de mentira que guarda los pixeles: asi se puede
+// comprobar que cada textura sale clara (solo matiza el color del material) y
+// que ninguna se queda en blanco o apagada.
+const lienzos = [];
+const documentoFalso = {
+  createElement: () => {
+    const lienzo = {
+      width: 0,
+      height: 0,
+      datos: null,
+      getContext() {
+        return {
+          createImageData(w, h) {
+            return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) };
+          },
+          putImageData(imagen) {
+            lienzo.datos = imagen.data;
+          }
+        };
+      }
+    };
+    lienzos.push(lienzo);
+    return lienzo;
+  }
+};
+const documentoAntes = globalThis.document;
+globalThis.document = documentoFalso;
+const TE = await import("../src/motor/texturasEscenario.js");
+TE.reiniciarTexturasEscenario();
+const texturasEscenario = TE.obtenerTexturasEscenario();
+globalThis.document = documentoAntes;
+comprobar(!!texturasEscenario, "Las texturas del escenario no se han dibujado");
+const rolesEscenario = Object.keys(texturasEscenario || {});
+comprobar(rolesEscenario.length >= 8, "Faltan texturas del escenario: hay " + rolesEscenario.length);
+for (const rol of rolesEscenario) {
+  const t = texturasEscenario[rol];
+  const pixeles = t.mapa && t.mapa.image ? t.mapa.image.datos : null;
+  comprobar(!!pixeles && pixeles.length > 0, "La textura " + rol + " no tiene pixeles");
+  if (!pixeles) continue;
+  let suma = 0;
+  for (let i = 0; i < pixeles.length; i += 4) suma += pixeles[i];
+  const medio = suma / (pixeles.length / 4) / 255;
+  comprobar(medio > 0.78 && medio < 1.01, "La textura " + rol + " es demasiado oscura (medio " + medio.toFixed(2) + ")");
+  comprobar(!!t.normal === (rol !== "hoja"), "La textura " + rol + " deberia tener (o no) mapa de relieve");
+}
+comprobar(lienzos.length >= rolesEscenario.length, "No se han dibujado todos los lienzos del escenario");
+// Las repeticiones: una baldosa mas apretada es una copia, no un lienzo nuevo.
+const rep = TE.repeticiones(3.5, "piedra");
+comprobar(rep >= 1, "La repeticion de la textura debe ser al menos 1");
+console.log("   texturas del escenario: " + rolesEscenario.length + " (" + rolesEscenario.join(", ") + ")");
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

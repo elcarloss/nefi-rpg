@@ -344,7 +344,7 @@ export const ESCENAS = {
       saria: { x: -5.5, z: -73, yaw: 0.6 },
       laman: { x: 4.5, z: -70, yaw: -0.6 },
       lemuel: { x: 5.5, z: -73, yaw: -0.6 },
-      sam: { x: -2, z: -77, yaw: 0.9 },
+      sam: { x: -2.15, z: -77.75, yaw: 0.9 },
       ismael: { x: 12, z: -73, yaw: -1.4 },
       ismaelHijo: { x: 14, z: -76, yaw: -1.4 },
       ismaelEsposa: { x: 15.5, z: -71, yaw: -1.4 }
@@ -364,7 +364,7 @@ export const ESCENAS = {
       fuente: { x: 8, z: -6, r: 4 }
     },
     npcs: {
-      lehi: { x: 6.5, z: -22, yaw: 0.4 },
+      lehi: { x: 6.6, z: -21.34, yaw: 0.4 },
       saria: { x: 14, z: -23, yaw: -0.5 },
       laman: { x: 3.5, z: -23.5, yaw: 0.4 },
       lemuel: { x: 15.5, z: -29, yaw: -0.4 },
@@ -401,8 +401,8 @@ export const ESCENAS = {
       // La familia de Ismael no esta todavia en el valle: Nefi va a buscarla a
       // Jerusalen en el capitulo 7. Empiezan ocultos y el guion los muestra
       // cuando llegan a la tienda de Lehi.
-      ismael: { x: 11, z: -23, yaw: -1.4, oculto: true },
-      ismaelHijo: { x: 8.5, z: -25.5, yaw: -1.4, oculto: true },
+      ismael: { x: 10.9, z: -23.68, yaw: -1.4, oculto: true },
+      ismaelHijo: { x: 9.31, z: -25.58, yaw: -1.4, oculto: true },
       ismaelEsposa: { x: 14, z: -25, yaw: -1.4, oculto: true },
       ismaelHija1: { x: 12.5, z: -26.5, yaw: -1.4, oculto: true },
       ismaelHija2: { x: 16.5, z: -27, yaw: -1.4, oculto: true }
@@ -429,7 +429,7 @@ export const ESCENAS = {
       // hermanos y la familia de Ismael, que vuelve con ellos de Jerusalen.
       laman: { x: 4.5, z: -70, yaw: -0.6 },
       lemuel: { x: 5.5, z: -73, yaw: -0.6 },
-      sam: { x: -2, z: -77, yaw: 0.9 },
+      sam: { x: -2.15, z: -77.75, yaw: 0.9 },
       ismael: { x: 12, z: -73, yaw: -1.4 },
       ismaelHijo: { x: 16.5, z: -70, yaw: -1.4 },
       ismaelEsposa: { x: 17, z: -76, yaw: -1.4 },
@@ -440,7 +440,7 @@ export const ESCENAS = {
       pastor: { x: -9, z: -66, yaw: 0.5, ficha: "pastor" },
       vaca: { x: 14, z: -66, yaw: 2.2, ficha: "vaca" },
       perro: { x: -3, z: -78, yaw: 0.9, ficha: "perro" },
-      paloma: { x: 2, z: -77, yaw: 0, ficha: "paloma" }
+      paloma: { x: 2.13, z: -76.37, yaw: 0, ficha: "paloma" }
     },
     oraciones: [{ id: "oracion_desiertoSur", x: -7, z: -66, dialogo: "oracion_1" }]
   },
@@ -488,12 +488,12 @@ export const ESCENAS = {
     },
     npcs: {
       lehi: { x: 7, z: -24, yaw: 0.4 },
-      saria: { x: 15, z: -25, yaw: -0.5 },
+      saria: { x: 15.1, z: -24.32, yaw: -0.5 },
       laman: { x: 4, z: -25.5, yaw: 0.4 },
-      lemuel: { x: 16.5, z: -31, yaw: -0.4 },
+      lemuel: { x: 17.19, z: -31.1, yaw: -0.4 },
       sam: { x: 5, z: -21, yaw: 0.6 },
       zoram: { x: -3, z: -32, yaw: 0.6 },
-            nino: { x: 8, z: -30, yaw: 0.8, ficha: "nino" },
+            nino: { x: 8.1, z: -29.33, yaw: 0.8, ficha: "nino" },
       panadera: { x: 18, z: -28, yaw: -0.6, ficha: "panadera" },
       pastor: { x: -14, z: -26, yaw: 1.2, ficha: "pastor" },
       vaca: { x: 20, z: -14, yaw: 1.7, ficha: "vaca" },
@@ -588,8 +588,8 @@ export const ESCENAS = {
       saria: { x: -5.5, z: -73, yaw: 0.6 },
       laman: { x: 4.5, z: -70, yaw: -0.6 },
       lemuel: { x: 5.5, z: -73, yaw: -0.6 },
-      sam: { x: -2, z: -77, yaw: 0.9 },
-      zoram: { x: 2, z: -77, yaw: -0.9 },
+      sam: { x: -2.15, z: -77.75, yaw: 0.9 },
+      zoram: { x: 2.13, z: -76.37, yaw: -0.9 },
       ismaelHijo: { x: 12, z: -76, yaw: -1.4 },
       ismaelEsposa: { x: 13.5, z: -72, yaw: -1.4 },
       ismaelHija1: { x: 10.5, z: -70, yaw: -1.4 },

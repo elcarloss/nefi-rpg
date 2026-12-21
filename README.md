@@ -251,6 +251,7 @@ src/
                       estadisticas.js: la sección de estadísticas (solo calarcon) y su formato
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
+                      texturasEscenario.js: texturas procedurales del escenario (suelo, piedra, lona, mimbre, barro, madera y hoja)
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
@@ -544,10 +545,30 @@ El reparto:
 | `costa` | Las tiendas de las dos familias, la mina, la fragua con su fuelle, el barco en construcción, palmeras, camellos, fardos y cestos |
 | `travesia` | El barco terminado con su vela, la carga sobre la cubierta y la tierra prometida al fondo |
 
+Los props tienen hitbox, porque son cosas con peso: las tiendas son de lona y no se
+atraviesan (la puerta queda libre para entrar), y los cestos, las jarras, los fardos, los
+faroles, los letreros y los arboles de fruta bloquean el paso. Cuando un enser se quedaba
+justo debajo de alguien, se ha apartado un poco, y los personajes se han movido lo justo
+para que ninguno acabe dentro de una hitbox.
+
 La luz importa tanto como los objetos: los ambientes `ocaso` y `atardecer` tienen el sol bajo,
 y con el filtro de cine de three.js el suelo se leía casi negro. El sol está más alto y menos
 saturado, la exposición sube a 1.35 y las antorchas y el pilar de fuego tienen un alcance corto,
 para que la noche sea una sucesión de charcos de luz y no un baño de color.
+
+### Las texturas de detalle del escenario
+
+Los personajes ya traían su textura (tela, piel, pelo...). El scenery no: el suelo era una
+llanura de color plano y las tiendas, las casas y las vasijas, manchas de un solo tono.
+`src/motor/texturasEscenario.js` dibuja nueve texturas por código —terreno, piedra,
+ladrillo, lona, mimbre, barro, madera, hoja y agua— y las multiplica sobre el color del
+material: cada zona conserva su paleta y solo gana trama, grano y relieve. Los mapas de
+normales dan el relieve de los sillares, de las juntas del adobe y del mimbre; el suelo y
+el agua lo llevan muy suave, para que no se note la junta entre baldosa y baldosa.
+
+Como las de los personajes, estas texturas no se descargan: se dibujan una sola vez en un
+lienzo. Las copias con otra repetición (una baldosa mas apretada para una muralla larga)
+comparten la imagen, así que repetir la trama no cuesta memoria.
 
 ### La música y los efectos
 

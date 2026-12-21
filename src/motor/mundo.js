@@ -3,6 +3,8 @@ import * as THREE from "../../vendor/three.module.js";
 
 // ---------- Ruido determinista ----------
 import { hash, ruido, ruidoFbm } from "./ruido.js";
+// Las texturas de detalle del escenario (suelo, piedra, lienzo, mimbre...).
+import { aplicarTexturaEscenario, repeticiones } from "./texturasEscenario.js";
 
 export { hash, ruido, ruidoFbm };
 
@@ -254,6 +256,10 @@ export function crearTerreno({ ancho, fondo, altura, color, segmentos = 96 }) {
   geo.setAttribute("color", new THREE.BufferAttribute(colores, 3));
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+  // El suelo lleva su propia trama: manchas de tierra y grano fino. Se
+  // multiplica sobre el color del terreno, así que cada zona conserva su
+  // color y solo gana el detalle.
+  detalle(mat, "terreno", repeticiones(ancho, "terreno"), repeticiones(fondo, "terreno"));
   const malla = new THREE.Mesh(geo, mat);
   malla.receiveShadow = true;
   return malla;
@@ -269,6 +275,8 @@ export function crearAgua({ ancho, fondo, x = 0, z = 0, y = -0.35, color = 0x2c7
     roughness: 0.16,
     metalness: 0.3
   });
+  // El rizado del agua: un relieve suave que se mueve con la luz.
+  detalle(mat, "agua", repeticiones(ancho, "agua"), repeticiones(fondo, "agua"));
   const malla = new THREE.Mesh(geo, mat);
   malla.position.set(x, y, z);
   malla.receiveShadow = true;
@@ -353,8 +361,55 @@ export function crearEtiqueta(texto, { color = "#f6eedc", fondo = "rgba(22,16,10
 }
 
 // ---------- Construcciones ----------
+// Pone la textura de detalle del escenario en un material, sin tocar su color.
+// Las repeticiones son en veces por baldosa: una baldosa de piedra en una
+// muralla larga se repite muchas veces, para que los sillares se vean del
+// tamaño de un sillar y no de una losa gigante.
+function detalle(material, rol, repeticion, repeticionY) {
+  if (!material) return material;
+  const repX = repeticion;
+  const repY = repeticionY === undefined ? repeticion : repeticionY;
+  aplicarTexturaEscenario(material, rol, [Math.max(1, repX), Math.max(1, repY)]);
+  return material;
+}
+
 function cajaObstaculo(x, z, ancho, fondo) {
   return { tipo: "caja", minX: x - ancho / 2, maxX: x + ancho / 2, minZ: z - fondo / 2, maxZ: z + fondo / 2 };
+}
+
+// Una caja girada en el mundo: mismo giro que rotation.y de three.js, con el
+// ancho medido en el eje x local y el fondo en el z local.
+function cajaGirada(x, z, ancho, fondo, rot) {
+  return { tipo: "caja", x, z, ancho, fondo, rot: rot || 0 };
+}
+
+// Las paredes de una tienda: el jugador no atraviesa la tela, pero la puerta
+// (la que mira al sur, hacia +z) queda libre para entrar. Cada tramo es una
+// caja girada como la tienda, así el golpe sigue la forma de la tienda.
+function paredesTienda(x, z, ancho, fondo, rot) {
+  const grosor = 0.5;
+  const puerta = Math.max(1.5, ancho * 0.34);
+  const c = Math.cos(rot || 0);
+  const s = Math.sin(rot || 0);
+  const mundo = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  const obstaculos = [];
+  // Los dos lados y la trasera.
+  for (const lx of [-ancho / 2, ancho / 2]) {
+    const [wx, wz] = mundo(lx, 0);
+    obstaculos.push(cajaGirada(wx, wz, grosor, fondo, rot));
+  }
+  const [bx, bz] = mundo(0, -fondo / 2);
+  obstaculos.push(cajaGirada(bx, bz, ancho, grosor, rot));
+  // Delante: dos tramos con la puerta en medio.
+  const tramo = (ancho - puerta) / 2;
+  for (const lx of [-(puerta + tramo) / 2, (puerta + tramo) / 2]) {
+    const [wx, wz] = mundo(lx, fondo / 2);
+    obstaculos.push(cajaGirada(wx, wz, tramo, grosor, rot));
+  }
+  // El poste de la entrada, en el hueco de la puerta.
+  const [px, pz] = mundo(0, fondo / 2 - 0.1);
+  obstaculos.push({ tipo: "circulo", x: px, z: pz, r: 0.16 });
+  return obstaculos;
 }
 
 export function crearMuro({ x1, z1, x2, z2, alto = 7, grosor = 2.6, color = 0xcbb28a }) {
@@ -364,6 +419,8 @@ export function crearMuro({ x1, z1, x2, z2, alto = 7, grosor = 2.6, color = 0xcb
   const largo = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.95 });
+  // La muralla es de sillares: la trama va por el largo y por la altura.
+  detalle(mat, "piedra", repeticiones(largo, "piedra"), repeticiones(alto, "piedra"));
   const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(grosor, alto, largo), mat);
   cuerpo.position.set((x1 + x2) / 2, alto / 2, (z1 + z2) / 2);
   cuerpo.rotation.y = ang;
@@ -406,6 +463,8 @@ export function crearCasa({ x, z, ancho = 8, fondo = 8, alto = 4.2, color = 0xd9
   const grupo = new THREE.Group();
   grupo.position.set(x, 0, z);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.94 });
+  // Las casas son de adobe: ladrillo pequeño y mortero.
+  detalle(mat, "ladrillo", repeticiones(ancho, "ladrillo"), repeticiones(alto, "ladrillo"));
   const matOscuro = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 1 });
   const matBorde = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.86), roughness: 0.95 });
 
@@ -470,6 +529,8 @@ export function crearTienda({ x, z, ancho = 7, fondo = 5, alto = 3, color = 0x3a
     geo,
     new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true })
   );
+  // La tienda es de lona: el tejido se ve al trasluz.
+  detalle(tela.material, "lienzo", repeticiones(ancho, "lienzo"), repeticiones(alto, "lienzo"));
   tela.scale.set(ancho / Math.SQRT2, 1, fondo / Math.SQRT2);
   tela.position.y = alto / 2;
   tela.castShadow = true;
@@ -491,7 +552,8 @@ export function crearTienda({ x, z, ancho = 7, fondo = 5, alto = 3, color = 0x3a
   poste.castShadow = true;
   grupo.add(poste);
 
-  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: Math.max(ancho, fondo) * 0.38 }];
+  // Las paredes bloquean: la tienda se rodea, pero la puerta se puede tomar.
+  grupo.userData.obstaculos = paredesTienda(x, z, ancho, fondo, rot);
   return grupo;
 }
 
@@ -500,6 +562,8 @@ export function crearPalmera({ x, z, alto = 6, semilla = 1, inclinacion = 0.16 }
   grupo.position.set(x, 0, z);
   const matTronco = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 0.95, flatShading: true });
   const matHoja = new THREE.MeshStandardMaterial({ color: 0x3f7a3a, roughness: 0.85, flatShading: true, side: THREE.DoubleSide });
+  detalle(matTronco, "madera", 3);
+  detalle(matHoja, "hoja", 2);
   const segmentos = 6;
   let px = 0;
   let py = 0;
@@ -560,6 +624,7 @@ export function crearRoca({ x, z, escala = 1, semilla = 1, color = 0x9a8b76, y =
     geo,
     new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true })
   );
+  detalle(malla.material, "piedra", 2);
   malla.scale.set(escala, escala * alto, escala);
   malla.position.set(x, y + escala * alto * 0.35, z);
   malla.rotation.y = hash(semilla, 9, semilla) * Math.PI;
@@ -606,6 +671,7 @@ export function crearAltar({ x, z }) {
   const grupo = new THREE.Group();
   grupo.position.set(x, 0, z);
   const mat = new THREE.MeshStandardMaterial({ color: 0x8d7f6c, roughness: 0.95, flatShading: true });
+  detalle(mat, "piedra", 1);
   const piedra = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.5, 8), mat);
   piedra.position.y = 0.25;
   piedra.castShadow = true;
@@ -832,6 +898,8 @@ export function crearPuesto({ x, z, rot = 0, color = 0xb8563f, semilla = 1 } = {
   const ancho = 2.6;
   const fondo = 1.7;
   const alto = 2.1;
+  detalle(matMadera, "madera", repeticiones(ancho, "madera"));
+  detalle(matTela, "lienzo", repeticiones(ancho, "lienzo"));
   for (const dx of [-ancho / 2, ancho / 2]) {
     for (const dz of [-fondo / 2, fondo / 2]) {
       const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, alto, 5), matMadera);
@@ -886,6 +954,8 @@ export function crearCesto({ x, z, y = 0, escala = 1, color = 0xb08a4a } = {}) {
     geo,
     new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide, flatShading: true })
   );
+  // El cesto es de mimbre: los aros trenzados.
+  detalle(cuerpo.material, "mimbre", 2, 1);
   cuerpo.position.y = 0.25;
   cuerpo.castShadow = true;
   grupo.add(cuerpo);
@@ -901,6 +971,8 @@ export function crearCesto({ x, z, y = 0, escala = 1, color = 0xb08a4a } = {}) {
     f.position.set(Math.cos(a) * 0.16, 0.5, Math.sin(a) * 0.16);
     grupo.add(f);
   }
+  // El cesto es un obstáculo: no se atraviesa de un lado a otro.
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.46 * escala }];
   return grupo;
 }
 
@@ -910,6 +982,8 @@ export function crearJarra({ x, z, y = 0, escala = 1, color = 0x9c4a32 } = {}) {
   grupo.position.set(x, y, z);
   grupo.scale.setScalar(escala);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true });
+  // La jarra es de barro: motas y vetas en la arcilla.
+  detalle(mat, "barro", repeticiones(1.2, "barro"));
   const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 7), mat);
   cuerpo.scale.set(1, 1.3, 1);
   cuerpo.position.y = 0.45;
@@ -923,6 +997,8 @@ export function crearJarra({ x, z, y = 0, escala = 1, color = 0x9c4a32 } = {}) {
   asa.position.set(0.24, 0.86, 0);
   asa.rotation.set(0, Math.PI / 2, 0);
   grupo.add(asa);
+  // La jarra es un obstáculo: es de barro y de agua, y no se pisa.
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.4 * escala }];
   return grupo;
 }
 
@@ -932,6 +1008,7 @@ export function crearBanco({ x, z, rot = 0, largo = 1.8 } = {}) {
   grupo.position.set(x, 0, z);
   grupo.rotation.y = rot;
   const mat = new THREE.MeshStandardMaterial({ color: 0x7a5734, roughness: 0.93 });
+  detalle(mat, "madera", repeticiones(largo, "madera"));
   const asiento = new THREE.Mesh(new THREE.BoxGeometry(largo, 0.12, 0.5), mat);
   asiento.position.y = 0.46;
   asiento.castShadow = true;
@@ -947,7 +1024,7 @@ export function crearBanco({ x, z, rot = 0, largo = 1.8 } = {}) {
     grupo.add(pata);
   }
   // El banco no se atraviesa: una caja girada del tamaño del asiento.
-  grupo.userData.obstaculos = [{ tipo: "caja", x, z, ancho: largo, fondo: 0.5, rot }];
+  grupo.userData.obstaculos = [{ tipo: "caja", x, z, ancho: largo, fondo: 0.5, rot, banco: true }];
   return grupo;
 }
 
@@ -976,6 +1053,7 @@ export function crearHierba({ x, z, y = 0, escala = 1, semilla = 1, color = 0x5f
   grupo.position.set(x, y, z);
   grupo.scale.setScalar(escala);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+  detalle(mat, "hoja", 1);
   const hojas = 5;
   for (let i = 0; i < hojas; i++) {
     const geo = new THREE.ConeGeometry(0.07, 0.55, 3);
@@ -994,6 +1072,7 @@ export function crearArbusto({ x, z, y = 0, escala = 1, semilla = 1, color = 0x4
   grupo.position.set(x, y, z);
   grupo.scale.setScalar(escala);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.88, flatShading: true });
+  detalle(mat, "hoja", 1);
   const bolas = 4;
   for (let i = 0; i < bolas; i++) {
     const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), mat);
@@ -1031,6 +1110,8 @@ export function crearFarol({ x, z, y = 0, alto = 3.2 } = {}) {
   const luz = new THREE.PointLight(0xffc169, 1.4, 9, 2);
   luz.position.set(0.4, alto - 0.28, 0);
   grupo.add(luz);
+  // El poste es un obstáculo: no se pasa por debajo del brazo.
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.2 }];
   return grupo;
 }
 
@@ -1054,6 +1135,8 @@ export function crearLetrero({ x, z, y = 0, texto = "", color = 0x6b4a2c } = {})
     etiqueta.position.y = 1.85;
     grupo.add(etiqueta);
   }
+  // El poste del letrero es un obstáculo pequeño.
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.2 }];
   return grupo;
 }
 
@@ -1064,6 +1147,7 @@ export function crearFardo({ x, z, y = 0, escala = 1, semilla = 1 } = {}) {
   grupo.scale.setScalar(escala);
   grupo.rotation.y = hash(semilla, 3, semilla) * Math.PI;
   const mat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.98, flatShading: true });
+  detalle(mat, "mimbre", 3);
   const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), mat);
   cuerpo.scale.set(1, 0.85, 1.25);
   cuerpo.position.y = 0.4;
@@ -1074,6 +1158,8 @@ export function crearFardo({ x, z, y = 0, escala = 1, semilla = 1 } = {}) {
   atado.rotation.x = Math.PI / 2;
   atado.rotation.z = 0.2;
   grupo.add(atado);
+  // El fardo es un obstáculo: es un bulto de grano y ocupa sitio.
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.5 * escala }];
   return grupo;
 }
 
@@ -1223,6 +1309,8 @@ export function crearArbolFruta({ x = 0, z = 0, y = 0, semilla = 1 } = {}) {
     emissive: 0x3a1206,
     emissiveIntensity: 0.3
   });
+  detalle(matTronco, "madera", 2);
+  detalle(matHoja, "hoja", 2);
 
   // Tronco corto y con ramas.
   const altoTronco = 1.5 + hash(semilla, 2, 7) * 0.7;
@@ -1275,7 +1363,9 @@ export function crearArbolFruta({ x = 0, z = 0, y = 0, semilla = 1 } = {}) {
   grupo.userData.actualizar = (t) => {
     frutos.rotation.y = t * 0.1 + semilla;
   };
-  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.55 }];
+  // El tronco y las ramas que cuelgan los frutos: con fruta a la altura de la
+  // cabeza no se pasa por debajo del árbol.
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 1.0 }];
   return grupo;
 }
 
@@ -1297,6 +1387,8 @@ export function crearArbolVida({ x = 0, z = 0, y = 0 } = {}) {
     emissive: 0x6a4a10,
     emissiveIntensity: 0.45
   });
+  detalle(matTronco, "madera", 4);
+  for (const m of matHojas) detalle(m, "hoja", 3);
 
   // Tronco: una columna de segmentos ligeramente curvada.
   const segmentos = 4;
