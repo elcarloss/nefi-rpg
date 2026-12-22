@@ -267,6 +267,8 @@ nube/                 El Worker de Cloudflare: la API de cuentas y el despliegue
 android/              Proyecto de Android: el APK con el juego dentro (ver «Android»)
 modelos/              Los 20 modelos .glb: la familia, la gente de la ciudad, los animales,
                       Zoram, Labán y el ángel
+tools/generar_modelos.py  El script que dibuja la geometría de los personajes
+tools/visor.html      Un visor para mirar un modelo suelto, sin abrir el juego
 vendor/
   leaflet.js          Leaflet (BSD-2-Clause), para el mapa del panel
   leaflet.css
@@ -322,6 +324,41 @@ modelos/
 
 Para que el juego funcione sin red, el cargador `GLTFLoader` va incluido en `vendor/addons/`, junto
 con los modulos de los que depende.
+
+#### Cómo se rehacen los modelos
+
+La geometría de los personajes no está a mano: la construye `tools/generar_modelos.py`, que
+dibuja las piezas con figuras simples y las guarda en un `.glb` (esqueleto, materiales y
+animaciones). Así las cabezas tienen cráneo, mandíbula, mentón, ojos, nariz, boca, orejas y pelo
+en vez de ser bolas; los torsos tienen hombros, cuello y cintura; y las manos tienen palma,
+dedos y pulgar.
+
+```bash
+python3 tools/generar_modelos.py                    # rehace los 16 modelos humanos
+python3 tools/generar_modelos.py --solo nefi,angel  # sólo algunos
+python3 tools/generar_modelos.py --salida /tmp      # a otra carpeta (para comparar)
+```
+
+El script **no toca el esqueleto ni las animaciones**: copia tal cual las articulaciones, sus
+poses y los clips del `.glb` original, y sólo rehace las mallas. Por eso las cinco animaciones
+siguen encajando y por eso la paleta se mantiene: el motor sigue repintando la túnica y el manto
+por color. Los accesorios (las flechas de Nefi, la cesta de la panadera, las alas del ángel, la
+corona de Labán) se copian del modelo anterior.
+
+Los modelos anteriores a esta versión están en el historial de git (`git show HEAD~1:modelos/nefi.glb`),
+y el script también puede escribir a otra carpeta para comparar sin tocar los del juego:
+
+```bash
+python3 tools/generar_modelos.py --salida /tmp/modelos-nuevos
+```
+
+Para mirar un modelo sin abrir el juego, `tools/visor.html` los carga y los enseña; con un
+servidor cualquiera en la raíz del proyecto:
+
+```bash
+python3 -m http.server 8799
+# http://127.0.0.1:8799/tools/visor.html?m=nefi.glb&z=2.4
+```
 
 Cuando un modelo llega, sustituye a la figura de primitivas sin que se note. Si el archivo no se
 puede cargar, el juego continua con la figura de primitivas: nunca se queda un personaje sin

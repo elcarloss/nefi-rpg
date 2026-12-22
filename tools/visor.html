@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Visor de modelos</title>
+<style>html,body{margin:0;background:#111;color:#ccc;font:12px system-ui}
+#ayuda{padding:6px 10px}canvas{display:block}</style></head>
+<body>
+<div id="ayuda">Visor de los modelos 3D de los personajes.
+  Parámetros: <code>?m=nefi.glb</code> (modelo), <code>&amp;d=modelos/anteriores/</code> (carpeta),
+  <code>&amp;z=1.8</code> (distancia de la cámara).</div>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const params = new URLSearchParams(location.search);
+const archivo = params.get('m') || 'nefi.glb';
+const carpeta = (params.get('d') || 'modelos/').replace(/^\/+/, '');
+const zoom = Number(params.get('z') || 3.2);
+const W = 520, H = 760;
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(W,H);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x223344);
+const cam = new THREE.PerspectiveCamera(35, W/H, 0.01, 100);
+cam.position.set(0, 1.0, zoom);
+cam.lookAt(0, 0.95, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.2));
+const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2,3,3); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-3,1,2); scene.add(fill);
+new GLTFLoader().load('/'+carpeta+archivo, (gltf)=>{
+  scene.add(gltf.scene);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  console.log('bbox', JSON.stringify({min:box.min,max:box.max}));
+  window.__listo = true;
+});
+window.__girar = (a)=>{ const o = scene.children[0]; o.rotation.y = a; };
+function loop(){ requestAnimationFrame(loop); renderer.render(scene,cam); }
+loop();
+</script></body></html>

@@ -30,6 +30,9 @@ venv/
 visitas.json
 nube_local.json
 
+# Los modelos anteriores a la nueva anatomía: están en el historial de git
+modelos/anteriores/
+
 # Android: el APK se genera al compilar y la ruta del SDK es de cada máquina
 android/local.properties
 android/.gradle/
