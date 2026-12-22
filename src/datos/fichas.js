@@ -32,6 +32,11 @@ export const FICHAS = {
   aguadora: { nombre: "Aguadora", tunica: 0xb5553f, manto: 0x2f7d78, piel: 0xc08c6a, mujer: true, escala: 1.0, modelo: "aguadora" },
   pastor: { nombre: "Pastor", tunica: 0x8c6f52, manto: 0x5e4a2a, piel: 0xb07a55, barba: true, escala: 1.0, modelo: "pastor" },
 
+  // El hombre del manto blanco de la visión de Lehi (1 Nefi 8:5-8): el que se
+  // pone delante de él y le manda que lo siga. No lleva etiqueta de nombre:
+  // es una figura de la visión, no alguien del campamento.
+  hombreBlanco: { nombre: "El hombre del manto blanco", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xd9a577, escala: 1.05, sinEtiqueta: true, modelo: "guia", luz: { color: 0xfff2d8, intensidad: 26, alcance: 13 } },
+
   // --- Los animales ---
   perro: { nombre: "Perro", tunica: 0x8a5a2a, manto: 0x8a5a2a, piel: 0x8a5a2a, escala: 0.8, animal: true, modelo: "perro" },
   vaca: { nombre: "Vaca", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xf4efe8, escala: 1.0, animal: true, modelo: "vaca" },

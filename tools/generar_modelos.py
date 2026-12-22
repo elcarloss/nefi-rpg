@@ -383,17 +383,21 @@ class ConstructorGlb:
         # abiertas por delante y se ven desde dentro.
         for mat in doc.get("materials", []):
             mat["doubleSided"] = True
-        texto = json.dumps(doc, separators=(",", ":")).encode("utf-8")
-        texto += b" " * ((4 - len(texto) % 4) % 4)
-        binario = bytes(self.binario)
-        binario += b"\x00" * ((4 - len(binario) % 4) % 4)
-        total = 12 + 8 + len(texto) + 8 + len(binario)
-        salida = bytearray()
-        salida += struct.pack("<III", 0x46546C67, 2, total)
-        salida += struct.pack("<II", len(texto), 0x4E4F534A) + texto
-        salida += struct.pack("<II", len(binario), 0x004E4942) + binario
-        with open(ruta, "wb") as f:
-            f.write(salida)
+        escribir_glb(ruta, doc, bytes(self.binario))
+
+
+def escribir_glb(ruta: str, doc, binario: bytes) -> None:
+    """Guarda un .glb: el JSON en su trozo y el binario en el suyo."""
+    texto = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+    texto += b" " * ((4 - len(texto) % 4) % 4)
+    binario = binario + b"\x00" * ((4 - len(binario) % 4) % 4)
+    total = 12 + 8 + len(texto) + 8 + len(binario)
+    salida = bytearray()
+    salida += struct.pack("<III", 0x46546C67, 2, total)
+    salida += struct.pack("<II", len(texto), 0x4E4F534A) + texto
+    salida += struct.pack("<II", len(binario), 0x004E4942) + binario
+    with open(ruta, "wb") as f:
+        f.write(salida)
 
 
 # --------------------------------------------------------------------------- #
@@ -649,12 +653,12 @@ def banda_cabeza(malla, y0, y1, a0, a1, holgura=0.009, n=16):
 
 
 def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
-                  turbante=False, velo=False, pluma=False):
+                  turbante=False, velo=False, pluma=False, capucha=False):
     """Devuelve una malla por cada papel: piel, ojos, pupilas, pelo, labios y
     los tocados (banda, aro, turbante, velo y penacho)."""
     m = {nombre: Malla() for nombre in
          ("piel", "ojos", "pupilas", "pelo", "labios", "banda", "anillo",
-          "turbante", "velo", "pluma")}
+          "turbante", "velo", "pluma", "capucha")}
     piel, ojos, pupilas, pelo, labios = (m["piel"], m["ojos"], m["pupilas"],
                                          m["pelo"], m["labios"])
     n = 20
@@ -797,6 +801,33 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
             (0.0, 0.285, -0.022, 0.008, 0.011),
         ], 8)
 
+    # Capucha: cubre el craneo y las orejas, y cae por el cuello.
+    if capucha:
+        n = 28
+        for i in range(n):
+            t0 = TAU * i / n
+            t1 = TAU * (i + 1) / n
+            tira0 = []
+            tira1 = []
+            for k in range(7):
+                y = 0.222 + (corte_capucha(t0) - 0.222) * k / 6
+                rx, rz, cz = perfil_en(y)
+                tira0.append(punto_anillo(t0, rx + 0.016, rz + 0.016, cz, 0.0, y))
+                tira1.append(punto_anillo(t1, rx + 0.016, rz + 0.016, cz, 0.0, y))
+            a = m["capucha"].anade(tira0)
+            b = m["capucha"].anade(tira1)
+            for j in range(6):
+                m["capucha"].quad(a[j], b[j], b[j + 1], a[j + 1])
+        # El respaldo de la capucha, que baja por la nuca.
+        concha(m["capucha"], [
+            (0.0, 0.215, 0.0, 0.030, 0.034),
+            (0.0, 0.170, 0.0, 0.078, 0.086),
+            (0.0, 0.110, 0.0, 0.092, 0.100),
+            (0.0, 0.040, 0.0, 0.100, 0.108),
+            (0.0, -0.030, 0.0, 0.106, 0.114),
+            (0.0, -0.090, 0.0, 0.112, 0.120),
+        ], math.radians(62), 0.014, 20)
+
     # Velo o capucha: cae por los hombros.
     if velo:
         concha(m["velo"], [
@@ -809,6 +840,18 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
         ], math.radians(58), 0.014, 20)
 
     return m
+
+
+def corte_capucha(t):
+    """Hasta dónde baja la capucha según el ángulo (la cara va por delante)."""
+    d = abs(((t - math.pi / 2 + math.pi) % TAU) - math.pi)
+    if d <= 0.55:
+        return 0.104                      # en la frente, por encima de las cejas
+    if d <= 1.45:
+        u = (d - 0.55) / 0.90
+        return 0.104 - 0.090 * (u * u * (3 - 2 * u))
+    u = min(1.0, (d - 1.45) / (math.pi - 1.45))
+    return 0.014 - 0.076 * u               # hasta la nuca
 
 
 def corte_pelo(t):
@@ -835,7 +878,7 @@ ASPECTO = {
     "nefi":      dict(pelo_largo=False, barba=False, anillo=True),
     "lehi":      dict(pelo_largo=False, barba=True, banda=True, velo=True),
     "sariah":    dict(pelo_largo=True, barba=False, velo=True),
-    "laman":     dict(pelo_largo=False, barba=False, anillo=True),
+    "laman":     dict(pelo_largo=True, barba=False, anillo=True),
     "lemuel":    dict(pelo_largo=False, barba=False, anillo=True),
     "sam":       dict(pelo_largo=False, barba=False, anillo=True),
     "zoram":     dict(pelo_largo=False, barba=False, anillo=True),
@@ -847,7 +890,30 @@ ASPECTO = {
     "nino":      dict(pelo_largo=False, barba=False, anillo=True),
     "ismael":    dict(pelo_largo=False, barba=True, banda=True, velo=True),
     "sacerdote": dict(pelo_largo=False, barba=True, banda=True, anillo=True, turbante=True),
-    "pastor":    dict(pelo_largo=False, barba=False, velo=True),
+    "pastor":    dict(pelo_largo=True, barba=False, velo=True),
+    "guia":      dict(pelo_largo=False, barba=False, capucha=True),
+}
+
+# Los papeles de las piezas sueltas de la cabeza (las que no son piel, ojos,
+# pupilas ni labios), en el orden en que están en el archivo.
+PAPELES_CABEZA = {
+    "nefi":      ["pelo", "anillo"],
+    "lehi":      ["banda", "pelo", "velo"],
+    "sariah":    ["pelo", "velo"],
+    "laman":     ["pelo", "anillo"],
+    "lemuel":    ["pelo", "anillo"],
+    "sam":       ["pelo", "anillo"],
+    "zoram":     ["pelo", "anillo"],
+    "laban":     ["pelo", "turbante", "pluma", "banda"],
+    "angel":     ["banda", "pelo"],
+    "panadera":  ["pelo", "velo"],
+    "aguadora":  ["pelo", "velo"],
+    "mercader":  ["pelo", "turbante"],
+    "nino":      ["pelo", "anillo"],
+    "ismael":    ["banda", "pelo", "velo"],
+    "sacerdote": ["banda", "pelo", "turbante", "anillo"],
+    "pastor":    ["pelo", "velo"],
+    "guia":      ["pelo", "capucha"],
 }
 
 # Las mujeres llevan faldón más ancho.
@@ -875,6 +941,37 @@ def clasifica_cabeza(primitiva, posiciones) -> str:
         return "banda"          # cinta estrecha en la frente
     if ymin >= 0.19 and ymax <= 0.25:
         return "anillo"         # aro alrededor de la cabeza
+    return "pelo"
+
+
+def papeles_de_cabeza(nombre: str) -> list[str]:
+    """Los papeles de las piezas sueltas de la cabeza, en su orden.
+
+    Las cuatro primeras piezas de la cabeza son siempre la piel, los ojos, las
+    pupilas y los labios; las que quedan son el pelo y los tocados. El orden
+    se escribe a mano porque la forma que dibuja el generador no sirve para
+    deducirlo: al volver a generar, una cinta ya generada se parece a un
+    casquete de pelo y se confundían.
+    """
+    return PAPELES_CABEZA.get(nombre, [])
+
+
+def rol_de_cabeza(nombre: str, indice: int) -> str:
+    """El papel de la pieza `indice` de la cabeza de este modelo."""
+    if indice == 0:
+        return "piel"
+    if indice == 1:
+        return "ojos"
+    if indice == 2:
+        return "pupilas"
+    if indice == 4:
+        return "labios"
+    papeles = papeles_de_cabeza(nombre)
+    sueltos = [i for i in range(1, 12) if i not in (0, 1, 2, 4)]
+    if indice in sueltos:
+        pos = sueltos.index(indice)
+        if pos < len(papeles):
+            return papeles[pos]
     return "pelo"
 
 
@@ -921,21 +1018,11 @@ def reconstruye(nombre: str, origen: Glb, destino: str) -> None:
     cabeza = pieza_cabeza(**aspect)
     piezas = []
     for indice, prim in enumerate(doc["meshes"][mallas["cabeza"]]["primitives"]):
-        if indice == 0:
-            rol = "piel"
-        elif indice == 1:
-            rol = "ojos"
-        elif indice == 2:
-            rol = "pupilas"
-        elif indice == 4:
-            rol = "labios"
-        else:
-            puntos = origen.posiciones(prim["attributes"]["POSITION"])
-            rol = clasifica_cabeza(prim, puntos)
-            if not cabeza[rol].posiciones:
-                # No hay cómo rehacer ese tocado: se copia el original.
-                piezas.append(constru.copia_primitiva(prim))
-                continue
+        rol = rol_de_cabeza(nombre, indice)
+        if not cabeza[rol].posiciones:
+            # No hay cómo rehacer ese tocado: se copia el original.
+            piezas.append(constru.copia_primitiva(prim))
+            continue
         piezas.append({"malla": cabeza[rol], "material": prim["material"]})
     constru.escribe_malla(mallas["cabeza"], piezas)
 
@@ -984,6 +1071,36 @@ def reconstruye(nombre: str, origen: Glb, destino: str) -> None:
     constru.finaliza(destino)
 
 
+def crear_base_guia(origen: str, destino: str) -> None:
+    """El modelo base del hombre del manto blanco.
+
+    Se parte del de Saríah —mismo esqueleto, misma capucha— y se pinta todo
+    de blanco: túnica, manto, capucha y cinturón.
+    """
+    glb = Glb(origen)
+    doc = json.loads(json.dumps(glb.json))
+    for mat in doc.get("materials", []):
+        nombre = mat.get("name", "").replace("c_", "")
+        color = PALETA_GUIA.get(nombre)
+        if not color:
+            continue
+        pbr = mat.setdefault("pbrMetallicRoughness", {})
+        pbr["baseColorFactor"] = [int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)] + [1.0]
+    escribir_glb(destino, doc, glb.bin)
+
+
+# La paleta del hombre del manto blanco: de qué color es cada pieza del modelo
+# de Saríah que se usa de base.
+PALETA_GUIA = {
+    "b5553f": "f4efe8",   # la túnica, blanca
+    "d9a35b": "f4efe8",   # el manto, blanco
+    "5b3a29": "d8cfb8",   # el cinturón, de un blanco sucio
+    "c08c6a": "d9a577",   # la piel
+    "3a2316": "2f2418",   # el pelo (queda tapado por la capucha)
+    "2f7d78": "f4efe8",   # la capucha, blanca
+}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Rehace los modelos 3D de los personajes")
     parser.add_argument("--modelos", default=os.path.join(RAIZ, "modelos"))
@@ -994,6 +1111,14 @@ def main() -> None:
     origen = args.modelos
     salida = args.salida or args.modelos
     os.makedirs(salida, exist_ok=True)
+
+    # El hombre del manto blanco no tiene modelo propio todavía: se parte del
+    # de Saríah, que tiene el mismo esqueleto y una capucha, y se pinta de
+    # blanco. Una vez creado, el archivo se vuelve su propia base.
+    base_guia = os.path.join(origen, "guia.glb")
+    if not os.path.exists(base_guia):
+        crear_base_guia(os.path.join(origen, "sariah.glb"), base_guia)
+        print("creado el modelo base:", base_guia)
 
     lista = list(ASPECTO)
     if args.solo:

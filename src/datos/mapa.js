@@ -484,13 +484,18 @@ export const ESCENAS = {
       arbol: { x: 0, z: -13, r: 7 },
       fuente: { x: 8, z: -7, r: 4 },
       ribera: { x: -11, z: -6, r: 4 },
-      vapor: { x: -14, z: -2, r: 4.5 }
+      vapor: { x: -8.5, z: 0.5, r: 4.5 },
+      // El borde despejado del vapor de tinieblas: aquí sale el hombre del
+      // manto blanco y la visión se abre en un campo grande y espacioso.
+      claro: { x: -5.5, z: -9.2, r: 3.6 }
     },
     npcs: {
       lehi: { x: 7, z: -24, yaw: 0.4 },
       saria: { x: 15.1, z: -24.32, yaw: -0.5 },
-      laman: { x: 4, z: -25.5, yaw: 0.4 },
-      lemuel: { x: 17.19, z: -31.1, yaw: -0.4 },
+      // Lamán y Lemuel no están con su padre: en la visión se han extraviado
+      // al otro lado del río y no se mueven de la ribera.
+      laman: { x: -12, z: -5.2, yaw: 1.6, sentado: true },
+      lemuel: { x: -13.6, z: -8.2, yaw: 1.9, sentado: true },
       sam: { x: 5, z: -21, yaw: 0.6 },
       zoram: { x: -3, z: -32, yaw: 0.6 },
             nino: { x: 8.1, z: -29.33, yaw: 0.8, ficha: "nino" },
@@ -498,7 +503,10 @@ export const ESCENAS = {
       pastor: { x: -14, z: -26, yaw: 1.2, ficha: "pastor" },
       vaca: { x: 20, z: -14, yaw: 1.7, ficha: "vaca" },
       paloma: { x: 4, z: -22, yaw: 0, ficha: "paloma" },
-      cuervo: { x: -8, z: -18, yaw: 2.4, ficha: "cuervo" }
+      cuervo: { x: -8, z: -18, yaw: 2.4, ficha: "cuervo" },
+      // El guía de la visión espera en el borde del vapor: empieza oculto y
+      // el guion lo muestra cuando empieza el desierto.
+      hombreBlanco: { x: -6, z: 1, yaw: 1.57, ficha: "hombreBlanco", oculto: true }
     },
     oraciones: [{ id: "oracion_vision", x: -7, z: -22, dialogo: "oracion_3" }],
     // Los que caminan tomados de la barra de hierro, y en qué punto del
@@ -553,7 +561,7 @@ export const ESCENAS = {
       virgen: { x: 12, z: -21, r: 4 },
       ministerio: { x: 16, z: -9, r: 4 },
       cruz: { x: -16, z: -15, r: 4 },
-      vapor: { x: -14, z: -2, r: 4.5 },
+      vapor: { x: -8.5, z: 0.5, r: 4.5 },
       edificio: { x: -4, z: 11, r: 4 },
       libro: { x: 16, z: 14, r: 4 },
       tierra: { x: 0, z: 26, r: 5 }

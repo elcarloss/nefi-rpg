@@ -5,7 +5,7 @@
 <body>
 <div id="ayuda">Visor de los modelos 3D de los personajes.
   Parámetros: <code>?m=nefi.glb</code> (modelo), <code>&amp;d=modelos/anteriores/</code> (carpeta),
-  <code>&amp;z=1.8</code> (distancia de la cámara).</div>
+  <code>&amp;z=1.8</code> (distancia de la cámara), <code>&amp;y=1.55</code> (altura a la que mira).</div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -14,6 +14,7 @@ const params = new URLSearchParams(location.search);
 const archivo = params.get('m') || 'nefi.glb';
 const carpeta = (params.get('d') || 'modelos/').replace(/^\/+/, '');
 const zoom = Number(params.get('z') || 3.2);
+const alto = Number(params.get('y') || 0.95);
 const W = 520, H = 760;
 const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
 renderer.setSize(W,H);
@@ -21,8 +22,8 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x223344);
 const cam = new THREE.PerspectiveCamera(35, W/H, 0.01, 100);
-cam.position.set(0, 1.0, zoom);
-cam.lookAt(0, 0.95, 0);
+cam.position.set(0, alto, zoom);
+cam.lookAt(0, alto, 0);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.2));
 const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2,3,3); scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-3,1,2); scene.add(fill);

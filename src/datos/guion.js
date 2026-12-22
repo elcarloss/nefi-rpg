@@ -541,16 +541,28 @@ export const CAPITULOS = [
       {
         ambiente: "noche",
         id: "desierto",
-        objetivo: "En la visión caminas por un desierto obscuro. Sigue la voz del hombre de manto blanco.",
-        guia: { zona: "vapor" },
+        objetivo: "En la visión caminas por un desierto obscuro. El hombre del manto blanco te espera en la niebla.",
+        guia: { npc: "hombreBlanco" },
+        mostrar: ["hombreBlanco"],
+        aparecer: ["hombreBlanco"],
         mover: { lehi: { x: 5, z: -22, yaw: 0.4 } },
-        eventos: [{ tipo: "zona", id: "vapor", dialogo: "c8_desierto" }]
+        // Dos cosas: entrar en la niebla y salir de ella con el hombre delante.
+        requeridos: 2,
+        eventos: [
+          { tipo: "zona", id: "vapor", dialogo: "c8_desierto" },
+          { tipo: "zona", id: "claro", dialogo: "c8_claro" }
+        ]
       },
       {
         ambiente: "dia",
         id: "arbol",
         objetivo: "En la visión hay un gran árbol. Acércate a su manantial.",
         guia: { zona: "arbol" },
+        // Tu madre y tu hermano se van al manantial, donde los espera.
+        mover: {
+          saria: { x: 7.4, z: -4.6, yaw: 2.4 },
+          sam: { x: 10.6, z: -9.2, yaw: 2.1 }
+        },
         eventos: [{ tipo: "zona", id: "arbol", dialogo: "c8_arbol" }]
       },
       {
@@ -1469,11 +1481,16 @@ export const DIALOGOS = {
   // El desierto obscuro de la vision y el hombre de manto blanco.
   c8_desierto: {
     lineas: [
-      { narracion: true, t: "Cierras los ojos para escuchar a tu padre, y de pronto te parece estar caminando. El aire cambia: es un aire seco, sin luna y sin camino." },
+      { narracion: true, t: "El aire cambia: es un aire seco, sin luna y sin camino. Delante, una figura de manto blanco espera en la niebla." },
       { narracion: true, v: [8, 7], cita: true, fundido: true },
-      { narracion: true, t: "Un hombre vestido con un manto blanco se pone delante de ti y te hace una seña para que lo sigas.", sonido: "voz" },
+      { q: "hombreBlanco", t: "Sígueme. Donde voy no hay tinieblas.", gesto: { hombreBlanco: "senalar" }, enfocar: "hombreBlanco" },
       { narracion: true, v: [8, 5, 6], cita: true },
-      { narracion: true, t: "Lo sigues. Caminas muchas horas en la obscuridad y el aire se vuelve pesado, como si algo estuviera delante de ti y no lo vieras.", sonido: "tinieblas" },
+      {
+        narracion: true,
+        t: "El hombre se pone delante de ti y te hace una seña para que lo sigas. Y echa a andar hacia el campo.",
+        sonido: "voz",
+        mover: { hombreBlanco: { x: -5.2, z: -9, yaw: 2.3 } }
+      },
       { narracion: true, v: [8, 8], cita: true },
       {
         eleccion: [
@@ -1489,19 +1506,33 @@ export const DIALOGOS = {
             t: "Seguir observando la obscuridad, en silencio.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Caminas un rato más. Entonces, delante, el terreno se abre y aparece un campo grande y espacioso.", ref: "1 Nefi 8:9" }
+              { narracion: true, t: "Caminas un rato más, a su lado. Entonces, delante, el terreno se abre y aparece un campo grande y espacioso.", ref: "1 Nefi 8:9" }
             ]
           },
           {
             t: "Mirar atrás, para ver si alguien te sigue.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "No hay nadie. Estás solo en la obscuridad. Alargas la mano hacia el hombre del manto blanco y sigues adelante.", ref: "1 Nefi 8:8-9" }
+              { narracion: true, t: "No hay nadie detrás de ti. Estás solo en la obscuridad, pero delante el hombre del manto blanco sigue caminando. Lo sigues.", ref: "1 Nefi 8:8-9" }
             ]
           }
         ]
       },
       { narracion: true, t: "A lo lejos, algo brilla. No es una luz de ciudad: es un árbol." }
+    ]
+  },
+  // El borde del vapor de tinieblas: el campo grande y espacioso de la visión.
+  c8_claro: {
+    lineas: [
+      { narracion: true, t: "Sales del vapor de tinieblas. El aire se aclara y delante hay un campo grande y espacioso." },
+      { narracion: true, v: [8, 9], cita: true },
+      {
+        narracion: true,
+        t: "El hombre del manto blanco ya no está. No lo has visto irse: sencillamente, ya no está.",
+        fundido: true,
+        desvanecer: ["hombreBlanco"]
+      },
+      { narracion: true, t: "Al fondo, un punto de luz: es un árbol.", ref: "1 Nefi 8:9-10" }
     ]
   },
 
@@ -2510,7 +2541,7 @@ export const DIALOGOS = {
   },
   c8_fruto: {
     lineas: [
-      { narracion: true, t: "El manantial es claro y fresco. En la orilla, como en la visión, alguien ha estado esperando." , sonido: "agua" },
+      { narracion: true, t: "El manantial es claro y fresco. En la orilla, tu madre y Sam te esperan, como en la visión.", sonido: "agua" },
       { narracion: true, v: [8, 14], cita: true },
       { narracion: true, v: [8, 16], cita: true },
       {
@@ -2527,6 +2558,7 @@ export const DIALOGOS = {
             t: "Hacer señas a tu madre y a Sam para que se acerquen.",
             ef: { amor: 2, fe: 1 },
             sigue: [
+              { narracion: true, t: "Tu madre y Sam se acercan y se quedan a tu lado.", acercar: ["saria", "sam"] },
               { narracion: true, v: [8, 15], cita: true },
               { narracion: true, v: [8, 16], cita: true }
             ]
@@ -2547,7 +2579,7 @@ export const DIALOGOS = {
             t: "Ir hacia ellos y pedirles que coman del fruto.",
             ef: { amor: 2, obediencia: 1 },
             sigue: [
-              { q: "laman", t: "No. Déjalo, Nefi. Cada uno tiene sus ideas." },
+              { q: "laman", t: "No. Déjalo, Nefi. Cada uno tiene sus ideas.", enfocar: "laman" },
               { narracion: true, t: "No se mueven del sitio." }
             ]
           },

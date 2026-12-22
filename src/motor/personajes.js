@@ -208,6 +208,17 @@ export function crearPersonaje(id, opciones = {}) {
     brillo.add(luz);
     fig.cuerpo.add(brillo);
   }
+  // Una luz propia, sin halo: el personaje ilumina el sitio donde esta. La
+  // usa el hombre del manto blanco, que camina por un desierto obscuro.
+  if (f.luz) {
+    if (!brillo) {
+      brillo = new THREE.Group();
+      fig.cuerpo.add(brillo);
+    }
+    const luz = new THREE.PointLight(f.luz.color || 0xfff0c8, f.luz.intensidad || 30, f.luz.alcance || 14, 1.6);
+    luz.position.y = f.luz.y || 1.6;
+    brillo.add(luz);
+  }
 
   let etiqueta = null;
   if (!f.sinEtiqueta) {

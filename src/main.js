@@ -320,6 +320,41 @@ function rodearJugador(ids, distancia = 0.95, rapido = false) {
   return lista;
 }
 
+// Los materiales de un personaje, para poder transparentarlo.
+function materialesDe(n) {
+  const lista = new Set();
+  n.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) lista.add(m);
+  });
+  return lista;
+}
+
+// El personaje se desvanece: aparece o desaparece ante los ojos del jugador.
+async function desvanecer(id, duracion = 1200, aparecer = false) {
+  const n = G.npcs[id];
+  if (!n) return;
+  const mats = materialesDe(n);
+  for (const m of mats) {
+    m.transparent = true;
+    m.opacity = aparecer ? 0 : 1;
+    m.depthWrite = !aparecer;
+  }
+  const t0 = performance.now();
+  while (performance.now() - t0 < duracion) {
+    const t = Math.min(1, (performance.now() - t0) / duracion);
+    for (const m of mats) m.opacity = aparecer ? t : 1 - t;
+    await esperar(30);
+  }
+  for (const m of mats) {
+    m.opacity = 1;
+    m.transparent = false;
+    m.depthWrite = true;
+  }
+  if (!aparecer) n.visible = false;
+}
+
 // Los puntos del esqueleto donde van las cuerdas, en el espacio del mundo.
 function puntosDe(personaje) {
   const u = personaje.userData;
@@ -705,7 +740,7 @@ function guardarProgreso() {
   programarSubida();
 }
 
-function aplicarPaso() {
+async function aplicarPaso() {
   const paso = J.pasoActual(G.estado);
   const cap = G.cap;
   if (!paso) {
@@ -731,6 +766,8 @@ function aplicarPaso() {
   }
   for (const id of paso.mostrar || []) mostrarEntidad(id, true);
   for (const id of paso.ocultar || []) mostrarEntidad(id, false);
+  // Los que aparecen desvaneciéndose, como el hombre del manto blanco.
+  if (paso.aparecer) for (const id of paso.aparecer) await desvanecer(id, 1200, true);
   // Un paso puede empezar con Nefi ya atado (por ejemplo, al retomar la partida).
   if (paso.atado) atarSinAnimacion();
   for (const [id, destino] of Object.entries(paso.mover || {})) moverNpc(id, destino);
@@ -866,6 +903,11 @@ async function reproducirDialogo(dialogo) {
         if (linea.gesto) for (const [id, gesto] of Object.entries(linea.gesto)) ponerGesto(id, gesto);
         if (linea.mostrar) for (const id of linea.mostrar) mostrarEntidad(id, true);
         if (linea.ocultar) for (const id of linea.ocultar) mostrarEntidad(id, false);
+        // Un personaje que se pone en camino (el hombre del manto blanco).
+        if (linea.mover) for (const [id, destino] of Object.entries(linea.mover)) moverNpc(id, destino);
+        // Un personaje que se desvanece: aparece o desaparece.
+        if (linea.desvanecer) for (const id of linea.desvanecer) await desvanecer(id, 1200, false);
+        if (linea.aparecer) for (const id of linea.aparecer) await desvanecer(id, 1200, true);
         // Las ligaduras de Nefi: lo atan, lo sueltan, o se lanzan sobre él.
         if (linea.atado === true) await animarAtado(linea.por || ["laman", "lemuel"]);
         if (linea.atado === false) await soltarAtado();
@@ -896,6 +938,10 @@ async function reproducirDialogo(dialogo) {
         G.enfoque = null;
       }
     });
+  } catch (error) {
+    // Un efecto del diálogo puede fallar (un personaje que no existe, un
+    // material raro): el diálogo se interrumpe, pero el juego sigue.
+    console.error("El diálogo se interrumpió:", error);
   } finally {
     // Pase lo que pase, la pantalla no se queda a oscuras: si el dialogo se
     // interrumpe con un fundido encendido, se apaga antes de salir.
@@ -1028,10 +1074,10 @@ async function completarPaso() {
   const clave = J.escenaDePaso(G.cap, G.estado.paso);
   if (clave !== G.claveEscena) {
     await ui.fundido(true, 600);
-    aplicarPaso();
+    await aplicarPaso();
     await ui.fundido(false, 600);
   } else {
-    aplicarPaso();
+    await aplicarPaso();
   }
   // El paso que empieza puede tener un reto al inicio.
   await revisarRetoPendiente();
@@ -1060,7 +1106,7 @@ async function terminarCapitulo() {
   const claveSiguiente = J.escenaDePaso(siguiente, 0);
   prepararMundo(claveSiguiente, (siguiente.pasos[0].ambiente || siguiente.ambiente));
   colocarEnInicio(claveSiguiente, siguiente);
-  aplicarPaso();
+  await aplicarPaso();
   G.modo = "intro";
   await ui.fundido(false, 700);
   await ui.introCapitulo({ cita: siguiente.cita, titulo: siguiente.titulo, texto: siguiente.intro });
@@ -1111,7 +1157,7 @@ async function iniciarCapitulo(id, estadoGuardado) {
   const clave = J.escenaDePaso(cap, G.estado.paso);
   prepararMundo(clave, (paso && paso.ambiente) || cap.ambiente);
   colocarEnInicio(clave, cap);
-  aplicarPaso();
+  await aplicarPaso();
   await ui.fundido(false, 500);
   await ui.introCapitulo({ cita: cap.cita, titulo: cap.titulo, texto: cap.intro });
   G.modo = "jugando";
