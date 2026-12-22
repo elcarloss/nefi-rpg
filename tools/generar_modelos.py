@@ -358,15 +358,17 @@ class ConstructorGlb:
         m.indices = list(indices)
         return {"malla": m, "material": primitiva["material"]}
 
-    def ajusta_esqueleto(self) -> None:
+    def ajusta_esqueleto(self, mujer: bool = False) -> None:
         """Acerca los hombros al cuerpo: los modelos viejos tenian los brazos
-        demasiado abiertos y el personaje se veía anchote."""
+        demasiado abiertos y el personaje se veía anchote. En las mujeres el
+        hombro es más estrecho todavía."""
+        hombro = 0.166 if mujer else 0.198
         for nodo in self.doc.get("nodes", []):
             nombre = nodo.get("name", "")
             if nombre.startswith("brazo_"):
                 t = nodo.get("translation")
                 if t:
-                    t[0] = 0.198 if t[0] > 0 else -0.198
+                    t[0] = hombro if t[0] > 0 else -hombro
 
     def finaliza(self, ruta: str) -> None:
         doc = self.doc
@@ -424,22 +426,57 @@ Y_BOCA = -0.008         # altura de la boca
 Y_NARIZ = 0.026         # punta de la nariz
 Y_CIMA = 0.200          # coronilla
 
+# Un cráneo de mujer: la mandíbula es más estrecha y el occipital más lleno.
+# Las proporciones se ajustan sobre el perfil base.
+PERFIL_MUJER = [
+    (-0.048, 0.021, 0.029, 0.022),
+    (-0.030, 0.038, 0.045, 0.014),
+    (-0.008, 0.050, 0.057, 0.006),
+    (0.018, 0.063, 0.070, 0.002),
+    (0.044, 0.069, 0.075, 0.000),
+    (0.070, 0.071, 0.077, -0.001),
+    (0.100, 0.069, 0.075, -0.003),
+    (0.130, 0.064, 0.070, -0.006),
+    (0.160, 0.055, 0.060, -0.009),
+    (0.185, 0.036, 0.041, -0.011),
+    (0.200, 0.014, 0.017, -0.011),
+]
 
-def perfil_en(y):
-    if y <= PERFIL[0][0]:
-        p = PERFIL[0]
+# Un cráneo de persona mayor: la frente se hunde un poco sobre las cejas, los
+# pómulos se marcan y la mandíbula se estrecha con la edad.
+PERFIL_MAYOR = [
+    (-0.048, 0.021, 0.029, 0.022),
+    (-0.030, 0.041, 0.048, 0.014),
+    (-0.008, 0.057, 0.063, 0.006),
+    (0.018, 0.071, 0.077, 0.002),
+    (0.044, 0.079, 0.084, 0.000),
+    (0.070, 0.081, 0.086, -0.001),
+    (0.100, 0.077, 0.083, -0.003),
+    (0.130, 0.070, 0.076, -0.006),
+    (0.160, 0.057, 0.062, -0.009),
+    (0.185, 0.036, 0.041, -0.011),
+    (0.200, 0.014, 0.017, -0.011),
+]
+
+
+def perfil_en(y, perfil=None):
+    """Radio del cráneo a la altura y, interpolando el perfil."""
+    if perfil is None:
+        perfil = PERFIL
+    if y <= perfil[0][0]:
+        p = perfil[0]
         return p[1], p[2], p[3]
-    if y >= PERFIL[-1][0]:
-        p = PERFIL[-1]
+    if y >= perfil[-1][0]:
+        p = perfil[-1]
         return p[1], p[2], p[3]
-    for i in range(len(PERFIL) - 1):
-        a, b = PERFIL[i], PERFIL[i + 1]
+    for i in range(len(perfil) - 1):
+        a, b = perfil[i], perfil[i + 1]
         if a[0] <= y <= b[0]:
             t = (y - a[0]) / (b[0] - a[0])
             return (a[1] + (b[1] - a[1]) * t,
                     a[2] + (b[2] - a[2]) * t,
                     a[3] + (b[3] - a[3]) * t)
-    return PERFIL[-1][1:]
+    return perfil[-1][1:]
 
 
 # --------------------------------------------------------------------------- #
@@ -457,13 +494,14 @@ def pieza_cadera(mujer: bool):
         (0.0, -0.50, 0.0, 0.195, 0.146),
     ]
     if mujer:
+        # Una mujer mayor: cintura estrecha, cadera y falda más llenas.
         camino = [
-            (0.0, 0.05, 0.0, 0.138, 0.098),
-            (0.0, -0.05, 0.0, 0.146, 0.107),
-            (0.0, -0.18, 0.0, 0.158, 0.117),
-            (0.0, -0.32, 0.0, 0.172, 0.129),
-            (0.0, -0.44, 0.0, 0.185, 0.139),
-            (0.0, -0.50, 0.0, 0.189, 0.143),
+            (0.0, 0.05, 0.0, 0.128, 0.094),
+            (0.0, -0.05, 0.0, 0.144, 0.104),
+            (0.0, -0.18, 0.0, 0.164, 0.119),
+            (0.0, -0.32, 0.0, 0.184, 0.133),
+            (0.0, -0.44, 0.0, 0.200, 0.144),
+            (0.0, -0.50, 0.0, 0.204, 0.148),
         ]
     solid(tunica, camino, 20)
     # El manto es la prenda de fuera: dos faldones abiertos por delante.
@@ -483,61 +521,124 @@ def pieza_torso(mujer: bool):
         (0.0, 0.45, 0.0, 0.130, 0.090),
         (0.0, 0.475, 0.0, 0.063, 0.058),
     ]
-    if mujer:
-        pecho = [
-            (0.0, -0.06, 0.0, 0.134, 0.094),
-            (0.0, 0.02, 0.0, 0.136, 0.096),
-            (0.0, 0.12, 0.0, 0.144, 0.099),
-            (0.0, 0.24, 0.0, 0.153, 0.100),
-            (0.0, 0.34, 0.0, 0.158, 0.098),
-            (0.0, 0.41, 0.0, 0.158, 0.094),
-            (0.0, 0.45, 0.0, 0.115, 0.082),
-            (0.0, 0.475, 0.0, 0.057, 0.053),
-        ]
-    solid(tunica, pecho, 20)
-
-    # Cuello: sale del pecho y entra en la cabeza.
-    solid(piel, [
+    cinturon = [
+        (0.0, -0.038, 0.0, 0.153, 0.109),
+        (0.0, -0.010, 0.0, 0.158, 0.112),
+        (0.0, 0.022, 0.0, 0.155, 0.110),
+    ]
+    cuello = [
         (0.0, 0.40, 0.004, 0.046, 0.043),
         (0.0, 0.46, 0.002, 0.038, 0.036),
         (0.0, 0.52, 0.000, 0.037, 0.035),
         (0.0, 0.56, -0.002, 0.040, 0.038),
-    ], 14)
-
-    # Cinturón.
-    solid(cinto, [
-        (0.0, -0.038, 0.0, 0.153, 0.109),
-        (0.0, -0.010, 0.0, 0.158, 0.112),
-        (0.0, 0.022, 0.0, 0.155, 0.110),
-    ], 20)
-
-    # Manto: cae de los hombros y se abre por delante.
-    concha(manto, [
+    ]
+    capa = [
         (0.0, 0.475, 0.0, 0.080, 0.076),
         (0.0, 0.450, 0.0, 0.150, 0.118),
         (0.0, 0.400, 0.0, 0.196, 0.136),
         (0.0, 0.300, 0.0, 0.202, 0.140),
         (0.0, 0.180, 0.0, 0.198, 0.138),
         (0.0, 0.080, 0.0, 0.194, 0.135),
-    ], math.radians(34), 0.012, 24, holgura=0.012)
+    ]
+    if mujer:
+        # Hombros estrechos y caídos, cintura ceñida, pecho con volumen y
+        # manto más leve: así la silueta se lee como femenina y no como una
+        # caja con hombreras.
+        pecho = [
+            (0.0, -0.06, 0.0, 0.122, 0.090),
+            (0.0, 0.02, 0.0, 0.118, 0.088),
+            (0.0, 0.12, 0.0, 0.130, 0.094),
+            (0.0, 0.24, 0.0, 0.150, 0.102),
+            (0.0, 0.34, 0.0, 0.148, 0.096),
+            (0.0, 0.41, 0.0, 0.142, 0.090),
+            (0.0, 0.45, 0.0, 0.104, 0.078),
+            (0.0, 0.475, 0.0, 0.052, 0.048),
+        ]
+        cinturon = [
+            (0.0, -0.038, 0.0, 0.162, 0.099),
+            (0.0, -0.010, 0.0, 0.168, 0.102),
+            (0.0, 0.022, 0.0, 0.164, 0.100),
+        ]
+        cuello = [
+            (0.0, 0.40, 0.004, 0.040, 0.038),
+            (0.0, 0.46, 0.002, 0.033, 0.032),
+            (0.0, 0.52, 0.000, 0.032, 0.031),
+            (0.0, 0.56, -0.002, 0.035, 0.033),
+        ]
+        capa = [
+            (0.0, 0.475, 0.0, 0.070, 0.068),
+            (0.0, 0.450, 0.0, 0.118, 0.098),
+            (0.0, 0.405, 0.0, 0.152, 0.114),
+            (0.0, 0.300, 0.0, 0.166, 0.124),
+            (0.0, 0.180, 0.0, 0.166, 0.124),
+            (0.0, 0.080, 0.0, 0.162, 0.122),
+        ]
+    solid(tunica, pecho, 20)
+
+    # El pecho, bajo la túnica: dos volúmenes suaves que se ven de perfil y
+    # asoman por la abertura del manto.
+    if mujer:
+        for lado in (-1, 1):
+            solid(tunica, [
+                (lado * 0.052, 0.312, 0.058, 0.024, 0.016),
+                (lado * 0.058, 0.280, 0.074, 0.040, 0.028),
+                (lado * 0.061, 0.246, 0.084, 0.050, 0.040),
+                (lado * 0.060, 0.212, 0.080, 0.046, 0.034),
+                (lado * 0.058, 0.186, 0.062, 0.030, 0.020),
+            ], 14)
+
+    # Cuello: sale del pecho y entra en la cabeza.
+    solid(piel, cuello, 14)
+
+    # Cinturón.
+    solid(cinto, cinturon, 20)
+
+    # Manto: cae de los hombros y se abre por delante.
+    concha(manto, capa, math.radians(34), 0.012, 24,
+           holgura=0.014 if mujer else 0.012)
     return tunica, manto, piel, cinto
 
 
-def pieza_brazo():
+
+def pieza_brazo(mujer: bool = False):
     manga = Malla()
-    solid(manga, [
-        (0.0, 0.075, 0.0, 0.062, 0.062),
-        (0.0, 0.040, 0.0, 0.078, 0.076),
-        (0.0, -0.010, 0.0, 0.068, 0.067),
-        (0.0, -0.090, 0.0, 0.058, 0.058),
-        (0.0, -0.190, 0.0, 0.051, 0.051),
-        (0.0, -0.300, 0.0, 0.046, 0.046),
-    ], 14)
+    if mujer:
+        solid(manga, [
+            (0.0, 0.045, 0.0, 0.038, 0.038),
+            (0.0, 0.005, 0.0, 0.049, 0.049),
+            (0.0, -0.030, 0.0, 0.047, 0.047),
+            (0.0, -0.100, 0.0, 0.044, 0.044),
+            (0.0, -0.200, 0.0, 0.041, 0.041),
+            (0.0, -0.300, 0.0, 0.039, 0.039),
+        ], 14)
+    else:
+        solid(manga, [
+            (0.0, 0.075, 0.0, 0.062, 0.062),
+            (0.0, 0.040, 0.0, 0.078, 0.076),
+            (0.0, -0.010, 0.0, 0.068, 0.067),
+            (0.0, -0.090, 0.0, 0.058, 0.058),
+            (0.0, -0.190, 0.0, 0.051, 0.051),
+            (0.0, -0.300, 0.0, 0.046, 0.046),
+        ], 14)
     return manga
 
 
-def pieza_antebrazo():
+def pieza_antebrazo(mujer: bool = False):
     manga, piel = Malla(), Malla()
+    if mujer:
+        solid(manga, [
+            (0.0, 0.060, 0.0, 0.045, 0.045),
+            (0.0, 0.005, 0.0, 0.048, 0.048),
+            (0.0, -0.075, 0.0, 0.045, 0.045),
+            (0.0, -0.125, 0.0, 0.041, 0.041),
+        ], 14)
+        solid(piel, [
+            (0.0, -0.095, 0.0, 0.041, 0.041),
+            (0.0, -0.160, 0.0, 0.038, 0.038),
+            (0.0, -0.225, 0.0, 0.033, 0.033),
+            (0.0, -0.265, 0.0, 0.029, 0.029),
+        ], 14)
+        return manga, piel
     solid(manga, [
         (0.0, 0.060, 0.0, 0.050, 0.050),
         (0.0, 0.005, 0.0, 0.053, 0.053),
@@ -636,14 +737,14 @@ def pieza_pie():
 # La cabeza                                                                       #
 # --------------------------------------------------------------------------- #
 
-def banda_cabeza(malla, y0, y1, a0, a1, holgura=0.009, n=16):
+def banda_cabeza(malla, y0, y1, a0, a1, holgura=0.009, n=16, perfil=None):
     """Una cinta pegada al cráneo, entre dos ángulos (radianes)."""
     fila0 = []
     fila1 = []
     for k in range(n + 1):
         ang = a0 + (a1 - a0) * k / n
-        rx0, rz0, cz0 = perfil_en(y0)
-        rx1, rz1, cz1 = perfil_en(y1)
+        rx0, rz0, cz0 = perfil_en(y0, perfil)
+        rx1, rz1, cz1 = perfil_en(y1, perfil)
         fila0.append(punto_anillo(ang, rx0 + holgura, rz0 + holgura, cz0, 0.0, y0))
         fila1.append(punto_anillo(ang, rx1 + holgura, rz1 + holgura, cz1, 0.0, y1))
     a = malla.anade(fila0)
@@ -653,18 +754,26 @@ def banda_cabeza(malla, y0, y1, a0, a1, holgura=0.009, n=16):
 
 
 def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
-                  turbante=False, velo=False, pluma=False, capucha=False):
+                  turbante=False, velo=False, pluma=False, capucha=False,
+                  perfil=None, mayor=False, canas=None):
     """Devuelve una malla por cada papel: piel, ojos, pupilas, pelo, labios y
-    los tocados (banda, aro, turbante, velo y penacho)."""
+    los tocados (banda, aro, turbante, velo y penacho).
+
+    `perfil` es el perfil del cráneo (base, de mujer o de persona mayor) y
+    `mayor` añade los rasgos de la edad: cejas más marcadas, hundimiento de
+    las mejillas y sombras de las ojeras.
+    """
     m = {nombre: Malla() for nombre in
          ("piel", "ojos", "pupilas", "pelo", "labios", "banda", "anillo",
           "turbante", "velo", "pluma", "capucha")}
     piel, ojos, pupilas, pelo, labios = (m["piel"], m["ojos"], m["pupilas"],
                                          m["pelo"], m["labios"])
     n = 20
+    if perfil is None:
+        perfil = PERFIL
 
     # Cráneo.
-    filas = [seccion(y, rx, rz, cz, 0.0, n) for (y, rx, rz, cz) in PERFIL]
+    filas = [seccion(y, rx, rz, cz, 0.0, n) for (y, rx, rz, cz) in perfil]
     costuras(piel, filas, True)
 
     # Nariz: puente, punta y base, apoyadas en la cara.
@@ -676,14 +785,17 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
         (0.0, 0.006, 0.073, 0.010, 0.007),
     ], 8)
 
-    # Orejas.
+    # Orejas: pegadas al cráneo de este perfil (el de mujer es más estrecho).
     for lado in (-1, 1):
-        solid(piel, [
-            (lado * 0.074, 0.026, -0.008, 0.005, 0.010),
-            (lado * 0.080, 0.012, -0.006, 0.006, 0.013),
-            (lado * 0.080, -0.008, -0.005, 0.006, 0.012),
-            (lado * 0.076, -0.022, -0.004, 0.005, 0.009),
-        ], 8)
+        oreja = []
+        for (y, z, radio_x, radio_z) in (
+                (0.026, -0.008, 0.005, 0.010),
+                (0.012, -0.006, 0.006, 0.013),
+                (-0.008, -0.005, 0.006, 0.012),
+                (-0.022, -0.004, 0.005, 0.009)):
+            rx_y = perfil_en(y, perfil)[0]
+            oreja.append((lado * (rx_y - 0.002), y, z, radio_x, radio_z))
+        solid(piel, oreja, 8)
 
     # Ojos: el globo queda dentro de la cuenca; sólo asoma por delante.
     for lado in (-1, 1):
@@ -700,11 +812,12 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
         ], 12)
 
     # Cejas.
+    ceja = 1.0 if not mayor else 1.25
     for lado in (-1, 1):
         solid(pelo, [
-            (lado * 0.029 - 0.013, Y_CARA + 0.018, 0.071, 0.009, 0.0038),
-            (lado * 0.029, Y_CARA + 0.021, 0.075, 0.011, 0.0044),
-            (lado * 0.029 + 0.013, Y_CARA + 0.017, 0.072, 0.008, 0.0036),
+            (lado * 0.029 - 0.013, Y_CARA + 0.018, 0.071, 0.009 * ceja, 0.0038 * ceja),
+            (lado * 0.029, Y_CARA + 0.021, 0.075, 0.011 * ceja, 0.0044 * ceja),
+            (lado * 0.029 + 0.013, Y_CARA + 0.017, 0.072, 0.008 * ceja, 0.0036 * ceja),
         ], 8)
 
     # Labios.
@@ -714,17 +827,48 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
         (0.0, Y_BOCA - 0.005, 0.066, 0.016, 0.006),
     ], 10, dureza=2.6)
 
+    # Rasgos de la edad: surcos en la frente, bolsas bajo los ojos, surco
+    # nasolabial y patas de gallo. Todo es piel esculpida, sin materiales
+    # nuevos: el relieve se marca con la luz.
+    if mayor:
+        for (y, extension) in ((0.124, 0.42), (0.138, 0.35)):
+            banda_cabeza(piel, y - 0.0013, y + 0.0013,
+                         math.pi / 2 - extension, math.pi / 2 + extension,
+                         holgura=0.0016, n=14, perfil=perfil)
+        for lado in (-1, 1):
+            # Bolsas bajo los ojos.
+            solid(piel, [
+                (lado * 0.019, Y_CARA - 0.019, 0.0775, 0.007, 0.0035),
+                (lado * 0.029, Y_CARA - 0.022, 0.0735, 0.010, 0.0045),
+                (lado * 0.038, Y_CARA - 0.019, 0.0685, 0.007, 0.0035),
+            ], 8)
+            # Surco nasolabial: de la aleta de la nariz a la comisura.
+            solid(piel, [
+                (lado * 0.015, 0.012, 0.0735, 0.0022, 0.0018),
+                (lado * 0.019, 0.002, 0.0695, 0.0024, 0.0020),
+                (lado * 0.024, Y_BOCA - 0.008, 0.0525, 0.0020, 0.0016),
+            ], 6)
+            # Patas de gallo junto al rabillo del ojo.
+            solid(piel, [
+                (lado * 0.041, Y_CARA + 0.003, 0.067, 0.0018, 0.0014),
+                (lado * 0.050, Y_CARA - 0.001, 0.060, 0.0016, 0.0012),
+            ], 6)
+
     # --- Pelo ---
     if pelo_largo:
-        # Melena: cae por detrás de los hombros.
+        # Melena: cae por detrás de los hombros. El arco deja libre la cara:
+        # la abertura queda centrada en la frente (+z, pi/2) y mide 84°.
+        abertura = math.radians(42)
+        inicio = math.pi / 2 + abertura
+        arco = TAU - 2 * abertura
         for i in range(n):
-            t0 = math.radians(40) + (TAU - math.radians(80)) * i / n
-            t1 = math.radians(40) + (TAU - math.radians(80)) * (i + 1) / n
+            t0 = inicio + arco * i / n
+            t1 = inicio + arco * (i + 1) / n
             tira0 = []
             tira1 = []
             for k in range(7):
                 y = 0.150 + (-0.105 - 0.150) * k / 6
-                rx, rz, cz = perfil_en(y)
+                rx, rz, cz = perfil_en(y, perfil)
                 grow = 1.0 + 0.12 * (k / 6)
                 tira0.append(punto_anillo(t0, (rx + 0.011) * grow, (rz + 0.011) * grow, cz - 0.006, 0.0, y))
                 tira1.append(punto_anillo(t1, (rx + 0.011) * grow, (rz + 0.011) * grow, cz - 0.006, 0.0, y))
@@ -732,8 +876,23 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
             b = pelo.anade(tira1)
             for j in range(6):
                 pelo.quad(a[j], b[j], b[j + 1], a[j + 1])
-    elif not (turbante or velo):
-        # Casquete: sigue el cráneo con raya en la frente.
+        # Casquete: cierra la coronilla entre la melena y el velo.
+        filas = []
+        for k in range(5):
+            y = 0.150 + (Y_CIMA - 0.150) * k / 4
+            rx, rz, cz = perfil_en(y, perfil)
+            fila = []
+            for j in range(32):
+                ang = TAU * j / 32
+                fila.append(punto_anillo(ang, rx + 0.011, rz + 0.011, cz, 0.0, y))
+            filas.append(pelo.anade(fila))
+        for i in range(4):
+            for j in range(32):
+                jn = (j + 1) % 32
+                pelo.quad(filas[i][j], filas[i][jn], filas[i + 1][jn], filas[i + 1][j])
+    elif not turbante:
+        # Casquete: sigue el cráneo con raya en la frente. También asoma bajo
+        # el velo y bajo la banda (mechones canosos de los mayores).
         n = 32
         for i in range(n):
             t0 = TAU * i / n
@@ -742,7 +901,7 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
             tira1 = []
             for k in range(6):
                 y = Y_CIMA + (corte_pelo(t0) - Y_CIMA) * k / 5
-                rx, rz, cz = perfil_en(y)
+                rx, rz, cz = perfil_en(y, perfil)
                 tira0.append(punto_anillo(t0, rx + 0.010, rz + 0.010, cz, 0.0, y))
                 tira1.append(punto_anillo(t1, rx + 0.010, rz + 0.010, cz, 0.0, y))
             a = pelo.anade(tira0)
@@ -752,14 +911,15 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
 
     # Barba.
     if barba:
+        fondo = -0.150 if mayor else -0.125
         for i in range(n):
             t0 = math.radians(38) + (TAU - math.radians(76)) * i / n
             t1 = math.radians(38) + (TAU - math.radians(76)) * (i + 1) / n
             tira0 = []
             tira1 = []
             for k in range(6):
-                y = 0.030 + (-0.125 - 0.030) * k / 5
-                rx, rz, cz = perfil_en(y)
+                y = 0.030 + (fondo - 0.030) * k / 5
+                rx, rz, cz = perfil_en(y, perfil)
                 tira0.append(punto_anillo(t0, rx + 0.011, rz + 0.011, cz, 0.0, y))
                 tira1.append(punto_anillo(t1, rx + 0.011, rz + 0.011, cz, 0.0, y))
             a = pelo.anade(tira0)
@@ -776,11 +936,13 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
     # Banda de la frente: un arco corto por delante.
     if banda:
         banda_cabeza(m["banda"], 0.092, 0.102,
-                     math.pi / 2 - math.radians(58), math.pi / 2 + math.radians(58))
+                     math.pi / 2 - math.radians(58), math.pi / 2 + math.radians(58),
+                     perfil=perfil)
 
     # Aro alrededor de la cabeza.
     if anillo:
-        banda_cabeza(m["anillo"], 0.152, 0.166, 0.0, TAU, holgura=0.008, n=24)
+        banda_cabeza(m["anillo"], 0.152, 0.166, 0.0, TAU, holgura=0.008, n=24,
+                     perfil=perfil)
 
     # Turbante.
     if turbante:
@@ -811,7 +973,7 @@ def pieza_cabeza(pelo_largo=False, barba=False, banda=False, anillo=False,
             tira1 = []
             for k in range(7):
                 y = 0.222 + (corte_capucha(t0) - 0.222) * k / 6
-                rx, rz, cz = perfil_en(y)
+                rx, rz, cz = perfil_en(y, perfil)
                 tira0.append(punto_anillo(t0, rx + 0.016, rz + 0.016, cz, 0.0, y))
                 tira1.append(punto_anillo(t1, rx + 0.016, rz + 0.016, cz, 0.0, y))
             a = m["capucha"].anade(tira0)
@@ -876,8 +1038,10 @@ def corte_pelo(t):
 # Cómo se ve la cabeza de cada uno: melena, barba, tocado...
 ASPECTO = {
     "nefi":      dict(pelo_largo=False, barba=False, anillo=True),
-    "lehi":      dict(pelo_largo=False, barba=True, banda=True, velo=True),
-    "sariah":    dict(pelo_largo=True, barba=False, velo=True),
+    "lehi":      dict(pelo_largo=False, barba=True, banda=True, velo=True,
+                      perfil=PERFIL_MAYOR, mayor=True),
+    "sariah":    dict(pelo_largo=True, barba=False, velo=True,
+                      perfil=PERFIL_MUJER, mayor=True, canas="9a958c"),
     "laman":     dict(pelo_largo=True, barba=False, anillo=True),
     "lemuel":    dict(pelo_largo=False, barba=False, anillo=True),
     "sam":       dict(pelo_largo=False, barba=False, anillo=True),
@@ -978,8 +1142,10 @@ def rol_de_cabeza(nombre: str, indice: int) -> str:
 def reconstruye(nombre: str, origen: Glb, destino: str) -> None:
     doc = origen.json
     constru = ConstructorGlb(origen)
-    aspect = ASPECTO.get(nombre, {})
+    aspect = dict(ASPECTO.get(nombre, {}))
     mujer = nombre in MUJERES
+    if mujer and "perfil" not in aspect:
+        aspect["perfil"] = PERFIL_MUJER
 
     mallas = {m["name"]: i for i, m in enumerate(doc["meshes"])}
     mats = {m["name"]: [pr["material"] for pr in m["primitives"]]
@@ -1026,16 +1192,31 @@ def reconstruye(nombre: str, origen: Glb, destino: str) -> None:
         piezas.append({"malla": cabeza[rol], "material": prim["material"]})
     constru.escribe_malla(mallas["cabeza"], piezas)
 
+    # Canas: el pelo (y con él las cejas) se pinta de gris en el material que
+    # ya usa la pieza de pelo, sin añadir materiales nuevos.
+    canas = aspect.get("canas")
+    if canas:
+        for indice, prim in enumerate(constru.doc["meshes"][mallas["cabeza"]]["primitives"]):
+            if rol_de_cabeza(nombre, indice) != "pelo":
+                continue
+            material = constru.doc["materials"][prim["material"]]
+            pbr = material.setdefault("pbrMetallicRoughness", {})
+            pbr["baseColorFactor"] = [int(canas[i:i + 2], 16) / 255
+                                      for i in (0, 2, 4)] + [1.0]
+
     # --- extremidades ---
     for lado in ("izq", "der"):
         nombre_malla = "brazo_" + lado
-        manga = pieza_brazo()
+        manga = pieza_brazo(mujer)
+        # En la mujer la manga es de la túnica, no del manto: los faldones
+        # dorados quedan como chal sobre los hombros, sin hombreras.
+        material_brazo = mat("antebrazo_" + lado, 0) if mujer else mat(nombre_malla, 0)
         constru.escribe_malla(mallas[nombre_malla], [
-            {"malla": manga, "material": mat(nombre_malla, 0)},
+            {"malla": manga, "material": material_brazo},
         ])
 
         nombre_malla = "antebrazo_" + lado
-        manga, piel = pieza_antebrazo()
+        manga, piel = pieza_antebrazo(mujer)
         constru.escribe_malla(mallas[nombre_malla], [
             {"malla": manga, "material": mat(nombre_malla, 0)},
             {"malla": piel, "material": mat(nombre_malla, 1)},
@@ -1067,7 +1248,7 @@ def reconstruye(nombre: str, origen: Glb, destino: str) -> None:
             {"malla": sandal, "material": mat(nombre_malla, 1)},
         ])
 
-    constru.ajusta_esqueleto()
+    constru.ajusta_esqueleto(mujer)
     constru.finaliza(destino)
 
 

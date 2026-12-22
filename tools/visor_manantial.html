@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Vista del manantial</title>
+<style>html,body{margin:0;background:#111;color:#ccc;font:12px system-ui}
+#ayuda{padding:6px 10px}canvas{display:block}</style></head>
+<body>
+<div id="ayuda">Vista del manantial del capítulo 10.</div>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { crearManantial } from '/src/motor/mundo.js';
+const params = new URLSearchParams(location.search);
+const W = 900, H = 620;
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(W,H);
+document.body.appendChild(renderer.domElement);
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x223344);
+const cam = new THREE.PerspectiveCamera(40, W/H, 0.01, 100);
+const dist = Number(params.get('z') || 4.2);
+const ang = Number(params.get('a') || 0.6);
+const alto = Number(params.get('y') || 0.7);
+cam.position.set(Math.sin(ang)*dist, alto, Math.cos(ang)*dist);
+cam.lookAt(0, alto, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.2));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2,4,3);
+key.castShadow = true; scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-3,1,2); scene.add(fill);
+// Suelo para ver la sombra.
+const suelo = new THREE.Mesh(new THREE.CircleGeometry(12, 40),
+  new THREE.MeshStandardMaterial({color:0x7d8a5a, roughness:1}));
+suelo.rotation.x = -Math.PI/2; suelo.receiveShadow = true; scene.add(suelo);
+const fuente = crearManantial({ x: 0, z: 0, y: 0, escala: 1.15, semilla: 33 });
+scene.add(fuente);
+window.__listo = true;
+let t = 0;
+function loop(){ requestAnimationFrame(loop); t += 0.016; if (fuente.userData.actualizar) fuente.userData.actualizar(t); renderer.render(scene,cam); }
+loop();
+</script></body></html>

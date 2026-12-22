@@ -5,7 +5,8 @@
 <body>
 <div id="ayuda">Visor de los modelos 3D de los personajes.
   Parámetros: <code>?m=nefi.glb</code> (modelo), <code>&amp;d=modelos/anteriores/</code> (carpeta),
-  <code>&amp;z=1.8</code> (distancia de la cámara), <code>&amp;y=1.55</code> (altura a la que mira).</div>
+  <code>&amp;z=1.8</code> (distancia de la cámara), <code>&amp;y=1.55</code> (altura a la que mira),
+  <code>&amp;a=3.14</code> (giro del modelo en radianes).</div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -15,6 +16,7 @@ const archivo = params.get('m') || 'nefi.glb';
 const carpeta = (params.get('d') || 'modelos/').replace(/^\/+/, '');
 const zoom = Number(params.get('z') || 3.2);
 const alto = Number(params.get('y') || 0.95);
+const angulo = Number(params.get('a') || 0);
 const W = 520, H = 760;
 const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
 renderer.setSize(W,H);
@@ -27,13 +29,17 @@ cam.lookAt(0, alto, 0);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.2));
 const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2,3,3); scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-3,1,2); scene.add(fill);
+// El modelo: se guarda aparte para poder girarlo sin tocar las luces.
+let modelo = null;
 new GLTFLoader().load('/'+carpeta+archivo, (gltf)=>{
-  scene.add(gltf.scene);
+  modelo = gltf.scene;
+  modelo.rotation.y = angulo;
+  scene.add(modelo);
   const box = new THREE.Box3().setFromObject(gltf.scene);
   console.log('bbox', JSON.stringify({min:box.min,max:box.max}));
   window.__listo = true;
 });
-window.__girar = (a)=>{ const o = scene.children[0]; o.rotation.y = a; };
+window.__girar = (a)=>{ if (modelo) modelo.rotation.y = a; };
 function loop(){ requestAnimationFrame(loop); renderer.render(scene,cam); }
 loop();
 </script></body></html>

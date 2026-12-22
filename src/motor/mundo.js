@@ -634,6 +634,435 @@ export function crearRoca({ x, z, escala = 1, semilla = 1, color = 0x9a8b76, y =
   return malla;
 }
 
+// Un manantial de verdad: una peña estratificada con una grieta en el centro,
+// el chorro que brota de la grieta y cae en arco a la poza, la poza excavada
+// entre cantos rodados, el arroyo que sale de ella y la vegetación de la orilla.
+//
+// Todo cabe en un círculo de radio ~0.95 y se apoya en el suelo (y = 0): la
+// roca queda atrás, la poza al frente y el arroyo escapa por el costado derecho.
+export function crearManantial({ x, z, y = 0, escala = 1, semilla = 1 }) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, y, z);
+
+  const agrega = (malla, sombra = true) => {
+    malla.castShadow = sombra;
+    malla.receiveShadow = true;
+    grupo.add(malla);
+    return malla;
+  };
+
+  // ---- La peña: bloques de piedra irregulares apilados ----
+  // Cajas subdivididas, redondeadas hacia una superelipsoide y desplazadas por
+  // ruido: dan peñascos macizos de caras planas y aristas gastadas, no cubos.
+  const bloqueRoca = (sx, sy, sz, sem, amplitud = 0.16) => {
+    const geo = new THREE.BoxGeometry(sx, sy, sz, 4, 5, 4);
+    const pos = geo.attributes.position;
+    const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+    const exp = 4;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+      const ax = Math.abs(vx / hx), ay = Math.abs(vy / hy), az = Math.abs(vz / hz);
+      const r = Math.pow(Math.pow(ax, exp) + Math.pow(ay, exp) + Math.pow(az, exp), 1 / exp) || 1;
+      const k = 1 / r;
+      const n1 = ruidoFbm(vx * 2.0 + vy * 1.3 + sem * 2.7, vz * 2.2 - vy * 0.9 + sem * 1.9, sem, 2);
+      const n2 = ruidoFbm(vz * 1.7 + sem, vx * 1.4 - vy * 2.0 + sem * 3.3, sem + 7, 2);
+      const n3 = ruidoFbm(vx * 1.9 - vz * 1.1 + sem * 1.1, vy * 2.3 + sem * 0.6, sem + 13, 2);
+      const s = 1 + (n1 - 0.5) * amplitud * 2;
+      pos.setXYZ(
+        i,
+        vx * k * s + (n2 - 0.5) * 0.07,
+        vy * k * s + (n3 - 0.5) * 0.05,
+        vz * k * s + (n2 - 0.5) * 0.07
+      );
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  const matRoca = new THREE.MeshStandardMaterial({ color: 0x8f816c, roughness: 0.97, flatShading: true });
+  const matRocaClara = new THREE.MeshStandardMaterial({ color: 0xa1917a, roughness: 0.96, flatShading: true });
+  const matRocaOscura = new THREE.MeshStandardMaterial({ color: 0x786d5d, roughness: 0.98, flatShading: true });
+  const matRocaMojada = new THREE.MeshStandardMaterial({ color: 0x5c564c, roughness: 0.9, flatShading: true });
+  detalle(matRoca, "piedra", 2, 2);
+  detalle(matRocaClara, "piedra", 2, 2);
+  detalle(matRocaOscura, "piedra", 2, 2);
+  detalle(matRocaMojada, "piedra", 2, 2);
+
+  // Bloque central alto, con la grieta en su cara delantera.
+  const pena = new THREE.Mesh(bloqueRoca(0.80, 1.24, 0.64, semilla + 1), matRoca);
+  pena.position.set(-0.06, 0.52, -0.46);
+  pena.rotation.set(-0.05, 0.10, 0.03);
+  agrega(pena);
+
+  // Estribos laterales que ensanchan la peña y la funden con el suelo.
+  const lomoIzq = new THREE.Mesh(bloqueRoca(0.64, 0.86, 0.58, semilla + 2), matRocaClara);
+  lomoIzq.position.set(-0.46, 0.34, -0.30);
+  lomoIzq.rotation.set(0.04, -0.38, 0.10);
+  agrega(lomoIzq);
+
+  const lomoDer = new THREE.Mesh(bloqueRoca(0.60, 0.74, 0.54, semilla + 3), matRocaOscura);
+  lomoDer.position.set(0.44, 0.30, -0.34);
+  lomoDer.rotation.set(-0.03, 0.42, -0.12);
+  agrega(lomoDer);
+
+  // Visera que sobresale sobre la boca, para que el agua nazca en sombra.
+  const visera = new THREE.Mesh(bloqueRoca(0.70, 0.30, 0.68, semilla + 4, 0.12), matRocaClara);
+  visera.position.set(0.02, 0.88, -0.26);
+  visera.rotation.set(0.12, 0.04, 0.05);
+  agrega(visera);
+
+  // Piedra de coronación: rompe la silueta del bloque central.
+  const coronacion = new THREE.Mesh(bloqueRoca(0.44, 0.34, 0.44, semilla + 5, 0.18), matRoca);
+  coronacion.position.set(-0.14, 1.10, -0.44);
+  coronacion.rotation.set(-0.10, 0.35, -0.08);
+  agrega(coronacion);
+
+  // La grieta: hueco oscuro entre dos labios de piedra mojada.
+  const grieta = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.24, 0),
+    new THREE.MeshStandardMaterial({ color: 0x120e0b, roughness: 1, flatShading: true })
+  );
+  grieta.scale.set(0.62, 1.05, 0.34);
+  grieta.position.set(0.02, 0.60, -0.02);
+  grieta.rotation.z = 0.06;
+  grupo.add(grieta);
+
+  const labioIzq = new THREE.Mesh(bloqueRoca(0.14, 0.46, 0.24, semilla + 6, 0.10), matRocaMojada);
+  labioIzq.position.set(-0.13, 0.59, -0.06);
+  labioIzq.rotation.set(0.02, -0.18, -0.04);
+  agrega(labioIzq);
+
+  const labioDer = new THREE.Mesh(bloqueRoca(0.14, 0.44, 0.24, semilla + 7, 0.10), matRocaMojada);
+  labioDer.position.set(0.17, 0.58, -0.06);
+  labioDer.rotation.set(-0.02, 0.20, 0.05);
+  agrega(labioDer);
+
+  // Repisa mojada bajo la boca, por donde resbala el agua al salir.
+  const repisa = new THREE.Mesh(bloqueRoca(0.54, 0.14, 0.28, semilla + 8, 0.10), matRocaMojada);
+  repisa.position.set(0.03, 0.39, -0.02);
+  repisa.rotation.set(0.08, 0.02, 0);
+  agrega(repisa);
+
+  // Cantos grandes al pie, para que la peña no parezca apoyada de golpe.
+  const cantoIzq = new THREE.Mesh(bloqueRoca(0.38, 0.32, 0.34, semilla + 9, 0.16), matRocaOscura);
+  cantoIzq.position.set(-0.62, 0.11, 0.02);
+  cantoIzq.rotation.set(0.06, 0.5, 0.10);
+  agrega(cantoIzq);
+
+  const cantoDer = new THREE.Mesh(bloqueRoca(0.32, 0.28, 0.30, semilla + 10, 0.16), matRoca);
+  cantoDer.position.set(0.62, 0.10, -0.08);
+  cantoDer.rotation.set(-0.05, -0.4, -0.08);
+  agrega(cantoDer);
+
+  // ---- La poza, excavada delante de la peña ----
+  const pozaX = 0.14, pozaZ = 0.34;
+  const pozaRX = 0.54, pozaRZ = 0.42;
+  const impactoX = 0.20, impactoZ = 0.33;
+
+  const cama = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 28),
+    new THREE.MeshStandardMaterial({ color: 0x24464a, roughness: 1 })
+  );
+  cama.geometry.rotateX(-Math.PI / 2);
+  cama.scale.set(pozaRX * 1.09, 1, pozaRZ * 1.09);
+  cama.position.set(pozaX, 0.028, pozaZ);
+  cama.receiveShadow = true;
+  grupo.add(cama);
+
+  // El borde de la poza no es un círculo: el radio varía con el ángulo.
+  const geoPoza = new THREE.CircleGeometry(1, 32);
+  const posPoza = geoPoza.attributes.position;
+  for (let i = 0; i < posPoza.count; i++) {
+    const vx = posPoza.getX(i), vy = posPoza.getY(i);
+    const a0 = Math.atan2(vy, vx);
+    const borde = 1 + 0.07 * Math.sin(a0 * 3 + semilla * 1.31) + 0.05 * Math.sin(a0 * 5 + 1.7) + 0.025 * Math.sin(a0 * 7 + semilla * 0.7);
+    posPoza.setXY(i, vx * pozaRX * borde, vy * pozaRZ * borde);
+  }
+  geoPoza.rotateX(-Math.PI / 2);
+  geoPoza.computeVertexNormals();
+  const matAgua = new THREE.MeshStandardMaterial({
+    color: 0x56b6cf,
+    roughness: 0.08,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.80
+  });
+  detalle(matAgua, "agua", 2, 2);
+  const poza = new THREE.Mesh(geoPoza, matAgua);
+  poza.position.set(pozaX, 0.062, pozaZ);
+  poza.receiveShadow = true;
+  grupo.add(poza);
+
+  // ---- Cantos rodados que orlan la poza ----
+  const matCanto = new THREE.MeshStandardMaterial({ color: 0x8d806b, roughness: 0.96, flatShading: true });
+  const matCantoOscuro = new THREE.MeshStandardMaterial({ color: 0x5d584e, roughness: 0.92, flatShading: true });
+  const matCantoMusgo = new THREE.MeshStandardMaterial({ color: 0x6c7a4c, roughness: 0.97, flatShading: true });
+  detalle(matCanto, "piedra", 1, 1);
+  detalle(matCantoOscuro, "piedra", 1, 1);
+  detalle(matCantoMusgo, "piedra", 1, 1);
+
+  const canto = (cx, cz, tam, mat, cy = 0.03, sem = 0) => {
+    const malla = new THREE.Mesh(new THREE.DodecahedronGeometry(tam, 0), mat);
+    malla.position.set(cx, cy, cz);
+    malla.scale.set(1, 0.68 + hash(sem, 1, 3) * 0.16, 0.85 + hash(sem, 2, 5) * 0.2);
+    malla.rotation.set(hash(sem, 3, 7) * 0.8, hash(sem, 4, 11) * Math.PI * 2, hash(sem, 5, 13) * 0.6);
+    return agrega(malla);
+  };
+
+  const salidaAng = 0.68;
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2 + hash(semilla, i, 21) * 0.16;
+    const rx = pozaX + Math.cos(ang) * pozaRX * (1.02 + hash(semilla, i, 23) * 0.10);
+    const rz = pozaZ + Math.sin(ang) * pozaRZ * (1.02 + hash(semilla, i, 25) * 0.10);
+    if (rz < 0.03 && Math.abs(rx - pozaX) < 0.34) continue; // contra la peña
+    let da = Math.abs(ang - salidaAng);
+    if (da > Math.PI) da = Math.PI * 2 - da;
+    if (da < 0.26) continue; // por donde escapa el arroyo
+    const tam = 0.065 + hash(semilla, i, 27) * 0.075;
+    const mat = i % 5 === 0 ? matCantoMusgo : (i % 3 === 0 ? matCantoOscuro : matCanto);
+    canto(rx, rz, tam, mat, 0.028 + tam * 0.25, semilla * 13 + i);
+  }
+
+  // ---- El chorro: brota de la grieta, describe un arco y cae en la poza ----
+  const curvaChorro = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.02, 0.575, -0.06),
+    new THREE.Vector3(0.035, 0.585, 0.03),
+    new THREE.Vector3(0.075, 0.565, 0.13),
+    new THREE.Vector3(0.135, 0.47, 0.22),
+    new THREE.Vector3(0.18, 0.29, 0.29),
+    new THREE.Vector3(0.20, 0.08, 0.33)
+  ]);
+  const matChorro = new THREE.MeshStandardMaterial({
+    color: 0xa9e4ef,
+    roughness: 0.08,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.74,
+    emissive: 0x1c4e5c,
+    emissiveIntensity: 0.35,
+    depthWrite: false
+  });
+  const chorro = new THREE.Mesh(new THREE.TubeGeometry(curvaChorro, 26, 0.026, 6, false), matChorro);
+  chorro.renderOrder = 2;
+  grupo.add(chorro);
+
+  // ---- El arroyo que sale de la poza ----
+  const salida = new THREE.Vector3(0.50, 0.060, 0.54);
+  const control = new THREE.Vector3(0.76, 0.040, 0.70);
+  const fin = new THREE.Vector3(0.97, 0.016, 0.90);
+  const puntoQ = (s, out) => {
+    const a = (1 - s) * (1 - s), b = 2 * (1 - s) * s, c = s * s;
+    return out.set(
+      a * salida.x + b * control.x + c * fin.x,
+      a * salida.y + b * control.y + c * fin.y,
+      a * salida.z + b * control.z + c * fin.z
+    );
+  };
+  const tramos = 10;
+  const posArroyo = [];
+  const uvArroyo = [];
+  const indArroyo = [];
+  const tmpP = new THREE.Vector3(), tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+  for (let i = 0; i <= tramos; i++) {
+    const s = i / tramos;
+    puntoQ(s, tmpP);
+    puntoQ(Math.min(1, s + 0.02), tmpA);
+    puntoQ(Math.max(0, s - 0.02), tmpB);
+    const tx = tmpA.x - tmpB.x, tz = tmpA.z - tmpB.z;
+    const tl = Math.hypot(tx, tz) || 1;
+    const nx = -tz / tl, nz = tx / tl;
+    const w = 0.078 * (1 - s * 0.42) + 0.018 * Math.sin(s * Math.PI);
+    posArroyo.push(tmpP.x + nx * w, tmpP.y, tmpP.z + nz * w, tmpP.x - nx * w, tmpP.y, tmpP.z - nz * w);
+    uvArroyo.push(0, s * 2.6, 1, s * 2.6);
+    if (i < tramos) {
+      const a = i * 2;
+      indArroyo.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const geoArroyo = new THREE.BufferGeometry();
+  geoArroyo.setAttribute("position", new THREE.Float32BufferAttribute(posArroyo, 3));
+  geoArroyo.setAttribute("uv", new THREE.Float32BufferAttribute(uvArroyo, 2));
+  geoArroyo.setIndex(indArroyo);
+  geoArroyo.computeVertexNormals();
+  const matArroyo = matAgua.clone();
+  matArroyo.side = THREE.DoubleSide;
+  matArroyo.opacity = 0.74;
+  const arroyo = new THREE.Mesh(geoArroyo, matArroyo);
+  arroyo.renderOrder = 1;
+  grupo.add(arroyo);
+
+  const charco = new THREE.Mesh(new THREE.CircleGeometry(1, 18), matArroyo);
+  charco.geometry.rotateX(-Math.PI / 2);
+  charco.scale.set(0.17, 1, 0.11);
+  charco.position.set(0.98, 0.013, 0.91);
+  grupo.add(charco);
+
+  // Piedras que escoltan el arroyo.
+  canto(0.69, 0.64, 0.07, matCantoMusgo, 0.025, semilla + 61);
+  canto(0.80, 0.82, 0.055, matCantoOscuro, 0.022, semilla + 62);
+  canto(0.89, 0.79, 0.05, matCanto, 0.02, semilla + 63);
+  canto(0.68, 0.78, 0.06, matCanto, 0.022, semilla + 64);
+  canto(1.02, 0.83, 0.06, matCantoOscuro, 0.022, semilla + 65);
+
+  // ---- El golpe del agua: espuma, ondas y un brillo ----
+  const matEspuma = new THREE.MeshBasicMaterial({ color: 0xf3fbff, transparent: true, opacity: 0.85, depthWrite: false });
+  const espuma = [];
+  const gotas = [[0, 0, 0.052], [0.055, -0.02, 0.036], [-0.045, 0.02, 0.032], [0.012, 0.05, 0.030], [-0.015, -0.05, 0.028]];
+  for (let i = 0; i < gotas.length; i++) {
+    const [dx, dz, r] = gotas[i];
+    const g = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), matEspuma);
+    g.position.set(impactoX + dx, 0.070 + (i === 0 ? 0.018 : 0), impactoZ + dz);
+    g.userData.base = g.position.clone();
+    g.userData.fase = i * 1.7;
+    g.renderOrder = 3;
+    grupo.add(g);
+    espuma.push(g);
+  }
+
+  const anillos = [];
+  for (let i = 0; i < 3; i++) {
+    const geoAnillo = new THREE.RingGeometry(0.045, 0.058, 26);
+    geoAnillo.rotateX(-Math.PI / 2);
+    const malla = new THREE.Mesh(
+      geoAnillo,
+      new THREE.MeshBasicMaterial({ color: 0xdcf6ff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide })
+    );
+    malla.position.set(impactoX, 0.079, impactoZ);
+    malla.renderOrder = 2;
+    grupo.add(malla);
+    anillos.push(malla);
+  }
+
+  const brilloGolpe = crearBrillo(0xf4fdff, 0.56, 0.52);
+  brilloGolpe.position.set(impactoX, 0.11, impactoZ);
+  grupo.add(brilloGolpe);
+
+  // ---- Vegetación de la orilla ----
+  const matJunco = new THREE.MeshStandardMaterial({ color: 0x6f8f45, roughness: 0.9, flatShading: true });
+  const matEspadana = new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.95, flatShading: true });
+  detalle(matJunco, "hoja", 1);
+  const juncal = (jx, jz, cuantas, sem) => {
+    for (let i = 0; i < cuantas; i++) {
+      const cana = new THREE.Group();
+      cana.position.set(jx + (hash(sem, i, 5) - 0.5) * 0.17, 0, jz + (hash(sem, i, 7) - 0.5) * 0.17);
+      cana.rotation.set((hash(sem, i, 9) - 0.5) * 0.22, 0, (hash(sem, i, 11) - 0.5) * 0.22);
+      const h = 0.48 + hash(sem, i, 3) * 0.36;
+      const tallo = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, h, 4), matJunco);
+      tallo.position.y = h / 2;
+      cana.add(tallo);
+      if (i % 2 === 0) {
+        const cabeza = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.024, 0.13, 5), matEspadana);
+        cabeza.position.y = h - 0.02;
+        cana.add(cabeza);
+      }
+      const hoja = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.5, 3), matJunco);
+      hoja.position.set(0.03, h * 0.32, 0);
+      hoja.rotation.z = -0.35 - hash(sem, i, 13) * 0.25;
+      hoja.scale.z = 0.35;
+      cana.add(hoja);
+      cana.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      grupo.add(cana);
+    }
+  };
+  juncal(-0.38, 0.18, 4, semilla + 71);
+  juncal(-0.24, 0.62, 4, semilla + 73);
+  juncal(0.62, 0.05, 3, semilla + 75);
+
+  // Arbustos y matas de hierba, para que la piedra no parezca puesta.
+  const arbustoIzq = crearArbusto({ x: 0, z: 0, y: 0, escala: 0.42, semilla: semilla + 81 });
+  arbustoIzq.position.set(-0.64, 0.02, 0.32);
+  grupo.add(arbustoIzq);
+  const arbustoDer = crearArbusto({ x: 0, z: 0, y: 0, escala: 0.34, semilla: semilla + 83 });
+  arbustoDer.position.set(0.68, 0.02, 0.12);
+  grupo.add(arbustoDer);
+  const matas = [[-0.58, 0.64, 0.62], [-0.02, 0.86, 0.58], [0.44, 0.86, 0.66], [0.52, 0.02, 0.52], [0.28, 0.86, 0.48]];
+  matas.forEach(([mx, mz, me], i) => {
+    const mata = crearHierba({ x: 0, z: 0, y: 0, escala: me, semilla: semilla + 91 + i });
+    mata.position.set(mx, 0.02, mz);
+    grupo.add(mata);
+  });
+
+  // Musgo en las piedras al pie de la poza.
+  const matMusgo = new THREE.MeshStandardMaterial({ color: 0x5c7840, roughness: 1, flatShading: true });
+  detalle(matMusgo, "terreno", 1);
+  const musgos = [[-0.14, 0.105, 0.02, 0.20], [0.46, 0.085, 0.0, 0.16], [-0.44, 0.07, 0.10, 0.14], [0.62, 0.065, 0.10, 0.12]];
+  musgos.forEach(([mx, my, mz, r], i) => {
+    const musgo = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), matMusgo);
+    musgo.position.set(mx, my, mz);
+    musgo.scale.set(1, 0.22, 0.7);
+    musgo.rotation.y = i * 0.9;
+    agrega(musgo);
+  });
+
+  // ---- Bruma, reflejo y luz fría del agua ----
+  const bruma = [];
+  for (let i = 0; i < 3; i++) {
+    const nube = crearBrillo(0xdff2f7, 0.55 + i * 0.22, 0.11);
+    nube.position.set(pozaX - 0.04 + i * 0.05, 0.18 + i * 0.10, pozaZ + 0.02);
+    grupo.add(nube);
+    bruma.push(nube);
+  }
+  const sol = crearBrillo(0xe8f7ff, 0.66, 0.12);
+  sol.position.set(pozaX, 0.075, pozaZ);
+  grupo.add(sol);
+
+  const luz = new THREE.PointLight(0x8fc4e0, 0.32, 2.0, 2);
+  luz.position.set(pozaX, 0.42, pozaZ);
+  grupo.add(luz);
+
+  // El agua se mueve: la poza ondula y las ondas salen del golpe, la espuma
+  // tiembla, los anillos se abren, el chorro destella y la bruma se disipa.
+  const basePoza = geoPoza.attributes.position.array.slice();
+  const ix = impactoX - pozaX, iz = impactoZ - pozaZ;
+  grupo.userData.actualizar = (t) => {
+    const p = geoPoza.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const bx = basePoza[i * 3];
+      const bz = basePoza[i * 3 + 2];
+      const d = Math.hypot(bx - ix, bz - iz);
+      const onda = Math.sin(bx * 9 + bz * 7 + t * 1.8) * 0.005 + Math.sin(bz * 13 - t * 2.4) * 0.003;
+      const golpe = Math.sin(d * 34 - t * 6.5) * 0.014 * Math.exp(-d * 2.4);
+      p.setY(i, onda + golpe);
+    }
+    p.needsUpdate = true;
+    geoPoza.computeVertexNormals();
+
+    for (let i = 0; i < anillos.length; i++) {
+      const fase = (t * 0.32 + i / anillos.length) % 1;
+      const s = 0.6 + fase * 5.2;
+      anillos[i].scale.set(s, 1, s);
+      anillos[i].material.opacity = 0.42 * Math.pow(1 - fase, 1.6);
+    }
+    for (let i = 0; i < espuma.length; i++) {
+      const g = espuma[i];
+      const b = g.userData.base;
+      const f = g.userData.fase;
+      g.position.y = b.y + Math.sin(t * 5 + f) * 0.008;
+      const s = 0.9 + Math.sin(t * 6 + f) * 0.12;
+      g.scale.set(s, s * (0.85 + 0.15 * Math.sin(t * 7 + f)), s);
+    }
+    brilloGolpe.material.opacity = 0.42 + Math.sin(t * 5.3) * 0.12;
+    matChorro.opacity = 0.68 + Math.sin(t * 9) * 0.06;
+    arroyo.position.y = Math.sin(t * 1.4) * 0.003;
+
+    for (let i = 0; i < bruma.length; i++) {
+      const nube = bruma[i];
+      const vida = (t * 0.10 + i * 0.33) % 1;
+      nube.position.y = 0.18 + i * 0.10 + vida * 0.28;
+      nube.material.opacity = 0.12 * (1 - vida) + 0.02;
+      nube.scale.setScalar((0.55 + i * 0.22) * (0.85 + vida * 0.55));
+    }
+    sol.position.x = pozaX + Math.sin(t * 0.5) * 0.05;
+    sol.position.z = pozaZ + Math.cos(t * 0.4) * 0.04;
+    sol.material.opacity = 0.10 + Math.sin(t * 0.7) * 0.035;
+    luz.intensity = 0.30 + Math.sin(t * 2.1) * 0.04;
+  };
+
+  grupo.scale.setScalar(escala);
+  grupo.userData.obstaculos = [{ tipo: "circulo", x, z, r: 0.95 * escala }];
+  return grupo;
+}
+
 export function crearAntorcha({ x, z, y = 0, alto = 2.2 }) {
   const grupo = new THREE.Group();
   grupo.position.set(x, y, z);

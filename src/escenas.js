@@ -8,6 +8,7 @@ import {
   crearTienda,
   crearPalmera,
   crearRoca,
+  crearManantial,
   crearAntorcha,
   crearAltar,
   crearPozo,
@@ -1156,17 +1157,10 @@ function construirCampamento(ctx, datos) {
     agregar(ctx, r);
   });
 
-  // Un manantial que brota de la roca, al oeste del campamento.
-  const aguaFuente = new THREE.Mesh(
-    new THREE.CircleGeometry(2.2, 20),
-    new THREE.MeshStandardMaterial({ color: 0x7fd0e0, roughness: 0.14, metalness: 0.3, transparent: true, opacity: 0.85 })
-  );
-  aguaFuente.rotation.x = -Math.PI / 2;
-  aguaFuente.position.set(-18, altura(-18, -18) + 0.08, -18);
-  ctx.grupo.add(aguaFuente);
-  ctx.animados.push(aguaFuente.userData.actualizar || (() => {}));
-  const fuenteRoca = crearRoca({ x: -19.6, z: -18, escala: 1.5, alto: 1.1, semilla: 33, y: altura(-19.6, -18) });
-  agregar(ctx, fuenteRoca);
+  // Un manantial que brota de la roca, al oeste del campamento: la piedra que
+  // lo corona, el chorro que cae de la boca del caño y la poza que se forma.
+  const fuente = crearManantial({ x: -18, z: -18, y: altura(-18, -18), escala: 1.15, semilla: 33 });
+  agregar(ctx, fuente);
 
   // El campamento de la familia: fardos de grano, cestas y jarras junto a
   // las tiendas, como se ve en los anales de Lehi.
