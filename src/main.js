@@ -230,22 +230,12 @@ function colocarEnInicio(clave, cap, desde) {
 }
 
 function colocarJugador(x, z, yaw) {
-  const y = altura(x, z);
-  G.jugador.position.set(x, y, z);
+  G.jugador.position.set(x, altura(x, z), z);
   G.jugador.rotation.y = yaw;
   G.camara.yaw = yaw + Math.PI;
   G.camara.pitch = 0.34;
   G.historial = [{ x, z }];
-  G.camaraMira.set(x, y + 1.3, z);
-  // Arrancar la cámara ya en su sitio: si venía de otra escena o del título,
-  // el lerp dejaba a Nefi descentrado y con aspecto de zoom durante la intro.
-  const c = G.camara;
-  camara.position.set(
-    x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
-    y + 1.4 + Math.sin(c.pitch) * c.dist,
-    z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist
-  );
-  camara.lookAt(G.camaraMira);
+  G.camaraMira.set(x, altura(x, z) + 1.3, z);
 }
 
 function mostrarEntidad(id, visible) {
@@ -1468,9 +1458,9 @@ async function mostrarTitulo() {
   ui.ocultarDialogo();
   await ui.fundido(true, 500);
   prepararMundo("valle", "atardecer");
+  colocarJugador(2, -13, 0.6);
   G.camara.dist = 15;
   G.camara.pitch = 0.34;
-  colocarJugador(2, -13, 0.6);
   // Sin cuenta no hay partida que continuar: en modo invitado no se guarda nada.
   const g = cuenta ? cargarGuardado(cuenta.nombre) : null;
   G.maxCapitulo = g && g.maxCapitulo ? g.maxCapitulo : 1;
