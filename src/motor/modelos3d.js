@@ -51,6 +51,17 @@ const MODELOS = {
   ismaelHijo: { archivo: "nino.glb", escala: 1.057, tunica: "a86a32", manto: "3d6b52" },
   ismaelEsposa: { archivo: "panadera.glb", escala: 1.167, tunica: "d9a35b", manto: "8a6a7a" },
 
+  // --- Las esposas (hijas de Ismael) y los hijos de Lehi del desierto ---
+  esposaNefi: { archivo: "esposaNefi.glb", escala: 1.12, tunica: "3f6f8f", manto: "e8dcc0" },
+  esposaLaman: { archivo: "esposaLaman.glb", escala: 1.13, tunica: "7a3a34", manto: "d8c8b0" },
+  esposaLemuel: { archivo: "esposaLemuel.glb", escala: 1.12, tunica: "4f6a3a", manto: "d8cdb0" },
+  esposaSam: { archivo: "esposaSam.glb", escala: 1.11, tunica: "8a6a9a", manto: "e0d0b0" },
+  esposaZoram: { archivo: "esposaZoram.glb", escala: 1.12, tunica: "6a6a7a", manto: "d0c8b8" },
+  hijoLehi1: { archivo: "hijoLehi1.glb", escala: 1.06, tunica: "4a7a8a", manto: "d8cdb0" },
+  hijoLehi2: { archivo: "hijoLehi2.glb", escala: 1.0, tunica: "8a7a4a", manto: "e0d0b0" },
+  hijaLehi1: { archivo: "hijaLehi1.glb", escala: 1.0, tunica: "b06a8a", manto: "e8dcc0" },
+  hijaLehi2: { archivo: "hijaLehi2.glb", escala: 0.94, tunica: "5a8a7a", manto: "e0d8c0" },
+
   // --- La gente de la ciudad ---
   vecino: { archivo: "aguadora.glb", escala: 1.167, tunica: "b5553f", manto: "2f7d78" },
   mercader: { archivo: "mercader.glb", escala: 1.323, tunica: "d9a35b", manto: "8a2a6a" },

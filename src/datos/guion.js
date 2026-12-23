@@ -1026,7 +1026,6 @@ export const CAPITULOS = [
         id: "fuelle",
         objetivo: "Necesitas mineral para hacer herramientas. Ve a la mina.",
         guia: { zona: "mina" },
-        mostrar: ["barco"],
         eventos: [{ tipo: "zona", id: "mina", dialogo: "c17_fuelle" }]
       },
       {
@@ -3875,8 +3874,6 @@ export const DIALOGOS = {
       {
         narracion: true,
         t: "El Señor te manda construir un barco según la manera que él te mostrará.",
-        mostrar: ["barco"],
-        sonido: "madera",
         ef: { diario: { ref: "1 Nefi 17:7-10", texto: "El Señor manda a Nefi construir un barco según la manera que él le mostrará, y le indica dónde encontrar el mineral para hacer herramientas." } }
       }
     ]
@@ -3909,6 +3906,12 @@ export const DIALOGOS = {
         narracion: true,
         t: "Haces un fuelle con pieles de animales y herramientas con el metal que fundes de la roca.",
         ef: { diario: { ref: "1 Nefi 17:11-16", texto: "Nefi hace un fuelle con pieles de animales para avivar el fuego y fabrica herramientas con el metal que funde de la roca." } }
+      },
+      {
+        narracion: true,
+        t: "Con las herramientas en la mano, el Señor te muestra la manera de construir el barco y te pide que empieces a trabajar en él.",
+        mostrar: ["barco"],
+        sonido: "madera"
       }
     ]
   },

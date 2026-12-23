@@ -51,6 +51,18 @@ export const FICHAS = {
   jacob: { nombre: "Jacob", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.82, modelo: "nino" },
   jose: { nombre: "José", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.78, modelo: "nino" },
 
+  // --- Las esposas (las hijas de Ismael, 1 Nefi 16:7) y los hijos de Lehi
+  // que nacieron en el desierto (1 Nefi 17:1-2). Cada uno tiene su modelo. ---
+  esposaNefi: { nombre: "Esposa de Nefi", tunica: 0x3f6f8f, manto: 0xe8dcc0, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaNefi" },
+  esposaLaman: { nombre: "Esposa de Lamán", tunica: 0x7a3a34, manto: 0xd8c8b0, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaLaman" },
+  esposaLemuel: { nombre: "Esposa de Lemuel", tunica: 0x4f6a3a, manto: 0xd8cdb0, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaLemuel" },
+  esposaSam: { nombre: "Esposa de Sam", tunica: 0x8a6a9a, manto: 0xe0d0b0, piel: 0xc08c6a, mujer: true, escala: 0.94, modelo: "esposaSam" },
+  esposaZoram: { nombre: "Esposa de Zoram", tunica: 0x6a6a7a, manto: 0xd0c8b8, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaZoram" },
+  hijoLehi1: { nombre: "Hijo de Lehi", tunica: 0x4a7a8a, manto: 0xd8cdb0, piel: 0xbd8863, joven: true, escala: 0.84, modelo: "hijoLehi1" },
+  hijoLehi2: { nombre: "Hijo de Lehi", tunica: 0x8a7a4a, manto: 0xe0d0b0, piel: 0xbd8863, joven: true, escala: 0.8, modelo: "hijoLehi2" },
+  hijaLehi1: { nombre: "Hija de Lehi", tunica: 0xb06a8a, manto: 0xe8dcc0, piel: 0xbd8863, mujer: true, joven: true, escala: 0.82, modelo: "hijaLehi1" },
+  hijaLehi2: { nombre: "Hija de Lehi", tunica: 0x5a8a7a, manto: 0xe0d8c0, piel: 0xbd8863, mujer: true, joven: true, escala: 0.78, modelo: "hijaLehi2" },
+
   // --- Los doce apostoles que Nefi ve en la vision del juicio ---
   // Reutilizan los modelos de la gente de la ciudad y del desierto, con otros
   // colores: los cuatro que aparecen en escena son hombres.

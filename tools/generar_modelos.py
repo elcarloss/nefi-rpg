@@ -388,6 +388,39 @@ class ConstructorGlb:
         escribir_glb(ruta, doc, bytes(self.binario))
 
 
+def lineal(valor: int) -> float:
+    """Un canal sRGB (0-255) en lineal, como lo guarda glTF."""
+    c = valor / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def pinta_modelo(ruta: str, paleta: dict, raiz: str | None = None) -> None:
+    """Cambia el color de los materiales de un .glb ya escrito.
+
+    Los materiales se llaman "c_<color>" (el color en sRGB), así que la paleta
+    se aplica por el color de origen. También se puede cambiar el nombre del
+    nodo raíz, que es el que se ve en el visor.
+    """
+    glb = Glb(ruta)
+    doc = json.loads(json.dumps(glb.json))
+    for mat in doc.get("materials", []):
+        nombre = mat.get("name", "")
+        if not nombre.startswith("c_"):
+            continue
+        nuevo = paleta.get(nombre[2:])
+        if not nuevo:
+            continue
+        mat["name"] = "c_" + nuevo
+        pbr = mat.setdefault("pbrMetallicRoughness", {})
+        pbr["baseColorFactor"] = [lineal(int(nuevo[i:i + 2], 16))
+                                  for i in (0, 2, 4)] + [1.0]
+    if raiz:
+        for escena in doc.get("scenes", []):
+            for indice in escena.get("nodes", [])[:1]:
+                doc["nodes"][indice]["name"] = raiz
+    escribir_glb(ruta, doc, glb.bin)
+
+
 def escribir_glb(ruta: str, doc, binario: bytes) -> None:
     """Guarda un .glb: el JSON en su trozo y el binario en el suyo."""
     texto = json.dumps(doc, separators=(",", ":")).encode("utf-8")
@@ -1056,6 +1089,17 @@ ASPECTO = {
     "sacerdote": dict(pelo_largo=False, barba=True, banda=True, anillo=True, turbante=True),
     "pastor":    dict(pelo_largo=True, barba=False, velo=True),
     "guia":      dict(pelo_largo=False, barba=False, capucha=True),
+
+    # --- Las esposas (hijas de Ismael) y los hijos de Lehi del desierto ---
+    "esposaNefi":   dict(pelo_largo=True, barba=False, velo=True),
+    "esposaLaman":  dict(pelo_largo=True, barba=False, velo=True),
+    "esposaLemuel": dict(pelo_largo=True, barba=False, velo=True),
+    "esposaSam":    dict(pelo_largo=True, barba=False, velo=True),
+    "esposaZoram":  dict(pelo_largo=True, barba=False, velo=True),
+    "hijoLehi1":    dict(pelo_largo=False, barba=False, anillo=True),
+    "hijoLehi2":    dict(pelo_largo=False, barba=False, anillo=True),
+    "hijaLehi1":    dict(pelo_largo=True, barba=False, velo=True),
+    "hijaLehi2":    dict(pelo_largo=True, barba=False, velo=True),
 }
 
 # Los papeles de las piezas sueltas de la cabeza (las que no son piel, ojos,
@@ -1078,10 +1122,69 @@ PAPELES_CABEZA = {
     "sacerdote": ["banda", "pelo", "turbante", "anillo"],
     "pastor":    ["pelo", "velo"],
     "guia":      ["pelo", "capucha"],
+
+    # --- Las esposas (hijas de Ismael) y los hijos de Lehi del desierto ---
+    "esposaNefi":   ["pelo", "velo"],
+    "esposaLaman":  ["pelo", "velo"],
+    "esposaLemuel": ["pelo", "velo"],
+    "esposaSam":    ["pelo", "velo"],
+    "esposaZoram":  ["pelo", "velo"],
+    "hijoLehi1":    ["pelo", "anillo"],
+    "hijoLehi2":    ["pelo", "anillo"],
+    "hijaLehi1":    ["pelo", "velo"],
+    "hijaLehi2":    ["pelo", "velo"],
 }
 
 # Las mujeres llevan faldón más ancho.
-MUJERES = {"sariah", "panadera", "aguadora"}
+MUJERES = {"sariah", "panadera", "aguadora",
+           "esposaNefi", "esposaLaman", "esposaLemuel", "esposaSam", "esposaZoram",
+           "hijaLehi1", "hijaLehi2"}
+
+# Los modelos nuevos: de qué modelo existente salen (mismo esqueleto y mismas
+# animaciones) y con qué paleta se pintan. Las claves de la paleta son los
+# colores del modelo base (el nombre del material, sin el prefijo "c_") y los
+# valores, los colores nuevos.
+NUEVOS = {
+    "esposaNefi": {
+        "base": "sariah", "raiz": "Esposa de Nefi",
+        "paleta": {"b5553f": "3f6f8f", "d9a35b": "e8dcc0", "2f7d78": "c9d6de"},
+    },
+    "esposaLaman": {
+        "base": "sariah", "raiz": "Esposa de Laman",
+        "paleta": {"b5553f": "7a3a34", "d9a35b": "d8c8b0", "2f7d78": "b08a7a",
+                   "3a2316": "2f1c12"},
+    },
+    "esposaLemuel": {
+        "base": "sariah", "raiz": "Esposa de Lemuel",
+        "paleta": {"b5553f": "4f6a3a", "d9a35b": "d8cdb0", "2f7d78": "a8b48a"},
+    },
+    "esposaSam": {
+        "base": "sariah", "raiz": "Esposa de Sam",
+        "paleta": {"b5553f": "8a6a9a", "d9a35b": "e0d0b0", "2f7d78": "c0b0d0",
+                   "3a2316": "4a2a18"},
+    },
+    "esposaZoram": {
+        "base": "sariah", "raiz": "Esposa de Zoram",
+        "paleta": {"b5553f": "6a6a7a", "d9a35b": "d0c8b8", "2f7d78": "a8a8b8",
+                   "3a2316": "2f2418"},
+    },
+    "hijoLehi1": {
+        "base": "nino", "raiz": "Hijo de Lehi",
+        "paleta": {"c46a3a": "4a7a8a", "3f7f6a": "d8cdb0"},
+    },
+    "hijoLehi2": {
+        "base": "nino", "raiz": "Hijo de Lehi",
+        "paleta": {"c46a3a": "8a7a4a", "3f7f6a": "e0d0b0", "d8b23c": "c9a53c"},
+    },
+    "hijaLehi1": {
+        "base": "nino", "raiz": "Hija de Lehi",
+        "paleta": {"c46a3a": "b06a8a", "3f7f6a": "e8dcc0", "d8b23c": "d9c9a3"},
+    },
+    "hijaLehi2": {
+        "base": "nino", "raiz": "Hija de Lehi",
+        "paleta": {"c46a3a": "5a8a7a", "3f7f6a": "e0d8c0", "d8b23c": "c9d9c9"},
+    },
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -1313,6 +1416,20 @@ def main() -> None:
         destino = os.path.join(salida, nombre + ".glb")
         reconstruye(nombre, Glb(ruta), destino)
         print("rehecho:", nombre)
+
+    # Los modelos nuevos no tienen archivo propio: se reconstruyen a partir de
+    # su base (mismo esqueleto y animaciones) y se pintan con su paleta.
+    for nombre, spec in NUEVOS.items():
+        if args.solo and nombre not in lista:
+            continue
+        base = os.path.join(origen, spec["base"] + ".glb")
+        if not os.path.exists(base):
+            print("no existe la base:", base)
+            continue
+        destino = os.path.join(salida, nombre + ".glb")
+        reconstruye(nombre, Glb(base), destino)
+        pinta_modelo(destino, spec.get("paleta", {}), spec.get("raiz"))
+        print("creado:", nombre)
 
 
 if __name__ == "__main__":

@@ -601,7 +601,16 @@ export const ESCENAS = {
       ismaelHijo: { x: 12, z: -76, yaw: -1.4 },
       ismaelEsposa: { x: 13.5, z: -72, yaw: -1.4 },
       ismaelHija1: { x: 10.5, z: -70, yaw: -1.4 },
-      ismaelHija2: { x: 12.5, z: -67.5, yaw: -1.4 }
+      ismaelHija2: { x: 12.5, z: -67.5, yaw: -1.4 },
+      esposaNefi: { x: -0.6, z: -79.6, yaw: 0.9 },
+      esposaLaman: { x: 6.9, z: -70.4, yaw: -0.6 },
+      esposaLemuel: { x: 7.7, z: -73.6, yaw: -0.6 },
+      esposaSam: { x: -3.6, z: -78.6, yaw: 0.9 },
+      esposaZoram: { x: 4.4, z: -78.3, yaw: -0.9 },
+      hijoLehi1: { x: -6.6, z: -70.8, yaw: 0.6 },
+      hijoLehi2: { x: -7.6, z: -73.8, yaw: 0.6 },
+      hijaLehi1: { x: -6.4, z: -76.4, yaw: 0.9 },
+      hijaLehi2: { x: -8.4, z: -77.4, yaw: 0.9 }
     },
     oraciones: [{ id: "oracion_desiertoLiahona", x: -6, z: -64, dialogo: "oracion_1" }]
   },
@@ -632,7 +641,16 @@ export const ESCENAS = {
       ismaelHijo: { x: 14, z: 2, yaw: -1.4 },
       ismaelEsposa: { x: 16, z: -1, yaw: -1.4 },
       ismaelHija1: { x: 15, z: 5, yaw: -1.4 },
-      ismaelHija2: { x: 17, z: 3, yaw: -1.4 }
+      ismaelHija2: { x: 17, z: 3, yaw: -1.4 },
+      esposaNefi: { x: 10.6, z: -5.6, yaw: -1.3 },
+      esposaLaman: { x: 5.6, z: -3.2, yaw: -1.6 },
+      esposaLemuel: { x: 7.1, z: 2.2, yaw: -1.6 },
+      esposaSam: { x: 9.6, z: -4.3, yaw: -1.4 },
+      esposaZoram: { x: 7.6, z: 9.3, yaw: -1.5 },
+      hijoLehi1: { x: 11.6, z: -6.2, yaw: -1.2 },
+      hijoLehi2: { x: 12.6, z: -9.4, yaw: -1.2 },
+      hijaLehi1: { x: 14.6, z: -8.6, yaw: -1.4 },
+      hijaLehi2: { x: 15.2, z: -6.2, yaw: -1.4 }
     },
     oraciones: [{ id: "oracion_costa", x: 13, z: 28, dialogo: "oracion_1" }]
   },
@@ -664,7 +682,16 @@ export const ESCENAS = {
       ismaelHijo: { x: 2.8, z: 5.5, yaw: -1.4 },
       ismaelEsposa: { x: 3, z: 8, yaw: -1.5 },
       ismaelHija1: { x: -2.8, z: 8.5, yaw: 1.4 },
-      ismaelHija2: { x: -2.6, z: 11, yaw: 1.4 }
+      ismaelHija2: { x: -2.6, z: 11, yaw: 1.4 },
+      esposaNefi: { x: -1.3, z: -4.4, yaw: 0.8 },
+      esposaLaman: { x: 3.3, z: -3.6, yaw: -1.2 },
+      esposaLemuel: { x: 3.4, z: 2.3, yaw: -1.4 },
+      esposaSam: { x: -3.3, z: 3.6, yaw: 1.2 },
+      esposaZoram: { x: -3.3, z: 6.6, yaw: 1.3 },
+      hijoLehi1: { x: -3.2, z: -8.6, yaw: 0.5 },
+      hijoLehi2: { x: -3.3, z: -10.8, yaw: 0.4 },
+      hijaLehi1: { x: 0.4, z: -10.2, yaw: -0.3 },
+      hijaLehi2: { x: 2.7, z: -7.6, yaw: -0.5 }
     },
     especiales: ["tormenta"],
     oraciones: []
