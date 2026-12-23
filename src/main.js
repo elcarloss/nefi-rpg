@@ -244,6 +244,14 @@ function mostrarEntidad(id, visible) {
   const e = G.especiales[id];
   if (e) {
     e.visible = visible;
+    // Los especiales con volumen (el barco) solo estorban mientras se ven.
+    if (e.userData && e.userData.obstaculos) {
+      for (const o of e.userData.obstaculos) {
+        const i = G.obstaculos.indexOf(o);
+        if (visible && i < 0) G.obstaculos.push(o);
+        else if (!visible && i >= 0) G.obstaculos.splice(i, 1);
+      }
+    }
     // La luz del angel ilumina aunque el grupo este oculto, asi que hay
     // que apagarla a mano: de lo contrario baña la plaza de noche.
     if (id === "angel") {

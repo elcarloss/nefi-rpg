@@ -1725,9 +1725,17 @@ function construirCosta(ctx, datos) {
   ctx.grupo.add(mar);
   ctx.animados.push(mar.userData.actualizar);
 
-  // El barco en construccion, en la orilla.
+  // El barco no esta al empezar: aparece cuando el Senor manda construirlo y
+  // queda terminado cuando la obra se acaba. Sus obstaculos solo cuentan
+  // mientras esta visible.
   const barco = crearBarco({ x: -4, z: 14, y: altura(-4, 14) - 0.2, rot: 0.12, terminado: false, bloquear: true });
-  agregar(ctx, barco);
+  barco.visible = false;
+  ctx.grupo.add(barco);
+  ctx.especiales.barco = barco;
+  const barcoTerminado = crearBarco({ x: -4, z: 14, y: altura(-4, 14) - 0.2, rot: 0.12, terminado: true, bloquear: true });
+  barcoTerminado.visible = false;
+  ctx.grupo.add(barcoTerminado);
+  ctx.especiales.barcoTerminado = barcoTerminado;
 
   // Las tiendas de las dos familias.
   const tienda = crearTienda({ x: 14, z: -16, ancho: 8, fondo: 6, alto: 3.2, rot: 0.2, color: 0x3f3128 });

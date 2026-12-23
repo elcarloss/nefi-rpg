@@ -1026,8 +1026,12 @@ for (const id of ["maria", "cordero", "juan"]) {
   comprobar(!!ESCENAS.visionNefi.npcs[id].oculto, "visionNefi: " + id + " debe empezar oculto");
 }
 const mundoCosta = construirEscena("costa", {});
-const cascoCosta = mundoCosta.obstaculos.find((o) => o.minX !== undefined && o.maxZ - o.minZ > 20);
-comprobar(!!cascoCosta, "costa: el barco en construccion debe ocupar sitio en la playa");
+comprobar(!!mundoCosta.especiales.barco, "costa: falta el barco en construccion");
+comprobar(mundoCosta.especiales.barco.visible === false, "costa: el barco en construccion debe empezar oculto");
+comprobar(!!mundoCosta.especiales.barcoTerminado, "costa: falta el barco terminado");
+comprobar(mundoCosta.especiales.barcoTerminado.visible === false, "costa: el barco terminado debe empezar oculto");
+comprobar(mundoCosta.especiales.barco.userData.obstaculos.length > 0, "costa: el barco debe ocupar sitio cuando aparece");
+comprobar(!mundoCosta.obstaculos.some((o) => o.minX !== undefined && o.maxZ - o.minZ > 20), "costa: el barco oculto no debe ocupar sitio en la playa");
 const mundoMar = construirEscena("travesia", {});
 comprobar(!!mundoMar.especiales.tormenta, "travesia: falta la tormenta");
 comprobar(!!mundoMar.especiales.tormenta && mundoMar.especiales.tormenta.visible === false, "travesia: la tormenta debe empezar oculta");

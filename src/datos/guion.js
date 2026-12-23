@@ -1026,24 +1026,28 @@ export const CAPITULOS = [
         id: "fuelle",
         objetivo: "Necesitas mineral para hacer herramientas. Ve a la mina.",
         guia: { zona: "mina" },
+        mostrar: ["barco"],
         eventos: [{ tipo: "zona", id: "mina", dialogo: "c17_fuelle" }]
       },
       {
         id: "murmuracion",
         objetivo: "Tus hermanos murmuran contra ti. Habla con Lamán.",
         guia: { npc: "laman" },
+        mostrar: ["barco"],
         eventos: [{ tipo: "hablar", id: "laman", dialogo: "c17_murmuracion" }]
       },
       {
         id: "moises",
         objetivo: "Habla a tus hermanos del poder de Dios. Ve al astillero.",
         guia: { zona: "astillero" },
+        mostrar: ["barco"],
         eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_moises" }]
       },
       {
         id: "mano",
         objetivo: "Tus hermanos quieren arrojarte al mar. Extiende tu mano hacia ellos.",
         guia: { zona: "astillero" },
+        mostrar: ["barco"],
         eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_mano" }]
       }
     ]
@@ -3871,6 +3875,8 @@ export const DIALOGOS = {
       {
         narracion: true,
         t: "El Señor te manda construir un barco según la manera que él te mostrará.",
+        mostrar: ["barco"],
+        sonido: "madera",
         ef: { diario: { ref: "1 Nefi 17:7-10", texto: "El Señor manda a Nefi construir un barco según la manera que él le mostrará, y le indica dónde encontrar el mineral para hacer herramientas." } }
       }
     ]
@@ -3999,6 +4005,8 @@ export const DIALOGOS = {
       {
         narracion: true,
         t: "Tus hermanos dicen: «Sabemos con certeza que el Señor está contigo».",
+        mostrar: ["barcoTerminado"],
+        ocultar: ["barco"],
         ef: { objeto: "barco", diario: { ref: "1 Nefi 17:48-55", texto: "Nefi extiende su mano hacia sus hermanos y el Señor los sacude; ellos reconocen que el Señor está con él y adoran al Señor." } }
       }
     ]

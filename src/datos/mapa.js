@@ -621,6 +621,7 @@ export const ESCENAS = {
       mina: { x: 20, z: 14, r: 5 },
       monte: { x: 14, z: 30, r: 5 }
     },
+    especiales: ["barco", "barcoTerminado"],
     npcs: {
       lehi: { x: 10, z: -8, yaw: -1.2 },
       saria: { x: 13, z: -7, yaw: -1.4 },
