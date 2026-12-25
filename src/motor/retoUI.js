@@ -8,6 +8,10 @@ const AYUDAS = {
   liberarse: [
     "Espera a que una cuerda se ponga roja y tira en dirección contraria · Esc: pausa",
     "Espera a que una cuerda se ponga roja y tira con el joystick en dirección contraria"
+  ],
+  resistir: [
+    "La visión te empuja: vuelve al pilar de fuego antes de llegar a la pared · Esc: pausa",
+    "La visión te empuja: vuelve al pilar de fuego con el joystick"
   ]
 };
 
@@ -163,11 +167,99 @@ export function crearRetoUI({ entrada, ui, audio }) {
     }
   }
 
+  function dibujarResistir(b) {
+    const c = b.centro;
+    const j = b.jugador;
+    // El pilar de fuego, en el centro de la caja.
+    const parpadeo = 0.82 + 0.18 * Math.sin(b.tiempo * 8.5);
+    const fuego = ctx.createLinearGradient(c.x - 16, 0, c.x + 16, 0);
+    fuego.addColorStop(0, "rgba(210,110,30,0)");
+    fuego.addColorStop(0.32, "rgba(255,206,110," + (0.5 * parpadeo).toFixed(3) + ")");
+    fuego.addColorStop(0.5, "rgba(255,250,225," + (0.9 * parpadeo).toFixed(3) + ")");
+    fuego.addColorStop(0.68, "rgba(255,206,110," + (0.5 * parpadeo).toFixed(3) + ")");
+    fuego.addColorStop(1, "rgba(210,110,30,0)");
+    ctx.fillStyle = fuego;
+    ctx.fillRect(c.x - 16, 0, 32, b.alto);
+
+    // El charco de luz alrededor del pilar: el sitio donde hay que quedarse.
+    // Se va cerrando mientras dura la vision.
+    const radio = b.radio;
+    const luz = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, radio);
+    luz.addColorStop(0, "rgba(255,232,170,0.34)");
+    luz.addColorStop(0.75, "rgba(255,214,130,0.16)");
+    luz.addColorStop(1, "rgba(255,232,170,0)");
+    ctx.fillStyle = luz;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, radio, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Las ondas de la visión: primero el aviso en el borde, luego el empuje.
+    for (const o of b.ondas) {
+      const dx = Math.cos(o.ang);
+      const dy = Math.sin(o.ang);
+      const horizontal = Math.abs(dx) >= Math.abs(dy);
+      // El aviso se enciende en el borde POR DONDE VIENE el empuje, y la flecha
+      // apunta hacia donde va a echar al corazon.
+      const ex = horizontal ? (dx > 0 ? 0 : b.ancho) : c.x;
+      const ey = horizontal ? c.y : (dy > 0 ? 0 : b.alto);
+      if (!o.empujada) {
+        // El aviso: el borde se enciende poco a poco.
+        const k = Math.min(1, o.t / o.aviso);
+        ctx.strokeStyle = "rgba(255,236,170," + (0.25 + 0.7 * k).toFixed(3) + ")";
+        ctx.lineWidth = 4 + 8 * k;
+        ctx.beginPath();
+        if (horizontal) {
+          ctx.moveTo(ex + dx * 26, c.y - 34);
+          ctx.lineTo(ex + dx * 26, c.y + 34);
+        } else {
+          ctx.moveTo(c.x - 34, ey + dy * 26);
+          ctx.lineTo(c.x + 34, ey + dy * 26);
+        }
+        ctx.stroke();
+        // La flecha: por ahí va el empuje.
+        ctx.fillStyle = "rgba(255,236,170," + (0.3 + 0.6 * k).toFixed(3) + ")";
+        ctx.beginPath();
+        const tam = 9 + 5 * k;
+        if (horizontal) {
+          ctx.moveTo(ex + dx * (26 + tam), ey);
+          ctx.lineTo(ex + dx * 26, ey - tam);
+          ctx.lineTo(ex + dx * 26, ey + tam);
+        } else {
+          ctx.moveTo(ex, ey + dy * (26 + tam));
+          ctx.lineTo(ex - tam, ey + dy * 26);
+          ctx.lineTo(ex + tam, ey + dy * 26);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // El empuje ya ha llegado: la onda se abre desde el centro.
+        const k = (o.t - o.aviso) / (o.dur - o.aviso);
+        ctx.strokeStyle = "rgba(255,214,120," + Math.max(0, 0.55 * (1 - k)).toFixed(3) + ")";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 12 + k * 300, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Fuera del charco de luz la visión aprieta: los bordes se ennegrecen.
+    const lejos = Math.hypot(j.x - c.x, j.y - c.y);
+    const presion = Math.min(0.55, Math.max(0, (lejos - radio) / 60) * 0.55);
+    if (presion > 0) {
+      ctx.fillStyle = "rgba(0,0,0," + presion.toFixed(3) + ")";
+      ctx.fillRect(0, 0, b.ancho, 20);
+      ctx.fillRect(0, b.alto - 20, b.ancho, 20);
+      ctx.fillRect(0, 0, 20, b.alto);
+      ctx.fillRect(b.ancho - 20, 0, 20, b.alto);
+    }
+  }
+
   function dibujar(b) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, b.ancho, b.alto);
     if (b.tipo === "proteger") dibujarProteger(b);
     else if (b.tipo === "esquivar") dibujarEsquivar(b);
+    else if (b.tipo === "resistir") dibujarResistir(b);
     else dibujarLiberarse(b);
     corazon(b.jugador, b.golpe > 0 || b.acierto > 0);
   }

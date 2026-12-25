@@ -1,5 +1,15 @@
 // Guion del juego: capítulos, pasos y diálogos. Las líneas con "v" citan el texto
 // exacto de 1 Nefi (se resuelve desde datos/versiculos.js).
+// Los que embarcan en el barco cuando llega la voz del Senor (1 Nefi 18:5-6):
+// toda la familia, los hijos de Ismael con su madre, Zoram y los pequenos.
+// Hasta ese momento nadie esta a bordo.
+export const ABARCAN = [
+  "lehi", "saria", "laman", "lemuel", "sam", "zoram",
+  "jacob", "jose", "hijaLehi1", "hijaLehi2",
+  "esposaNefi", "esposaLaman", "esposaLemuel", "esposaSam", "esposaZoram",
+  "ismaelHijo", "ismaelEsposa", "ismaelHija1", "ismaelHija2"
+];
+
 export const OBJETOS = {
   bienes: "Oro, plata y objetos preciosos",
   espada: "Espada de Labán",
@@ -81,7 +91,33 @@ export const CAPITULOS = [
         id: "salida",
         objetivo: "Sal de la ciudad con tu familia por la puerta del sur.",
         guia: { zona: "puerta" },
-        eventos: [{ tipo: "zona", id: "puerta", dialogo: "c1_salida" }]
+        eventos: [{ tipo: "zona", id: "puerta", dialogo: "c1_salida" }],
+        // El capítulo se cierra con el reto: al cruzar la puerta del sur vuelve
+        // la visión de Lehi y hay que aguantar su peso hasta que pase.
+        reto: {
+          id: "granvision",
+          tipo: "resistir",
+          intro: "c1_granvision",
+          exito: "c1_granvision_exito",
+          fallo: "c1_granvision_fallo",
+          texto: "* La visión te cae encima: el peso empuja hacia los bordes.\n* Vuelve al pilar de fuego y aguanta hasta que la visión pase.",
+          textoExito: "* La visión pasa. Sigues en pie.",
+          textoFallo: "* La visión te arrolla: un momento en lo alto, y de vuelta al polvo.",
+          etiquetaVida: "Fe",
+          etiquetaTiempo: "Visión",
+          duracion: 22,
+          vida: 3,
+          ritmo: 2.6,
+          ritmoMin: 1.35,
+          empuje: 280,
+          empujeMax: 470,
+          velocidadJugador: 190,
+          aviso: 0.55,
+          foco: 104,
+          focoMin: 30,
+          margen: 1.2,
+          margenMin: 0.45
+        }
       }
     ]
   },
@@ -1055,34 +1091,49 @@ export const CAPITULOS = [
     id: 18,
     titulo: "La travesía",
     cita: "1 Nefi 18",
-    escena: "travesia",
+    // El capitulo empieza en la costa, con el barco terminado en la orilla.
+    // El paso de la zarpada cambia a la travesia: ya en el mar.
+    escena: "costa",
     ambiente: "dia",
-    inicio: { x: -1.5, z: -2, yaw: 0 },
+    inicio: { x: 22, z: 2, yaw: -1.57 },
     intro:
-      "El barco está terminado. El Señor os manda levantaros y entrar en él, y el viento os lleva mar adentro. Pero en el camino tus hermanos se rebelan.",
+      "El barco está terminado, varado en la orilla. El Señor os manda levantaros y entrar en él, y el viento os lleva mar adentro. Pero en el camino tus hermanos se rebelan.",
     pasos: [
       {
         id: "construccion",
-        objetivo: "El barco está acabado. Tus hermanos lo miran desde la cubierta.",
-        guia: { zona: "cubierta" },
-        eventos: [{ tipo: "zona", id: "cubierta", dialogo: "c18_construccion" }]
+        objetivo: "El barco está acabado, en la arena de la orilla. Nadie ha subido a bordo: el Señor todavía no ha mandado embarcar.",
+        guia: { zona: "astillero" },
+        mostrar: ["barcoTerminado"],
+        ocultar: ["barco"],
+        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c18_construccion" }]
       },
       {
         id: "embarque",
-        objetivo: "La voz del Señor os manda entrar en el barco. Ve hacia la proa.",
+        objetivo: "La voz del Señor os manda entrar en el barco. Ve a la proa del barco, en la arena.",
+        guia: { zona: "proaBarco" },
+        eventos: [{ tipo: "zona", id: "proaBarco", dialogo: "c18_embarque" }]
+      },
+      {
+        id: "zarpa",
+        // Aqui se hace a la mar: la escena pasa de la costa al barco en el mar.
+        escena: "travesia",
+        objetivo: "Ya estáis a bordo. El viento os lleva mar adentro. Ve hacia la proa.",
         guia: { zona: "proa" },
-        eventos: [{ tipo: "zona", id: "proa", dialogo: "c18_embarque" }]
+        // Al zarpar ya van todos dentro: la familia aparece en la cubierta.
+        mostrar: ABARCAN,
+        eventos: [{ tipo: "zona", id: "proa", dialogo: "c18_zarpa" }]
       },
       {
         id: "rebelion",
         objetivo: "Tus hermanos y los hijos de Ismael se han rebelado. Habla con Lamán.",
         guia: { npc: "laman" },
+        mostrar: ABARCAN,
         eventos: [{ tipo: "hablar", id: "laman", dialogo: "c18_rebelion" }]
       },
       {
         id: "tempestad",
         ambiente: "tormenta",
-        mostrar: ["tormenta"],
+        mostrar: ["tormenta", ...ABARCAN],
         objetivo: "La brújula ha dejado de funcionar y se desata una tempestad. Ve a popa.",
         guia: { zona: "tempestad" },
         eventos: [{ tipo: "zona", id: "tempestad", dialogo: "c18_tempestad" }],
@@ -1114,11 +1165,13 @@ export const CAPITULOS = [
         id: "oracion",
         objetivo: "Atado, acude a tu Dios y alábalo todo el día. Ve junto al mástil.",
         guia: { zona: "palo" },
+        mostrar: ABARCAN,
         eventos: [{ tipo: "zona", id: "palo", dialogo: "c18_oracion" }]
       },
       {
         id: "liberacion",
         ambiente: "dia",
+        mostrar: ABARCAN,
         ocultar: ["tormenta"],
         objetivo: "Te han soltado. Toma la brújula y dirige el barco.",
         guia: { zona: "cubierta" },
@@ -1128,6 +1181,7 @@ export const CAPITULOS = [
         id: "llegada",
         objetivo: "Después de muchos días de navegación, se ve la tierra prometida. Ve a la proa.",
         guia: { zona: "tierra" },
+        mostrar: ABARCAN,
         eventos: [{ tipo: "zona", id: "tierra", dialogo: "c18_llegada" }]
       }
     ]
@@ -1608,6 +1662,31 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "Una piedra alcanza a tu padre, y luego otra. La multitud grita más fuerte." },
       { narracion: true, t: "No puedes dejar que lo apedreen. Vuelve a intentarlo." }
+    ]
+  },
+  // El cierre del capitulo 1: al cruzar la puerta del sur vuelve la vision de
+  // Lehi, y Nefi tiene que aguantar su peso.
+  c1_granvision: {
+    lineas: [
+      { narracion: true, t: "En cuanto cruzáis la puerta del sur, el mundo se dobla. La visión vuelve." },
+      { narracion: true, v: [1, 8], cita: true },
+      { narracion: true, t: "El pilar de fuego, el trono, el que descendía del cielo. Lo que tu padre vio junto a la roca, ahora lo ves tú, y pesa como una montaña.", ref: "1 Nefi 1:6-11" },
+      { narracion: true, v: [1, 13], cita: true },
+      { narracion: true, t: "¡Ay, ay de ti, Jerusalén! Lo oíste a él en la plaza; ahora lo oyes dentro, y es el mismo grito. Tu padre camina adelante sin mirar atrás, y tú vas detrás con el peso encima.", ref: "1 Nefi 1:13-14" },
+      { narracion: true, t: "Aguanta. La visión pasa; la ciudad, no." }
+    ]
+  },
+  c1_granvision_exito: {
+    lineas: [
+      { narracion: true, t: "La visión se apaga poco a poco, como una hoguera que se queda sin leña. El pilar de fuego se aleja hasta ser un punto y luego nada." },
+      { narracion: true, v: [1, 14], cita: true },
+      { narracion: true, t: "Tu padre te mira y asiente una vez, como quien ya lo sabía. La misericordia es de todos los que van a él, y ahora sois cinco los que vais detrás de ella.", ref: "1 Nefi 1:14" }
+    ]
+  },
+  c1_granvision_fallo: {
+    lineas: [
+      { narracion: true, t: "La visión te suelta. Un momento has estado en lo alto, y ahora estás otra vez en el polvo, junto a la puerta del sur, con tu familia esperando." },
+      { narracion: true, t: "Tu padre no dice nada. Te mira, y asiente: hay cosas que se aprenden dos veces.", ref: "1 Nefi 1:6" }
     ]
   },
   // Un mercader intenta apartar a Nefi en Jerusalem: la tentacion de quedarse.
@@ -4018,6 +4097,7 @@ export const DIALOGOS = {
   // ---------- Capítulo 18: la travesía ----------
   c18_construccion: {
     lineas: [
+      { narracion: true, t: "El barco está en la arena, con la proa apuntando al mar. Es más grande de lo que parecía en el astillero." },
       { narracion: true, v: [18, 1], cita: true, sonido: "madera" },
       { narracion: true, v: [18, 2], cita: true },
       { narracion: true, v: [18, 3], cita: true, sonido: "voz" },
@@ -4035,9 +4115,14 @@ export const DIALOGOS = {
             sigue: [{ narracion: true, t: "Subes al monte, como lo has hecho tantas veces, y el Señor te manifiesta grandes cosas." }]
           },
           {
-            t: "Llamar a tu familia a la cubierta.",
+            t: "Llamar a tu familia para que se preparen.",
             ef: { amor: 1 },
-            sigue: [{ narracion: true, t: "Llamas a todos. Vienen despacio, y tocan la madera como si fuera una promesa." }]
+            sigue: [
+              {
+                narracion: true,
+                t: "Los llamas a todos. Se juntan en la orilla, con sus fardos y sus niños, y se quedan mirando el barco. Pero nadie sube a bordo: la orden del Señor no ha llegado."
+              }
+            ]
           }
         ]
       },
@@ -4050,7 +4135,29 @@ export const DIALOGOS = {
   },
   c18_embarque: {
     lineas: [
-      { narracion: true, v: [18, 5, 6], cita: true, sonido: "voz" },
+      { narracion: true, v: [18, 5], cita: true, sonido: "voz" },
+      {
+        narracion: true,
+        t: "Y suben todos. Lehi con Saria; los hermanos con sus mujeres; los hijos de Ismael con su madre; Zoram; y Jacob y José, los pequeños, en brazos. Los fardos, la miel y las semillas quedan cargados en la cubierta.",
+        ref: "1 Nefi 18:6",
+        // De la orilla se van al barco: en la cubierta apareceran al zarpar.
+        ocultar: ABARCAN
+      },
+      {
+        narracion: true,
+        t: "La proa del barco queda en la arena, con la vela recogida. Todavía no se ha movido: nadie suelta las amarras hasta que lo mande el Señor.",
+        ref: "1 Nefi 18:6"
+      },
+      {
+        narracion: true,
+        t: "Toda la familia está en el barco, con las provisiones y las semillas.",
+        ef: { diario: { ref: "1 Nefi 18:5-6", texto: "La voz del Señor manda a la familia levantarse y entrar en el barco, con todas sus cargas y Jacob y José, los hijos de Lehi." } }
+      }
+    ]
+  },
+  // La zarpada: el barco ya esta en el mar, con toda la familia a bordo.
+  c18_zarpa: {
+    lineas: [
       { narracion: true, v: [18, 7], cita: true },
       { narracion: true, v: [18, 8], cita: true, sonido: "olas" },
       {
@@ -4074,8 +4181,8 @@ export const DIALOGOS = {
       },
       {
         narracion: true,
-        t: "Toda la familia entra en el barco, con las provisiones y las semillas.",
-        ef: { diario: { ref: "1 Nefi 18:5-8", texto: "La voz del Señor manda a la familia levantarse y entrar en el barco; embarcan con sus provisiones y con Jacob y José, los hijos de Lehi." } }
+        t: "El viento os empuja. La tierra prometida queda al otro lado del mar, y el barco va hacia ella.",
+        ef: { diario: { ref: "1 Nefi 18:6-8", texto: "Toda la familia embarca con sus provisiones y con Jacob y José, los hijos de Lehi; y el viento los lleva hacia la tierra prometida." } }
       }
     ]
   },

@@ -198,7 +198,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7510 comprobaciones, 0 fallos**.
+Estado actual: **7807 comprobaciones, 0 fallos**.
 
 La suite tiene veinticuatro secciones:
 
@@ -217,7 +217,7 @@ La suite tiene veinticuatro secciones:
 | 11. Los capítulos 9 a 22 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
 | 12. Ismael | Que Ismael sea un hombre mayor y que su casa esté a las afueras de Jerusalén |
 | 13. Las ligaduras de Nefi | Que lo aten, que clame y que sea suelto |
-| 14. Los retos | Que no se pase de nivel sin superarlos |
+| 14. Los retos | Que no se pase de nivel sin superarlos, y que la gran visión cierre el capítulo 1 |
 | 15. La música | Las pistas nuevas de los capítulos 1 a 3, la música de acción, la intensidad de la persecución y el volumen del polvo |
 | 16. La ropa, las hitboxes y la misión del capítulo 1 | Las ropas de Labán, los bancos y los puestos con hitbox, y que cada personaje cuente una sola vez |
 | 17. La oración hincada, la tienda de Lehi y la barra de hierro | Las posturas de rodillas y de sentado, el agarre de la mano, la tienda con sus salidas, y la barra con los que caminan tomados de ella |
@@ -416,7 +416,7 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 
 | Capítulo | Mundo | Qué ocurre allí |
 | --- | --- | --- |
-| 1 | `ciudad1` — Jerusalén | Las visiones de Lehi junto a la roca y la predicación en la plaza |
+| 1 | `ciudad1` — Jerusalén | Las visiones de Lehi junto a la roca, la predicación en la plaza y la gran visión que cierra el capítulo |
 | 2 | `desierto` — junto al mar Rojo | La partida al desierto y el valle de Lemuel |
 | 3 | `ciudad3` — Jerusalén | Las suertes, la amenaza de Labán y la huida |
 | 4 | `ciudad4` — Jerusalén de noche | El tesoro de Labán y la liberación de Zoram |
@@ -433,7 +433,7 @@ Cada capítulo ocurre en un lugar distinto, construido a partir de los datos de 
 | 15 | `campamento` — el valle de Lemuel | El olivo, la barra de hierro y el abismo |
 | 16 | `campamento` y `desiertoLiahona` | Las bodas, la esfera de bronce, el arco de madera y Nahom |
 | 17 | `costa` — la tierra de Abundancia | La mina, la fragua, el barco en construcción y la mano extendida |
-| 18 | `travesia` — el barco en el mar | El embarque, la rebelión, la tempestad y la llegada |
+| 18 | `costa` y `travesia` — el barco en la orilla y luego en el mar | El barco terminado, el embarque, la zarpada, la rebelión, la tempestad y la llegada |
 | 19 | `santuario` y `montes` — el tabernáculo y las cumbres | Las planchas del ministerio, el árbol de la vida, la lectura de Isaías y las montañas que se levantarán |
 | 20 | `vina` — la viña del Señor | La fuente de las aguas de vida, la torre, el lagar y los doce apóstoles en la ladera |
 | 21 | `islas` — la isla del mar | El mandato a las islas, el mar, el claro de las doce piedras y la tierra de promisión |
@@ -450,6 +450,19 @@ con la tierra de promisión al fondo; el **desierto de la Liahona** tiene la mon
 sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a medio hacer; y la
 **travesía** es el barco terminado, con la cubierta por donde camina el jugador y la tempestad
 oculta hasta que el guion la desata.
+
+El capítulo 18 **no empieza en el mar**: empieza en la costa, con el barco terminado varado en
+la arena y toda la familia en tierra. Los pasos son tres antes de zarpar:
+
+| Paso | Escena | Qué pasa |
+| --- | --- | --- |
+| `construccion` | `costa` | El barco está acabado en la orilla. Nadie ha subido a bordo: el Señor todavía no ha mandado embarcar |
+| `embarque` | `costa` | La voz del Señor manda entrar en el barco (1 Nefi 18:5). La familia sube: la lista está en `ABARCAN` (`src/datos/guion.js`) |
+| `zarpa` | `travesia` | El corte al mar: el barco ya está en el agua, con los diecinueve a bordo, y el viento los lleva (1 Nefi 18:6-8) |
+
+El cambio de escena lo hace el motor con un fundido (`completarPaso`), así que de la orilla al
+barco se pasa a oscuras y se vuelve a la luz en el mar. Cada paso posterior vuelve a mostrar la
+familia, para que una partida retomada a mitad de travesía no los deje en tierra.
 
 Los cinco mundos con que se cierra 1 Nefi son de este último tramo: el **santuario** tiene el
 tabernáculo en la loma, el altar de bronce con las planchas, el árbol de la vida y las cumbres
@@ -482,11 +495,30 @@ evento que lo completa.
 | 15. El olivo y la barra | 5 |
 | 16. La Liahona y el arco | 7 |
 | 17. El barco | 6 |
-| 18. La travesía | 7 |
+| 18. La travesía | 8 (construccion, embarque, zarpa, rebelion, tempestad, oracion, liberacion, llegada) |
 | 19. Las planchas del ministerio | 7 (planchas, altar, arbol, lectura, lehi, montanas, cumbres) |
 | 20. La viña del Señor | 6 |
 | 21. Las islas del mar | 6 |
 | 22. El significado de las profecías | 6 |
+
+### La gran visión: el cierre del capítulo 1 (1 Nefi 1:6-14)
+
+El capítulo 1 se cierra con su propio reto. Al cruzar la puerta del sur, la visión de Lehi
+—el pilar de fuego, el trono, el que descendía del cielo y el «¡ay de ti, Jerusalén!»— vuelve
+sobre Nefi, y hay que **aguantar su peso**: el paso `salida` lleva un reto de tipo `resistir`
+(los diálogos `c1_granvision`, `c1_granvision_exito` y `c1_granvision_fallo`).
+
+Es el cuarto tipo de reto del juego y el más nuevo: en `src/motor/reto.js` hay una caja con el
+**pilar de fuego en el centro** y un charco de luz alrededor. Los empujes de la visión se
+anuncian antes con un resplandor en el borde por donde van a venir, y echan el corazón hacia
+las paredes; hay que volver al pilar antes de que apriete.
+
+- La luz **se cierra** mientras dura la visión (`foco` → `focoMin`), y el margen para estar
+  fuera de ella se acorta (`margen` → `margenMin`): al final hay que estar casi en el centro.
+- Fuera de la luz, la visión golpea: se pierde **fe** y el corazón vuelve al pilar. También
+  golpea si el corazón llega a la pared.
+- La barra de la vida se llama «Fe» y la del tiempo «Visión». Si se pierde, se puede volver a
+  intentarlo, como en los demás retos.
 
 ### Las ligaduras de Nefi (1 Nefi 7:16-18)
 

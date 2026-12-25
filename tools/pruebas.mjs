@@ -11,7 +11,7 @@ globalThis.document = { createElement: () => ({ width: 64, height: 64, getContex
 globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ matches: false }), addEventListener() {} };
 
 const J = await import("../src/juego.js");
-const { CAPITULOS, DIALOGOS, OBJETOS, TEXTO_FINAL } = await import("../src/datos/guion.js");
+const { CAPITULOS, DIALOGOS, OBJETOS, TEXTO_FINAL, ABARCAN } = await import("../src/datos/guion.js");
 const { ESCENAS, alturaMar } = await import("../src/datos/mapa.js");
 const { VERSICULOS } = await import("../src/datos/versiculos.js");
 const { construirEscena } = await import("../src/escenas.js");
@@ -928,7 +928,7 @@ const escenasDeCapitulo = {
   15: "campamento",
   16: "campamento",
   17: "costa",
-  18: "travesia",
+  18: "costa",
   19: "santuario",
   20: "vina",
   21: "islas",
@@ -1035,6 +1035,73 @@ comprobar(!mundoCosta.obstaculos.some((o) => o.minX !== undefined && o.maxZ - o.
 const mundoMar = construirEscena("travesia", {});
 comprobar(!!mundoMar.especiales.tormenta, "travesia: falta la tormenta");
 comprobar(!!mundoMar.especiales.tormenta && mundoMar.especiales.tormenta.visible === false, "travesia: la tormenta debe empezar oculta");
+
+// En el barco no se embarca hasta que el Senor lo manda (1 Nefi 18:5-6):
+// al empezar el capitulo, la cubierta esta vacia.
+const cap18 = CAPITULOS.find((c) => c.id === 18);
+const pasoConstruccion = cap18.pasos.find((p) => p.id === "construccion");
+const pasoEmbarque = cap18.pasos.find((p) => p.id === "embarque");
+// El capitulo empieza en la costa, con el barco terminado en la orilla, y
+// el embarque es el paso que pasa al barco en el mar.
+comprobar(cap18.escena === "costa", "El capitulo 18 debe empezar en la costa");
+comprobar(J.escenaDePaso(cap18, 0) === "costa", "El primer paso del capitulo 18 debe ser en la costa");
+comprobar(J.escenaDePaso(cap18, 1) === "costa", "El embarque se hace en la costa, con el barco en la orilla");
+comprobar(J.escenaDePaso(cap18, 2) === "travesia", "La zarpada ya es en el barco, en el mar");
+comprobar(J.escenaDePaso(cap18, cap18.pasos.length - 1) === "travesia", "El capitulo 18 debe terminar en el barco");
+// La zarpada es el corte: al zarpar, toda la familia va a bordo.
+const pasoZarpa = cap18.pasos.find((p) => p.id === "zarpa");
+comprobar(!!pasoZarpa, "El capitulo 18 debe tener el paso de la zarpada");
+comprobar(
+  !!pasoZarpa && ABARCAN.every((id) => (pasoZarpa.mostrar || []).includes(id)),
+  "Al zarpar, la familia va a bordo"
+);
+comprobar(
+  !!pasoZarpa && ABARCAN.every((id) => ESCENAS.travesia.npcs[id]),
+  "Los que van a bordo tienen que estar en la escena del barco"
+);
+comprobar(
+  (pasoConstruccion.mostrar || []).includes("barcoTerminado"),
+  "En la costa debe verse el barco terminado"
+);
+comprobar(
+  (pasoConstruccion.ocultar || []).includes("barco"),
+  "En la costa no debe verse el casco a medio hacer"
+);
+for (const [id, p] of Object.entries(ESCENAS.travesia.npcs)) {
+  comprobar(!!p.oculto, "travesia: " + id + " debe empezar oculto: nadie embarca antes de tiempo");
+}
+comprobar(
+  !ABARCAN.some((id) => (pasoConstruccion.mostrar || []).includes(id)),
+  "El paso de construccion no debe mostrar a la familia: todavia nadie ha subido a bordo"
+);
+// El embarque se cuenta en el dialogo: la voz del Senor y la subida a bordo.
+const lineasEmbarque = DIALOGOS.c18_embarque.lineas;
+comprobar(!!DIALOGOS.c18_embarque, "El capitulo 18 necesita el dialogo del embarque");
+comprobar(
+  lineasEmbarque.some((l) => l.v && l.v[0] === 18 && l.v[1] === 5),
+  "El embarque debe citar 1 Nefi 18:5, la voz del Senor"
+);
+comprobar(
+  lineasEmbarque.some((l) => l.t && l.t.indexOf("suben todos") >= 0),
+  "El embarque debe contar que todos suben al barco"
+);
+comprobar(!!DIALOGOS.c18_zarpa, "El capitulo 18 necesita el dialogo de la zarpada");
+comprobar(
+  DIALOGOS.c18_zarpa.lineas.some((l) => l.v && l.v[0] === 18 && l.v[1] === 8),
+  "La zarpada debe citar 1 Nefi 18:8, la salida al mar"
+);
+comprobar(
+  ABARCAN.every((id) => ESCENAS.travesia.npcs[id]),
+  "Los que embarcan tienen que estar en la escena del barco"
+);
+// Si se retoma la partida mas adelante, la familia sigue a bordo.
+for (const id of ["rebelion", "tempestad", "oracion", "liberacion", "llegada"]) {
+  const paso = cap18.pasos.find((p) => p.id === id);
+  comprobar(
+    !!paso && (paso.mostrar || []).includes("lehi"),
+    "El paso " + id + " debe mostrar a la familia, que ya va en el barco"
+  );
+}
 comprobar(alturaMar(0, 0) === 1.3, "En el barco se camina por la cubierta");
 comprobar(alturaMar(30, 0) < 0, "Fuera del barco esta el mar");
 
@@ -1545,6 +1612,56 @@ const aFavor = jugarReto(pasoAtado.reto, 1, (b) => {
 });
 comprobar(aFavor.estado === "perdido", "Tirar a favor de la cuerda debe hacer perder");
 
+// ---------- El reto de la gran visión: el cierre del capítulo 1 ----------
+// Al cruzar la puerta del sur vuelve la visión de Lehi: hay que aguantar el
+// peso de lo visto y quedarse en la luz del pilar de fuego.
+comprobar(TIPOS_RETO.includes("resistir"), "El tipo de reto 'resistir' debe existir");
+const pasoVision = cap1Reto.pasos[cap1Reto.pasos.length - 1];
+comprobar(pasoVision.id === "salida", "El capítulo 1 debe terminar con el paso de la salida");
+comprobar(!!pasoVision.reto && pasoVision.reto.tipo === "resistir", "El capítulo 1 debe cerrarse con un reto de resistir");
+for (const clave of ["intro", "exito", "fallo"]) {
+  comprobar(!!DIALOGOS[pasoVision.reto[clave]], "El reto de la visión necesita el diálogo " + clave);
+}
+comprobar(!!DIALOGOS.c1_granvision, "Debe existir el diálogo de la gran visión");
+comprobar(
+  !!DIALOGOS.c1_granvision && DIALOGOS.c1_granvision.lineas.some((l) => l.v && l.v[0] === 1),
+  "El diálogo de la gran visión debe citar 1 Nefi 1"
+);
+
+// El paso con reto no se completa hasta superarlo.
+const estadoVision = J.crearEstado(1);
+estadoVision.paso = cap1Reto.pasos.indexOf(pasoVision);
+estadoVision.progreso = 1;
+comprobar(J.eventosCompletos(estadoVision), "Con el diálogo hecho, los eventos del paso deben estar completos");
+comprobar(!J.pasoCompletado(estadoVision), "El paso de la salida no debe completarse sin superar la visión");
+J.superarReto(estadoVision);
+comprobar(J.pasoCompletado(estadoVision), "Tras superar la visión, el capítulo 1 debe poder terminar");
+
+// Un jugador que aguanta el pilar: vuelve al centro cuando lo echan.
+function botResistir(b) {
+  const j = b.jugador;
+  const c = b.centro;
+  const dx = c.x - j.x;
+  const dy = c.y - j.y;
+  const largo = Math.hypot(dx, dy);
+  if (largo < 4) return [0, 0];
+  return [dx / largo, dy / largo];
+}
+
+for (const semilla of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  const quieto = jugarReto(pasoVision.reto, semilla, null);
+  comprobar(quieto.estado === "perdido", "Visión, semilla " + semilla + ": un jugador que no se mueve debe perder");
+  const bot = jugarReto(pasoVision.reto, semilla, botResistir);
+  comprobar(bot.estado === "ganado", "Visión, semilla " + semilla + ": el bot deberia ganar, quedo en " + bot.estado + " con vida " + bot.vida);
+}
+
+// La luz del pilar se cierra mientras dura la visión: al final hay menos sitio.
+const visionLuz = crearBatalla(pasoVision.reto, azarFijo(3));
+const radioInicio = visionLuz.radio;
+for (let i = 0; i < Math.ceil(visionLuz.duracion * 60); i++) visionLuz.actualizar(1 / 60, 0, 0);
+comprobar(visionLuz.radio < radioInicio, "La luz del pilar debe cerrarse mientras dura la visión");
+comprobar(visionLuz.aguantadas > 0, "La visión debe tener empujes que aguantar");
+
 // El motor principal presenta el reto y no avanza sin superarlo.
 const mainReto = fs.readFileSync(path.resolve("src/main.js"), "utf8");
 comprobar(mainReto.includes("motor/retoUI.js"), "main.js debe importar la interfaz del reto");
@@ -1553,7 +1670,10 @@ comprobar(mainReto.includes("retoUI.activo()"), "main.js debe detener el mundo 3
 comprobar(mainReto.includes("retoPendiente"), "main.js debe saber qué reto queda pendiente en el paso");
 comprobar(mainReto.includes("alInicio"), "main.js debe presentar los retos que van al inicio del paso");
 const retoUiJs = fs.readFileSync(path.resolve("src/motor/retoUI.js"), "utf8");
-comprobar(retoUiJs.includes("dibujarLiberarse") && retoUiJs.includes("dibujarEsquivar"), "La interfaz del reto debe dibujar los tres tipos");
+comprobar(
+  retoUiJs.includes("dibujarLiberarse") && retoUiJs.includes("dibujarEsquivar") && retoUiJs.includes("dibujarResistir"),
+  "La interfaz del reto debe dibujar los cuatro tipos"
+);
 const indexHtml = fs.readFileSync(path.resolve("index.html"), "utf8");
 comprobar(indexHtml.includes('id="reto-vida-etiqueta"') && indexHtml.includes('id="reto-tiempo-etiqueta"'), "Las barras del reto deben poder cambiar de nombre");
 

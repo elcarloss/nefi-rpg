@@ -775,7 +775,7 @@ async function aplicarPaso() {
   for (const id of paso.mostrar || []) mostrarEntidad(id, true);
   for (const id of paso.ocultar || []) mostrarEntidad(id, false);
   // Los que aparecen desvaneciéndose, como el hombre del manto blanco.
-  if (paso.aparecer) for (const id of paso.aparecer) await desvanecer(id, 1200, true);
+  if (paso.aparecer) await Promise.all(paso.aparecer.map((id) => desvanecer(id, 1200, true)));
   // Un paso puede empezar con Nefi ya atado (por ejemplo, al retomar la partida).
   if (paso.atado) atarSinAnimacion();
   for (const [id, destino] of Object.entries(paso.mover || {})) moverNpc(id, destino);
@@ -914,8 +914,10 @@ async function reproducirDialogo(dialogo) {
         // Un personaje que se pone en camino (el hombre del manto blanco).
         if (linea.mover) for (const [id, destino] of Object.entries(linea.mover)) moverNpc(id, destino);
         // Un personaje que se desvanece: aparece o desaparece.
-        if (linea.desvanecer) for (const id of linea.desvanecer) await desvanecer(id, 1200, false);
-        if (linea.aparecer) for (const id of linea.aparecer) await desvanecer(id, 1200, true);
+        // Un grupo entero se desvanece a la vez: entrar en el barco son
+        // diecinueve personajes, y uno detras de otro tardaria media hora.
+        if (linea.desvanecer) await Promise.all(linea.desvanecer.map((id) => desvanecer(id, 1200, false)));
+        if (linea.aparecer) await Promise.all(linea.aparecer.map((id) => desvanecer(id, 1200, true)));
         // Las ligaduras de Nefi: lo atan, lo sueltan, o se lanzan sobre él.
         if (linea.atado === true) await animarAtado(linea.por || ["laman", "lemuel"]);
         if (linea.atado === false) await soltarAtado();

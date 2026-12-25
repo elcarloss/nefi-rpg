@@ -607,8 +607,8 @@ export const ESCENAS = {
       esposaLemuel: { x: 7.7, z: -73.6, yaw: -0.6 },
       esposaSam: { x: -3.6, z: -78.6, yaw: 0.9 },
       esposaZoram: { x: 4.4, z: -78.3, yaw: -0.9 },
-      hijoLehi1: { x: -6.6, z: -70.8, yaw: 0.6 },
-      hijoLehi2: { x: -7.6, z: -73.8, yaw: 0.6 },
+      jacob: { x: -6.6, z: -70.8, yaw: 0.6 },
+      jose: { x: -7.6, z: -73.8, yaw: 0.6 },
       hijaLehi1: { x: -6.4, z: -76.4, yaw: 0.9 },
       hijaLehi2: { x: -8.4, z: -77.4, yaw: 0.9 }
     },
@@ -627,6 +627,8 @@ export const ESCENAS = {
       tienda: { x: 12, z: -10, r: 5 },
       playa: { x: -3, z: -6, r: 5 },
       astillero: { x: -4, z: 12, r: 6 },
+      // La proa del barco terminado, en la arena: aqui llega la voz del Senor.
+      proaBarco: { x: -2.5, z: 31, r: 4.5 },
       mina: { x: 20, z: 14, r: 5 },
       monte: { x: 14, z: 30, r: 5 }
     },
@@ -647,8 +649,8 @@ export const ESCENAS = {
       esposaLemuel: { x: 7.1, z: 2.2, yaw: -1.6 },
       esposaSam: { x: 9.6, z: -4.3, yaw: -1.4 },
       esposaZoram: { x: 7.6, z: 9.3, yaw: -1.5 },
-      hijoLehi1: { x: 11.6, z: -6.2, yaw: -1.2 },
-      hijoLehi2: { x: 12.6, z: -9.4, yaw: -1.2 },
+      jacob: { x: 11.6, z: -6.2, yaw: -1.2 },
+      jose: { x: 12.6, z: -9.4, yaw: -1.2 },
       hijaLehi1: { x: 14.6, z: -8.6, yaw: -1.4 },
       hijaLehi2: { x: 15.2, z: -6.2, yaw: -1.4 }
     },
@@ -670,28 +672,29 @@ export const ESCENAS = {
       tempestad: { x: 0, z: -11, r: 2.5 },
       tierra: { x: 2.5, z: 12.3, r: 1.8 }
     },
+    // Nadie esta a bordo todavia: el barco esta terminado, pero el Senor aun
+    // no ha mandado embarcar (1 Nefi 18:5). El guion muestra a la familia en
+    // el barco cuando llega la voz del Senor.
     npcs: {
-      lehi: { x: -1.8, z: -9.5, yaw: 0.4 },
-      saria: { x: -2.9, z: -6.5, yaw: 0.6 },
-      jacob: { x: 1.8, z: -9.5, yaw: -0.4 },
-      jose: { x: 1.2, z: -11, yaw: -0.3 },
-      laman: { x: 2.6, z: -2, yaw: -1.2 },
-      lemuel: { x: 2.9, z: 0.5, yaw: -1.4 },
-      sam: { x: -2.8, z: 2, yaw: 1.2 },
-      zoram: { x: -3, z: 5, yaw: 1.3 },
-      ismaelHijo: { x: 2.8, z: 5.5, yaw: -1.4 },
-      ismaelEsposa: { x: 3, z: 8, yaw: -1.5 },
-      ismaelHija1: { x: -2.8, z: 8.5, yaw: 1.4 },
-      ismaelHija2: { x: -2.6, z: 11, yaw: 1.4 },
-      esposaNefi: { x: -1.3, z: -4.4, yaw: 0.8 },
-      esposaLaman: { x: 3.3, z: -3.6, yaw: -1.2 },
-      esposaLemuel: { x: 3.4, z: 2.3, yaw: -1.4 },
-      esposaSam: { x: -3.3, z: 3.6, yaw: 1.2 },
-      esposaZoram: { x: -3.3, z: 6.6, yaw: 1.3 },
-      hijoLehi1: { x: -3.2, z: -8.6, yaw: 0.5 },
-      hijoLehi2: { x: -3.3, z: -10.8, yaw: 0.4 },
-      hijaLehi1: { x: 0.4, z: -10.2, yaw: -0.3 },
-      hijaLehi2: { x: 2.7, z: -7.6, yaw: -0.5 }
+      lehi: { x: -1.8, z: -9.5, yaw: 0.4, oculto: true },
+      saria: { x: -2.9, z: -6.5, yaw: 0.6, oculto: true },
+      jacob: { x: 1.8, z: -9.5, yaw: -0.4, oculto: true },
+      jose: { x: 1.2, z: -11, yaw: -0.3, oculto: true },
+      laman: { x: 2.6, z: -2, yaw: -1.2, oculto: true },
+      lemuel: { x: 2.9, z: 0.5, yaw: -1.4, oculto: true },
+      sam: { x: -2.8, z: 2, yaw: 1.2, oculto: true },
+      zoram: { x: -3, z: 5, yaw: 1.3, oculto: true },
+      ismaelHijo: { x: 2.8, z: 5.5, yaw: -1.4, oculto: true },
+      ismaelEsposa: { x: 3, z: 8, yaw: -1.5, oculto: true },
+      ismaelHija1: { x: -2.8, z: 8.5, yaw: 1.4, oculto: true },
+      ismaelHija2: { x: -2.6, z: 11, yaw: 1.4, oculto: true },
+      esposaNefi: { x: -1.3, z: -4.4, yaw: 0.8, oculto: true },
+      esposaLaman: { x: 3.3, z: -3.6, yaw: -1.2, oculto: true },
+      esposaLemuel: { x: 3.4, z: 2.3, yaw: -1.4, oculto: true },
+      esposaSam: { x: -3.3, z: 3.6, yaw: 1.2, oculto: true },
+      esposaZoram: { x: -3.3, z: 6.6, yaw: 1.3, oculto: true },
+      hijaLehi1: { x: 0.4, z: -10.2, yaw: -0.3, oculto: true },
+      hijaLehi2: { x: 2.7, z: -7.6, yaw: -0.5, oculto: true }
     },
     especiales: ["tormenta"],
     oraciones: []

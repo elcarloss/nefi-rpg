@@ -292,7 +292,8 @@ export function validarGuion(versiculos) {
         }
         for (const clave of [
           "duracion", "vida", "ritmo", "ritmoMin", "ritmoRayos", "ritmoRayosMin", "velocidad", "velocidadMax",
-          "tirones", "esperaMin", "esperaMax", "ventana", "ventanaMin"
+          "tirones", "esperaMin", "esperaMax", "ventana", "ventanaMin",
+          "empuje", "empujeMax", "velocidadJugador", "aviso", "foco", "focoMin", "margen", "margenMin"
         ]) {
           if (r[clave] !== undefined && (typeof r[clave] !== "number" || !(r[clave] > 0))) {
             aviso(`${donde}: ${clave} debe ser un número positivo`);

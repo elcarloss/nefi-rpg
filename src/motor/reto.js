@@ -12,8 +12,11 @@
 //    lados; en la "tempestad" pasan olas con un hueco y caen rayos.
 //  - "liberarse": el corazón está atado con cuerdas que se tensan por turno;
 //    hay que tirar en dirección contraria en el momento justo.
+//  - "resistir": la visión pesa. En el centro está el pilar de fuego y desde
+//    los bordes llegan empujes que echan al corazón contra las paredes;
+//    hay que aguantar y volver siempre al centro hasta que la visión pasa.
 
-export const TIPOS_RETO = ["proteger", "esquivar", "liberarse"];
+export const TIPOS_RETO = ["proteger", "esquivar", "liberarse", "resistir"];
 export const VARIANTES_ESQUIVAR = ["persecucion", "tempestad"];
 
 export function crearBatalla(datos = {}, azar = Math.random) {
@@ -24,6 +27,8 @@ export function crearBatalla(datos = {}, azar = Math.random) {
       return crearEsquivar(datos, azar);
     case "liberarse":
       return crearLiberarse(datos, azar);
+    case "resistir":
+      return crearResistir(datos, azar);
     default:
       throw new Error("Tipo de reto desconocido: " + datos.tipo);
   }
@@ -458,6 +463,146 @@ function crearLiberarse(d, azar) {
     get estado() { return estado; },
     get golpe() { return golpe; },
     get acierto() { return acierto; },
+    get vida() { return jugador.vida; },
+    get vidaMax() { return jugador.vidaMax; }
+  };
+}
+
+// La gran visión: en el centro está el pilar de fuego y desde los bordes
+// llegan empujes que echan al corazón contra las paredes. Cada empuje se
+// anuncia antes con un resplandor en el borde, para que se pueda dejar pasar
+// el golpe. Fuera del charco de luz la visión aprieta: si el corazón se queda
+// fuera demasiado tiempo, golpea y lo devuelve al pilar. Aguantar hasta el
+// final es la victoria.
+function crearResistir(d, azar) {
+  const ancho = d.ancho || 400;
+  const alto = d.alto || 260;
+  const duracion = d.duracion || 20;
+  const vida = d.vida || 3;
+  const ritmo = d.ritmo || 2.4;
+  const ritmoMin = d.ritmoMin || 1.2;
+  const empuje = d.empuje || 290;
+  const empujeMax = d.empujeMax || 500;
+  const velocidadJugador = d.velocidadJugador || 190;
+  const aviso = d.aviso || 0.55;
+  // El charco de luz alrededor del pilar: se va cerrando mientras dura la vision.
+  const foco = d.foco || 104;
+  const focoMin = d.focoMin || 26;
+  // Cuanto tiempo se puede estar fuera de la luz antes de que la vision golpee.
+  const margen = d.margen || 1.2;
+  const margenMin = d.margenMin || 0.35;
+  const centro = { x: ancho / 2, y: alto / 2 };
+
+  const jugador = { x: centro.x, y: centro.y, r: 9, vida, vidaMax: vida, vx: 0, vy: 0 };
+  const ondas = [];
+  let tiempo = 0;
+  let siguiente = 1.3;
+  let fuerzaX = 0;
+  let fuerzaY = 0;
+  let aguantadas = 0;
+  let estado = "jugando";
+  let golpe = 0;
+  let invulnerable = 0;
+  let fuera = 0;
+
+  const avance = () => Math.min(1, tiempo / duracion);
+  const radio = () => foco + (focoMin - foco) * avance();
+  // La vision aprieta cada vez mas: el margen para estar fuera se acorta.
+  const margenActual = () => margen + (margenMin - margen) * avance();
+
+  // El aviso: un resplandor en el borde por donde va a venir el empuje.
+  function anunciar() {
+    ondas.push({ ang: azar() * Math.PI * 2, t: 0, dur: 1.5, aviso, empujada: false });
+    siguiente = tiempo + (ritmo + (ritmoMin - ritmo) * avance()) * (0.85 + azar() * 0.3);
+  }
+
+  function aplicar(ang) {
+    const fuerza = empuje + (empujeMax - empuje) * avance();
+    fuerzaX += Math.cos(ang) * fuerza;
+    fuerzaY += Math.sin(ang) * fuerza;
+    aguantadas++;
+  }
+
+  function chocar() {
+    jugador.vida--;
+    golpe = 0.35;
+    invulnerable = 1.2;
+    jugador.x = centro.x;
+    jugador.y = centro.y;
+    jugador.vx = 0;
+    jugador.vy = 0;
+    fuerzaX = 0;
+    fuerzaY = 0;
+    fuera = 0;
+  }
+
+  function actualizar(dt, moverX = 0, moverY = 0) {
+    if (estado !== "jugando") return estado;
+    tiempo += dt;
+    if (golpe > 0) golpe = Math.max(0, golpe - dt);
+    if (invulnerable > 0) invulnerable = Math.max(0, invulnerable - dt);
+
+    // El peso de la visión empuja, pero se va apagando: hay tiempo de volver.
+    const apagado = Math.exp(-2.2 * dt);
+    fuerzaX *= apagado;
+    fuerzaY *= apagado;
+
+    const largo = Math.hypot(moverX, moverY);
+    const k = largo > 1 ? 1 / largo : 1;
+    jugador.vx = moverX * k * velocidadJugador + fuerzaX;
+    jugador.vy = moverY * k * velocidadJugador + fuerzaY;
+    jugador.x += jugador.vx * dt;
+    jugador.y += jugador.vy * dt;
+
+    if (tiempo >= siguiente) anunciar();
+    for (let i = ondas.length - 1; i >= 0; i--) {
+      const o = ondas[i];
+      o.t += dt;
+      if (!o.empujada && o.t >= o.aviso) {
+        o.empujada = true;
+        aplicar(o.ang);
+      }
+      if (o.t >= o.dur) ondas.splice(i, 1);
+    }
+
+    // Fuera de la luz la vision aprieta: si no se vuelve al pilar, golpea.
+    const distancia = Math.hypot(jugador.x - centro.x, jugador.y - centro.y);
+    if (invulnerable > 0) {
+      fuera = 0;
+    } else if (distancia > radio()) {
+      fuera += dt;
+      if (fuera >= margenActual()) chocar();
+    } else {
+      fuera = Math.max(0, fuera - dt * 0.6);
+    }
+
+    // El corazon contra la pared: golpea y vuelve al pilar.
+    const borde = jugador.r;
+    if (
+      invulnerable <= 0 &&
+      (jugador.x <= borde || jugador.x >= ancho - borde || jugador.y <= borde || jugador.y >= alto - borde)
+    ) {
+      chocar();
+    }
+    if (jugador.vida <= 0) estado = "perdido";
+    else if (tiempo >= duracion) estado = "ganado";
+    return estado;
+  }
+
+  return {
+    tipo: "resistir",
+    ancho,
+    alto,
+    duracion,
+    jugador,
+    ondas,
+    centro,
+    actualizar,
+    get tiempo() { return tiempo; },
+    get aguantadas() { return aguantadas; },
+    get radio() { return radio(); },
+    get estado() { return estado; },
+    get golpe() { return golpe; },
     get vida() { return jugador.vida; },
     get vidaMax() { return jugador.vidaMax; }
   };
