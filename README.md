@@ -13,6 +13,10 @@ su propia música de fondo y sus efectos de sonido.
 
 Todo el texto citado procede de 1 Nefi.
 
+El plan para que el juego deje de ser una historia contada y pase a ser algo que se quiere
+jugar —el gancho central, los sistemas, el mapa de mecánicas por capítulo y la hoja de
+ruta— está en [`JUEGO.md`](JUEGO.md).
+
 ## Cómo jugar
 
 No hay build ni dependencias que instalar: es HTML + CSS + JavaScript con módulos ES nativos.
