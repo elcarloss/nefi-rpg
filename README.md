@@ -202,7 +202,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7817 comprobaciones, 0 fallos**.
+Estado actual: **7819 comprobaciones, 0 fallos**.
 
 La suite tiene veintisiete secciones:
 

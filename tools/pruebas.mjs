@@ -1058,6 +1058,17 @@ comprobar(
   Math.hypot(inicio18.x - ESCENAS.costa.inicio.x, inicio18.z - ESCENAS.costa.inicio.z) > 5,
   "El punto de entrada del capitulo 18 debe ser distinto del de la escena"
 );
+// Al zarpar se cambia de escena: el punto de entrada propio del capitulo solo
+// vale para su escena. En la travesia el jugador tiene que aparecer en la
+// cubierta, no en el agua (y todos a bordo).
+comprobar(
+  alturaMar(ESCENAS.travesia.inicio.x, ESCENAS.travesia.inicio.z) > 0,
+  "El inicio de la travesia debe estar en la cubierta del barco"
+);
+comprobar(
+  alturaMar(inicio18.x, inicio18.z) < 0,
+  "El punto de entrada del capitulo 18 es de la costa, no de la travesia"
+);
 comprobar(J.escenaDePaso(cap18, 0) === "costa", "El primer paso del capitulo 18 debe ser en la costa");
 comprobar(J.escenaDePaso(cap18, 1) === "costa", "El embarque se hace en la costa, con el barco en la orilla");
 comprobar(J.escenaDePaso(cap18, 2) === "travesia", "La zarpada ya es en el barco, en el mar");
