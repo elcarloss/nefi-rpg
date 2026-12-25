@@ -790,11 +790,11 @@ def pieza_torso(mujer: bool):
             (0.0, 0.56, -0.002, 0.035, 0.033),
         ]
         capa = [
-            (0.0, 0.475, 0.0, 0.062, 0.060),
-            (0.0, 0.462, 0.0, 0.104, 0.088),
-            (0.0, 0.440, 0.0, 0.146, 0.112),
-            (0.0, 0.390, 0.0, 0.170, 0.122),
-            (0.0, 0.300, 0.0, 0.182, 0.130),
+            (0.0, 0.475, 0.0, 0.082, 0.074),
+            (0.0, 0.462, 0.0, 0.126, 0.108),
+            (0.0, 0.440, 0.0, 0.164, 0.128),
+            (0.0, 0.390, 0.0, 0.182, 0.132),
+            (0.0, 0.300, 0.0, 0.184, 0.132),
             (0.0, 0.180, 0.0, 0.180, 0.130),
             (0.0, 0.075, 0.0, 0.174, 0.126),
         ]
@@ -937,11 +937,15 @@ def pieza_torso(mujer: bool):
 def pieza_brazo(mujer: bool = False):
     manga = Malla()
     if mujer:
+        # El hombro de la mujer es redondo y entra debajo de la tunica: si la
+        # manga sube recta, el brazo sale como una caja pegada al costado.
+        # El offset en x hunde el hombro hacia el cuerpo (el brazo derecho se
+        # refleja despues, para que apunte hacia dentro en los dos lados).
         solid(manga, [
-            (0.0, 0.050, 0.0, 0.040, 0.040),
-            (0.0, 0.035, 0.0, 0.050, 0.050),
-            (0.0, 0.012, 0.0, 0.050, 0.050),
-            (0.0, -0.010, 0.0, 0.048, 0.048),
+            (-0.038, 0.030, 0.0, 0.030, 0.030),
+            (-0.032, 0.014, 0.0, 0.040, 0.039),
+            (-0.020, -0.004, 0.0, 0.046, 0.045),
+            (-0.006, -0.020, 0.0, 0.049, 0.048),
             (0.0, -0.040, 0.0, 0.046, 0.046),
             (0.0, -0.100, 0.0, 0.044, 0.044),
             (0.0, -0.200, 0.0, 0.041, 0.041),
@@ -964,8 +968,11 @@ def pieza_antebrazo(mujer: bool = False):
     manga, piel = Malla(), Malla()
     if mujer:
         solid(manga, [
-            (0.0, 0.060, 0.0, 0.045, 0.045),
-            (0.0, 0.005, 0.0, 0.047, 0.047),
+            # La manga del antebrazo arranca por dentro de la del brazo: si
+            # no, el codo enseña un escalón de tela.
+            (0.0, 0.060, 0.0, 0.037, 0.037),
+            (0.0, 0.030, 0.0, 0.039, 0.039),
+            (0.0, 0.005, 0.0, 0.044, 0.044),
             (0.0, -0.075, 0.0, 0.044, 0.044),
             (0.0, -0.108, 0.0, 0.041, 0.041),
             # El puño: la tela se remata con una vuelta más ancha.
@@ -1966,9 +1973,14 @@ def reconstruye(nombre: str, origen: Glb, destino: str) -> None:
     for lado in ("izq", "der"):
         nombre_malla = "brazo_" + lado
         manga = pieza_brazo(mujer)
-        # En la mujer la manga es de la túnica, no del manto: los faldones
-        # dorados quedan como chal sobre los hombros, sin hombreras.
-        material_brazo = mat("antebrazo_" + lado, 0) if mujer else mat(nombre_malla, 0)
+        # El brazo lleva el color del manto, como el del hombre: la manga de
+        # la túnica, si no, sale de debajo del manto como un bloque en el
+        # hombro y la mujer parece tener hombreras.
+        material_brazo = mat("torso", 2) if mujer else mat(nombre_malla, 0)
+        if lado == "der":
+            # El hombro del brazo derecho es el reflejo del izquierdo: los dos
+            # hunde el hombro hacia el cuerpo.
+            manga.mira_x()
         constru.escribe_malla(mallas[nombre_malla], [
             {"malla": manga, "material": material_brazo},
         ])

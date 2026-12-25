@@ -198,7 +198,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7813 comprobaciones, 0 fallos**.
+Estado actual: **7817 comprobaciones, 0 fallos**.
 
 La suite tiene veintisiete secciones:
 
@@ -346,6 +346,9 @@ animaciones). Así las cabezas tienen cráneo, mandíbula, mentón, ojos, nariz,
 en vez de ser bolas; los torsos tienen hombros, cuello y cintura; y las manos tienen palma,
 dedos y pulgar.
 
+El brazo de la mujer lleva el color del manto, como el del hombre, y el hombro se hunde hacia
+el cuerpo: si la manga sale de debajo del manto con su propio color, el hombro parece una caja.
+
 La ropa también se teje con detalle: la falda tiene pliegues que se abren hacia el bajo y una
 orla que la remata; la túnica lleva pliegues por el pecho, dos vueltas de ribete en el cuello
 y una costura central; el manto cae con una orla en los dos bordes de la abertura y se cierra
@@ -471,7 +474,9 @@ sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a m
 oculta hasta que el guion la desata.
 
 El capítulo 18 **no empieza en el mar**: empieza en la costa, con el barco terminado varado en
-la arena y toda la familia en tierra. Los pasos son tres antes de zarpar:
+la arena y toda la familia en tierra. El capítulo tiene su propio punto de entrada en la escena
+(`inicioEscena`): Nefi aparece en la orilla, con el barco delante y el mar detrás, tal como
+cuenta la introducción. Los pasos son tres antes de zarpar:
 
 | Paso | Escena | Qué pasa |
 | --- | --- | --- |

@@ -1095,7 +1095,10 @@ export const CAPITULOS = [
     // El paso de la zarpada cambia a la travesia: ya en el mar.
     escena: "costa",
     ambiente: "dia",
-    inicio: { x: 22, z: 2, yaw: -1.57 },
+    // Punto propio de entrada en la escena: el barco terminado se ve desde
+    // el primer momento, varado en la arena, que es de lo que habla la
+    // introduccion (todos van a subir a bordo).
+    inicioEscena: { x: 12, z: 20, yaw: -1.81 },
     intro:
       "El barco está terminado, varado en la orilla. El Señor os manda levantaros y entrar en él, y el viento os lleva mar adentro. Pero en el camino tus hermanos se rebelan.",
     pasos: [

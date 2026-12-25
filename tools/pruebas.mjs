@@ -1044,6 +1044,20 @@ const pasoEmbarque = cap18.pasos.find((p) => p.id === "embarque");
 // El capitulo empieza en la costa, con el barco terminado en la orilla, y
 // el embarque es el paso que pasa al barco en el mar.
 comprobar(cap18.escena === "costa", "El capitulo 18 debe empezar en la costa");
+// El capitulo empieza en la orilla, con el barco terminado delante: desde el
+// primer momento se ve el barco que la introduccion dice que todos van a
+// tomar. Por eso el capitulo tiene su propio punto de entrada en la escena.
+comprobar(!!cap18.inicioEscena, "El capitulo 18 debe tener su punto de entrada propio en la costa");
+const inicio18 = cap18.inicioEscena;
+const astillero18 = ESCENAS.costa.zonas.astillero;
+comprobar(
+  Math.hypot(inicio18.x - astillero18.x, inicio18.z - astillero18.z) < 25,
+  "El capitulo 18 debe empezar en la orilla, cerca del barco, no en el campamento"
+);
+comprobar(
+  Math.hypot(inicio18.x - ESCENAS.costa.inicio.x, inicio18.z - ESCENAS.costa.inicio.z) > 5,
+  "El punto de entrada del capitulo 18 debe ser distinto del de la escena"
+);
 comprobar(J.escenaDePaso(cap18, 0) === "costa", "El primer paso del capitulo 18 debe ser en la costa");
 comprobar(J.escenaDePaso(cap18, 1) === "costa", "El embarque se hace en la costa, con el barco en la orilla");
 comprobar(J.escenaDePaso(cap18, 2) === "travesia", "La zarpada ya es en el barco, en el mar");
@@ -1669,6 +1683,7 @@ comprobar(mainReto.includes("J.superarReto"), "main.js debe marcar el reto como 
 comprobar(mainReto.includes("retoUI.activo()"), "main.js debe detener el mundo 3D mientras se juega un reto");
 comprobar(mainReto.includes("retoPendiente"), "main.js debe saber qué reto queda pendiente en el paso");
 comprobar(mainReto.includes("alInicio"), "main.js debe presentar los retos que van al inicio del paso");
+comprobar(mainReto.includes("inicioEscena"), "main.js debe respetar el punto de entrada propio del capitulo");
 const retoUiJs = fs.readFileSync(path.resolve("src/motor/retoUI.js"), "utf8");
 comprobar(
   retoUiJs.includes("dibujarLiberarse") && retoUiJs.includes("dibujarEsquivar") && retoUiJs.includes("dibujarResistir"),

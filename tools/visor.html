@@ -56,6 +56,9 @@ new GLTFLoader().load('/'+carpeta+archivo, (gltf)=>{
   window.__listo = true;
 });
 window.__girar = (a)=>{ if (modelo) modelo.rotation.y = a; };
+// El modelo tambien queda a mano, para poder esconder piezas al revisar.
+window.__modelo = ()=>modelo;
+window.__piezas = (nombres)=>{ if (!modelo) return; modelo.traverse((o)=>{ if (o.isMesh && nombres.includes(o.name)) o.visible = false; }); };
 function loop(){ requestAnimationFrame(loop); renderer.render(scene,cam); }
 loop();
 </script></body></html>

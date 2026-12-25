@@ -225,7 +225,10 @@ function colocarEnInicio(clave, cap, desde) {
   // Si se viene de otra escena que tiene una salida hacia esta, se aparece
   // allí: junto a la puerta de la tienda de Lehi al salir de ella.
   const salida = datos && datos.salidas && desde ? datos.salidas[desde] : null;
-  const ini = salida || (datos && datos.inicio) || cap.inicio;
+  // Un capitulo puede tener su propio punto de entrada en la escena (el
+  // capitulo 18 empieza en la orilla, con el barco delante).
+  const propio = cap && cap.inicioEscena;
+  const ini = salida || propio || (datos && datos.inicio) || cap.inicio;
   colocarJugador(ini.x, ini.z, ini.yaw || 0);
 }
 
