@@ -265,8 +265,8 @@ tools/
 nube/                 El Worker de Cloudflare: la API de cuentas y el despliegue
                       src/index.js: el Worker; wrangler.toml: la configuración
 android/              Proyecto de Android: el APK con el juego dentro (ver «Android»)
-modelos/              Los 20 modelos .glb: la familia, la gente de la ciudad, los animales,
-                      Zoram, Labán y el ángel
+modelos/              Los 32 modelos .glb: la familia, la gente de la ciudad, los animales,
+                      Zoram, Labán, el ángel, las esposas y los hijos de Lehi
 tools/generar_modelos.py  El script que dibuja la geometría de los personajes
 tools/visor.html      Un visor para mirar un modelo suelto, sin abrir el juego
 vendor/
@@ -292,6 +292,12 @@ las 37 fichas de `src/datos/fichas.js` declaran su modelo.
 | `angel` | El ángel (con su cabello castaño), y Juan, el apóstol del Cordero | las anteriores, más `flotar` y `aparecer` |
 | `ismael` | Ismael, el padre de la familia que Nefi va a buscar a Jerusalén: un hombre mayor, de pelo y barba canos | idle, caminar, correr, saltar, saludar |
 | `nino` | Los niños: los de la ciudad, el hijo de Ismael, Jacob, José y el Cordero de Dios | idle, caminar, correr, saltar, saludar |
+| `maria` | María, la virgen de Nazaret: joven, de pelo oscuro | idle, caminar, correr, saltar, saludar |
+| `escritor` | El escriba de la ciudad: un hombre con barba corta | idle, caminar, correr, saltar, saludar |
+| `esposaNefi`, `esposaLaman`, `esposaLemuel`, `esposaSam`, `esposaZoram` | Las esposas de los hermanos: cada una con su cara, su pelo y su velo | idle, caminar, correr, saltar, saludar |
+| `hijaLehi1`, `hijaLehi2` | Las hijas de Lehi del desierto: con una diadema sobre el pelo suelto | idle, caminar, correr, saltar, saludar |
+| `jacob`, `jose` | Los hijos de Lehi del desierto | idle, caminar, correr, saltar, saludar |
+| `guia` | El hombre del manto blanco de la visión de Lehi (1 Nefi 8) | idle, caminar, correr, saltar, saludar |
 | `panadera`, `aguadora`, `pastor`, `mercader`, `sacerdote` | La gente de la ciudad, la familia de Ismael, el escriba y los siervos de Labán | idle, caminar, correr, saltar, saludar |
 | `pastor`, `sacerdote`, `mercader`, `ismael` | Los cuatro apóstoles de la viña, de las islas y del juicio, que reutilizan modelos de la ciudad y del desierto | idle, caminar, correr, saltar, saludar |
 | `perro` | El perro | idle, caminar, correr, `ladrar` |
@@ -317,9 +323,13 @@ modelos/
   nefi.glb     lehi.glb      sariah.glb   laman.glb
   lemuel.glb   sam.glb       zoram.glb     laban.glb
   angel.glb    nino.glb      ismael.glb    panadera.glb
-  aguadora.glb
-  pastor.glb   mercader.glb  sacerdote.glb perro.glb
+  aguadora.glb  pastor.glb   mercader.glb  sacerdote.glb
+  maria.glb    escritor.glb  guia.glb      perro.glb
   vaca.glb     cuervo.glb    paloma.glb
+  esposaNefi.glb  esposaLaman.glb  esposaLemuel.glb
+  esposaSam.glb   esposaZoram.glb
+  hijaLehi1.glb   hijaLehi2.glb
+  jacob.glb       jose.glb
 ```
 
 Para que el juego funcione sin red, el cargador `GLTFLoader` va incluido en `vendor/addons/`, junto
@@ -334,7 +344,7 @@ en vez de ser bolas; los torsos tienen hombros, cuello y cintura; y las manos ti
 dedos y pulgar.
 
 ```bash
-python3 tools/generar_modelos.py                    # rehace los 16 modelos humanos
+python3 tools/generar_modelos.py                    # rehace los 22 modelos humanos
 python3 tools/generar_modelos.py --solo nefi,angel  # sólo algunos
 python3 tools/generar_modelos.py --salida /tmp      # a otra carpeta (para comparar)
 ```

@@ -35,21 +35,21 @@ const MODELOS = {
   sam: { archivo: "sam.glb", escala: 1.09, tunica: "dfd0ac", manto: "a86a32" },
 
   // --- Los que tratan con la familia ---
-  zoram: { archivo: "zoram.glb", escala: 1.291, tunica: "9a958c", manto: "6b6a5f" },
-  laban: { archivo: "laban.glb", escala: 1.264, tunica: "8a6a3a", manto: "5a2a6a" },
+  zoram: { archivo: "zoram.glb", escala: 1.291, tunica: "b7a687", manto: "6f6a60" },
+  laban: { archivo: "laban.glb", escala: 1.264, tunica: "6d1f2a", manto: "3d2352" },
   // "pelo" es el color del cabello en el modelo: la ficha puede repintarlo.
-  angel: { archivo: "angel.glb", escala: 1.179, tunica: "f4efe8", manto: "f4efe8", pelo: "d9b46a", tipo: TIPO_HUMANOIDE },
-  angelArbol: { archivo: "angel.glb", escala: 1.179, tunica: "f4efe8", manto: "f4efe8", pelo: "d9b46a", tipo: TIPO_HUMANOIDE },
-  ismaelHija1: { archivo: "panadera.glb", escala: 1.113, tunica: "a89a7c", manto: "8a6a7a" },
-  ismaelHija2: { archivo: "panadera.glb", escala: 1.079, tunica: "a89a7c", manto: "8a6a7a" },
-  jacob: { archivo: "nino.glb", escala: 1.057, tunica: "3d6b52", manto: "a86a32" },
-  jose: { archivo: "nino.glb", escala: 1.001, tunica: "3d6b52", manto: "a86a32" },
-  maria: { archivo: "sariah.glb", escala: 1.113, tunica: "b5553f", manto: "d9a35b" },
-  cordero: { archivo: "nino.glb", escala: 0.946, tunica: "3d6b52", manto: "a86a32" },
-  juan: { archivo: "angel.glb", escala: 1.113, tunica: "f4efe8", manto: "f4efe8", tipo: TIPO_HUMANOIDE },
+  angel: { archivo: "angel.glb", escala: 1.179, tunica: "fbf9f0", manto: "f1efe6", pelo: "d9b46a", tipo: TIPO_HUMANOIDE },
+  angelArbol: { archivo: "angel.glb", escala: 1.179, tunica: "fbf9f0", manto: "f1efe6", pelo: "d9b46a", tipo: TIPO_HUMANOIDE },
+  ismaelHija1: { archivo: "panadera.glb", escala: 1.113, tunica: "8a6a8f", manto: "e4d7b8" },
+  ismaelHija2: { archivo: "panadera.glb", escala: 1.079, tunica: "8a6a8f", manto: "e4d7b8" },
+  jacob: { archivo: "jacob.glb", escala: 1.06, tunica: "4a7a8a", manto: "d8cdb0" },
+  jose: { archivo: "jose.glb", escala: 1.0, tunica: "8a7a4a", manto: "e0d0b0" },
+  maria: { archivo: "maria.glb", escala: 1.113, tunica: "b5553f", manto: "d9a35b" },
+  cordero: { archivo: "nino.glb", escala: 0.946, tunica: "c46a3a", manto: "3f7f6a" },
+  juan: { archivo: "angel.glb", escala: 1.113, tunica: "fbf9f0", manto: "f1efe6", tipo: TIPO_HUMANOIDE },
   ismael: { archivo: "ismael.glb", escala: 1.079, tunica: "dcd0b4", manto: "7a5230" },
-  ismaelHijo: { archivo: "nino.glb", escala: 1.057, tunica: "a86a32", manto: "3d6b52" },
-  ismaelEsposa: { archivo: "panadera.glb", escala: 1.167, tunica: "d9a35b", manto: "8a6a7a" },
+  ismaelHijo: { archivo: "nino.glb", escala: 1.057, tunica: "c46a3a", manto: "3f7f6a" },
+  ismaelEsposa: { archivo: "panadera.glb", escala: 1.167, tunica: "8a6a8f", manto: "e4d7b8" },
 
   // --- Las esposas (hijas de Ismael) y los hijos de Lehi del desierto ---
   esposaNefi: { archivo: "esposaNefi.glb", escala: 1.12, tunica: "3f6f8f", manto: "e8dcc0" },
@@ -57,29 +57,27 @@ const MODELOS = {
   esposaLemuel: { archivo: "esposaLemuel.glb", escala: 1.12, tunica: "4f6a3a", manto: "d8cdb0" },
   esposaSam: { archivo: "esposaSam.glb", escala: 1.11, tunica: "8a6a9a", manto: "e0d0b0" },
   esposaZoram: { archivo: "esposaZoram.glb", escala: 1.12, tunica: "6a6a7a", manto: "d0c8b8" },
-  hijoLehi1: { archivo: "hijoLehi1.glb", escala: 1.06, tunica: "4a7a8a", manto: "d8cdb0" },
-  hijoLehi2: { archivo: "hijoLehi2.glb", escala: 1.0, tunica: "8a7a4a", manto: "e0d0b0" },
   hijaLehi1: { archivo: "hijaLehi1.glb", escala: 1.0, tunica: "b06a8a", manto: "e8dcc0" },
   hijaLehi2: { archivo: "hijaLehi2.glb", escala: 0.94, tunica: "5a8a7a", manto: "e0d8c0" },
 
   // --- La gente de la ciudad ---
-  vecino: { archivo: "aguadora.glb", escala: 1.167, tunica: "b5553f", manto: "2f7d78" },
-  mercader: { archivo: "mercader.glb", escala: 1.323, tunica: "d9a35b", manto: "8a2a6a" },
-  escriba: { archivo: "panadera.glb", escala: 1.167, tunica: "a89a7c", manto: "8a6a7a" },
-  sacerdote: { archivo: "sacerdote.glb", escala: 1.205, tunica: "f4efe8", manto: "2f4a8a" },
-  siervo: { archivo: "pastor.glb", escala: 1.288, tunica: "8c6f52", manto: "5e4a2a" },
-  nino: { archivo: "nino.glb", escala: 1.291, tunica: "3d6b52", manto: "a86a32" },
-  panadera: { archivo: "panadera.glb", escala: 1.167, tunica: "a89a7c", manto: "8a6a7a" },
-  aguadora: { archivo: "aguadora.glb", escala: 1.167, tunica: "b5553f", manto: "2f7d78" },
-  pastor: { archivo: "pastor.glb", escala: 1.167, tunica: "8c6f52", manto: "5e4a2a" },
+  vecino: { archivo: "aguadora.glb", escala: 1.167, tunica: "4a6f8a", manto: "d8d0bd" },
+  mercader: { archivo: "mercader.glb", escala: 1.323, tunica: "c9b183", manto: "7a2f5a" },
+  escriba: { archivo: "escritor.glb", escala: 1.167, tunica: "4a6a8a", manto: "c8bfa8" },
+  sacerdote: { archivo: "sacerdote.glb", escala: 1.205, tunica: "f1ede1", manto: "2d3f7a" },
+  siervo: { archivo: "pastor.glb", escala: 1.288, tunica: "9c8562", manto: "6a5a45" },
+  nino: { archivo: "nino.glb", escala: 1.291, tunica: "c46a3a", manto: "3f7f6a" },
+  panadera: { archivo: "panadera.glb", escala: 1.167, tunica: "8a6a8f", manto: "e4d7b8" },
+  aguadora: { archivo: "aguadora.glb", escala: 1.167, tunica: "4a6f8a", manto: "d8d0bd" },
+  pastor: { archivo: "pastor.glb", escala: 1.167, tunica: "9c8562", manto: "6a5a45" },
 
   // --- El hombre del manto blanco: el guía de la visión (1 Nefi 8) ---
   hombreBlanco: { archivo: "guia.glb", escala: 1.05, tunica: "f4efe8", manto: "f4efe8" },
 
   // --- Los doce apostoles (reutilizan modelos de la gente de la ciudad) ---
-  apostol1: { archivo: "pastor.glb", escala: 1.167, tunica: "8c6f52", manto: "5e4a2a" },
-  apostol2: { archivo: "sacerdote.glb", escala: 1.205, tunica: "f4efe8", manto: "2f4a8a" },
-  apostol3: { archivo: "mercader.glb", escala: 1.323, tunica: "d9a35b", manto: "8a2a6a" },
+  apostol1: { archivo: "pastor.glb", escala: 1.167, tunica: "9c8562", manto: "6a5a45" },
+  apostol2: { archivo: "sacerdote.glb", escala: 1.205, tunica: "f1ede1", manto: "2d3f7a" },
+  apostol3: { archivo: "mercader.glb", escala: 1.323, tunica: "c9b183", manto: "7a2f5a" },
   apostol4: { archivo: "ismael.glb", escala: 1.079, tunica: "dcd0b4", manto: "7a5230" },
 
   // --- Los animales ---

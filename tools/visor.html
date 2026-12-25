@@ -6,7 +6,8 @@
 <div id="ayuda">Visor de los modelos 3D de los personajes.
   Parámetros: <code>?m=nefi.glb</code> (modelo), <code>&amp;d=modelos/anteriores/</code> (carpeta),
   <code>&amp;z=1.8</code> (distancia de la cámara), <code>&amp;y=1.55</code> (altura a la que mira),
-  <code>&amp;a=3.14</code> (giro del modelo en radianes).</div>
+  <code>&amp;a=3.14</code> (giro del modelo en radianes),
+  <code>&amp;c=caminar&amp;t=0.4</code> (clip congelado en ese instante).</div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -17,6 +18,8 @@ const carpeta = (params.get('d') || 'modelos/').replace(/^\/+/, '');
 const zoom = Number(params.get('z') || 3.2);
 const alto = Number(params.get('y') || 0.95);
 const angulo = Number(params.get('a') || 0);
+const clip = params.get('c');
+const instante = Number(params.get('t') || 0);
 const W = 520, H = 760;
 const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
 renderer.setSize(W,H);
@@ -37,6 +40,19 @@ new GLTFLoader().load('/'+carpeta+archivo, (gltf)=>{
   scene.add(modelo);
   const box = new THREE.Box3().setFromObject(gltf.scene);
   console.log('bbox', JSON.stringify({min:box.min,max:box.max}));
+  // Un clip congelado: sirve para ver cómo queda el modelo en movimiento.
+  if (clip) {
+    const anim = (gltf.animations || []).find((a) => a.name === clip);
+    if (anim) {
+      const mixer = new THREE.AnimationMixer(modelo);
+      const accion = mixer.clipAction(anim);
+      accion.play();
+      mixer.setTime(instante);
+      modelo.updateMatrixWorld(true);
+    } else {
+      console.log('sin clip', clip);
+    }
+  }
   window.__listo = true;
 });
 window.__girar = (a)=>{ if (modelo) modelo.rotation.y = a; };

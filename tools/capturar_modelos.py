@@ -8,6 +8,10 @@ modelo. Se usa para revisar los cambios de anatomía sin abrir el juego.
 Uso:
     python3.14 tools/capturar_modelos.py --modelos sariah,lehi --salida /tmp/tomas
     python3.14 tools/capturar_modelos.py --modelos sariah --salida /tmp/tomas --angulo 0.6
+    python3.14 tools/capturar_modelos.py --modelos nefi --salida /tmp/tomas --animacion caminar --tiempo 0.4
+
+Con --raiz se sirve otra carpeta (por ejemplo, una con los modelos nuevos y enlaces
+a vendor/ y tools/) para comparar sin tocar los del juego.
 """
 
 import argparse
@@ -26,12 +30,12 @@ class Servidor(socketserver.TCPServer):
     allow_reuse_address = True
 
 
-def servir(puerto: int) -> http.server.HTTPServer:
+def servir(puerto: int, raiz: str) -> http.server.HTTPServer:
     manejador = http.server.SimpleHTTPRequestHandler
 
     class ConRaiz(manejador):
         def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=RAIZ, **kwargs)
+            super().__init__(*args, directory=raiz)
 
     servidor = Servidor(("127.0.0.1", puerto), ConRaiz)
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
@@ -49,10 +53,18 @@ def main() -> None:
     parser.add_argument("--angulo", type=float, default=0.0, help="giro en radianes")
     parser.add_argument("--ancho", type=int, default=520)
     parser.add_argument("--alto_img", type=int, default=760)
+    parser.add_argument("--raiz", default=RAIZ,
+                        help="carpeta que se sirve (por defecto, el proyecto)")
+    parser.add_argument("--carpeta", default="modelos/",
+                        help="carpeta de los modelos dentro de la raíz")
+    parser.add_argument("--animacion", default=None,
+                        help="clip que se reproduce congelado (p. ej. caminar)")
+    parser.add_argument("--tiempo", type=float, default=0.0,
+                        help="instante del clip, en segundos")
     args = parser.parse_args()
 
     os.makedirs(args.salida, exist_ok=True)
-    servidor = servir(args.puerto)
+    servidor = servir(args.puerto, args.raiz)
 
     nombres = [x.strip() for x in args.modelos.split(",") if x.strip()]
     with sync_playwright() as p:
@@ -64,7 +76,10 @@ def main() -> None:
                     device_scale_factor=2,
                 )
                 url = (f"http://127.0.0.1:{args.puerto}/{VISOR}"
-                       f"?m={nombre}.glb&z={args.zoom}&y={args.alto}&a={args.angulo}")
+                       f"?m={nombre}.glb&z={args.zoom}&y={args.alto}&a={args.angulo}"
+                       f"&d={args.carpeta}")
+                if args.animacion:
+                    url += f"&c={args.animacion}&t={args.tiempo}"
                 pagina.goto(url, wait_until="load")
                 pagina.wait_for_function("window.__listo === true", timeout=30000)
                 pagina.wait_for_timeout(900)

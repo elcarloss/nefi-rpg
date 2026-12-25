@@ -24,7 +24,7 @@ export const FICHAS = {
   // --- La gente de la ciudad ---
   vecino: { nombre: "Vecina", tunica: 0x8a7a5a, manto: 0xcbbfa4, piel: 0xc99868, escala: 1.0, mujer: true, modelo: "aguadora" },
   mercader: { nombre: "Mercader", tunica: 0x9a6a2a, manto: 0xe0d2b0, piel: 0xc48f60, barba: true, escala: 1.0, modelo: "mercader" },
-  escriba: { nombre: "Escriba", tunica: 0x3a4a5a, manto: 0x6a5a4a, piel: 0xd4a070, barba: true, escala: 1.0, modelo: "panadera" },
+  escriba: { nombre: "Escriba", tunica: 0x3a4a5a, manto: 0x6a5a4a, piel: 0xd4a070, barba: true, escala: 1.0, modelo: "escritor" },
   sacerdote: { nombre: "Sacerdote", tunica: 0x5a2a4a, manto: 0xd8c070, piel: 0xc99868, escala: 1.02, modelo: "sacerdote" },
   siervo: { nombre: "Siervo de Labán", tunica: 0x4a4a4a, manto: 0x6a2a2a, piel: 0xc48f60, escala: 1.02, modelo: "pastor" },
   nino: { nombre: "Niño", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.9, modelo: "nino" },
@@ -48,18 +48,16 @@ export const FICHAS = {
   // --- La familia de Ismael y los hijos del desierto ---
   ismaelHija1: { nombre: "Hija de Ismael", tunica: 0x6a8a9a, manto: 0xe8dcc0, piel: 0xd9a577, mujer: true, escala: 0.94, modelo: "panadera", repintar: { tunica: 0x6a8a9a, manto: 0xe8dcc0 } },
   ismaelHija2: { nombre: "Hija de Ismael", tunica: 0x9a6a4a, manto: 0xe0d0b0, piel: 0xd4a070, mujer: true, escala: 0.92, modelo: "panadera", repintar: { tunica: 0x9a6a4a, manto: 0xe0d0b0 } },
-  jacob: { nombre: "Jacob", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.82, modelo: "nino" },
-  jose: { nombre: "José", tunica: 0x4f7a52, manto: 0xd8cdb0, piel: 0xd4a070, joven: true, escala: 0.78, modelo: "nino" },
+  jacob: { nombre: "Jacob", tunica: 0x4a7a8a, manto: 0xd8cdb0, piel: 0xbd8863, joven: true, escala: 0.84, modelo: "jacob" },
+  jose: { nombre: "José", tunica: 0x8a7a4a, manto: 0xe0d0b0, piel: 0xbd8863, joven: true, escala: 0.8, modelo: "jose" },
 
-  // --- Las esposas (las hijas de Ismael, 1 Nefi 16:7) y los hijos de Lehi
-  // que nacieron en el desierto (1 Nefi 17:1-2). Cada uno tiene su modelo. ---
+  // --- Las esposas (las hijas de Ismael, 1 Nefi 16:7) y las hijas de Lehi
+  // nacidas en el desierto (1 Nefi 17:1-2). Cada una tiene su modelo. ---
   esposaNefi: { nombre: "Esposa de Nefi", tunica: 0x3f6f8f, manto: 0xe8dcc0, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaNefi" },
   esposaLaman: { nombre: "Esposa de Lamán", tunica: 0x7a3a34, manto: 0xd8c8b0, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaLaman" },
   esposaLemuel: { nombre: "Esposa de Lemuel", tunica: 0x4f6a3a, manto: 0xd8cdb0, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaLemuel" },
   esposaSam: { nombre: "Esposa de Sam", tunica: 0x8a6a9a, manto: 0xe0d0b0, piel: 0xc08c6a, mujer: true, escala: 0.94, modelo: "esposaSam" },
   esposaZoram: { nombre: "Esposa de Zoram", tunica: 0x6a6a7a, manto: 0xd0c8b8, piel: 0xc08c6a, mujer: true, escala: 0.95, modelo: "esposaZoram" },
-  hijoLehi1: { nombre: "Hijo de Lehi", tunica: 0x4a7a8a, manto: 0xd8cdb0, piel: 0xbd8863, joven: true, escala: 0.84, modelo: "hijoLehi1" },
-  hijoLehi2: { nombre: "Hijo de Lehi", tunica: 0x8a7a4a, manto: 0xe0d0b0, piel: 0xbd8863, joven: true, escala: 0.8, modelo: "hijoLehi2" },
   hijaLehi1: { nombre: "Hija de Lehi", tunica: 0xb06a8a, manto: 0xe8dcc0, piel: 0xbd8863, mujer: true, joven: true, escala: 0.82, modelo: "hijaLehi1" },
   hijaLehi2: { nombre: "Hija de Lehi", tunica: 0x5a8a7a, manto: 0xe0d8c0, piel: 0xbd8863, mujer: true, joven: true, escala: 0.78, modelo: "hijaLehi2" },
 
@@ -74,7 +72,7 @@ export const FICHAS = {
   // --- Los que Nefi ve en la vision ---
   // "repintar" cambia el color de la tunica y del manto del modelo 3D: asi la
   // virgen y el Cordero van de blanco y azul, y Juan de blanco.
-  maria: { nombre: "María", tunica: 0xf4efe8, manto: 0x4a6a9a, piel: 0xd9a577, mujer: true, escala: 0.95, modelo: "sariah", repintar: { tunica: 0xf4efe8, manto: 0x4a6a9a } },
+  maria: { nombre: "María", tunica: 0xf4efe8, manto: 0x4a6a9a, piel: 0xd9a577, mujer: true, escala: 0.95, modelo: "maria", repintar: { tunica: 0xf4efe8, manto: 0x4a6a9a } },
   cordero: { nombre: "El Cordero de Dios", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xd9a577, joven: true, escala: 0.72, modelo: "nino", repintar: { tunica: 0xf4efe8, manto: 0xf4efe8 } },
   juan: { nombre: "Juan", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xd9a577, escala: 1.0, modelo: "angel" }
 };
