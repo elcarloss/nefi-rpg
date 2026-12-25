@@ -3339,6 +3339,31 @@ comprobar(estaLibre(3, 0.8, 0.3, tiendaGirada.userData.obstaculos), "La puerta d
 comprobar(!estaLibre(0, 4, 0.3, tiendaGirada.userData.obstaculos), "La tienda girada se atraviesa por el lado");
 console.log("   hitbox: cesto, jarra, fardo, arbol y tienda");
 
+seccion("27. Los detalles finos de la ropa");
+// La ropa no es una figura lisa: la falda tiene pliegues y orla, la túnica
+// lleva costura y dos vueltas de cuello, el manto tiene orla y broche, y la
+// manga se remata con un puño.
+const glRopa = leerGlb("nefi.glb");
+const pieza = (gl, malla, indice) => {
+  const nodo = gl.nodes.find((n) => n.name === malla);
+  const prim = gl.meshes[nodo.mesh].primitives[indice];
+  return gl.accessors[prim.attributes.POSITION];
+};
+const falda = pieza(glRopa, "cadera", 0);
+const tunica = pieza(glRopa, "torso", 0);
+const manto = pieza(glRopa, "torso", 2);
+const manga = pieza(glRopa, "antebrazo_izq", 0);
+const cinturon = pieza(glRopa, "torso", 1);
+// La orla del bajo: la falda baja por debajo de los tobillos del manto.
+comprobar(falda.min[1] <= -0.515, "La falda deberia rematar con una orla por debajo de -0.515, llega a " + falda.min[1]);
+comprobar(falda.count >= 380, "La falda deberia tener pliegues y orla, tiene " + falda.count + " vertices");
+comprobar(tunica.count >= 360, "La tunica deberia tener pliegues, doble cuello y costura, tiene " + tunica.count + " vertices");
+comprobar(manto.count >= 500, "El manto deberia tener orla y broche, tiene " + manto.count + " vertices");
+comprobar(manga.count >= 90, "La manga deberia rematarse con un puno, tiene " + manga.count + " vertices");
+// La segunda correa: el cinturon sube por encima del pecho.
+comprobar(cinturon.max[1] >= 0.05, "El cinturon deberia llevar una segunda correa, llega a " + cinturon.max[1]);
+console.log("   ropa: pliegues, orla, costura, doble cuello, broche y puno");
+
 seccion("25. Las texturas del escenario");
 // Se dibujan con un lienzo de mentira que guarda los pixeles: asi se puede
 // comprobar que cada textura sale clara (solo matiza el color del material) y

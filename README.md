@@ -198,9 +198,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7807 comprobaciones, 0 fallos**.
+Estado actual: **7813 comprobaciones, 0 fallos**.
 
-La suite tiene veinticuatro secciones:
+La suite tiene veintisiete secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -228,6 +228,9 @@ La suite tiene veinticuatro secciones:
 | 22. Elegir Nivel por libros | Que los capítulos se agrupen por el libro del que vienen (1 Nefi, con sus 22 capítulos), que una cita que abarca dos capítulos siga siendo del mismo libro y que «Elegir Nivel» muestre primero los libros y después los niveles de ese libro |
 | 23. El panel de visitas | Que la columna «País» reemplace a «Equipo», que solo se consulten en ipwho.is las IPs públicas, que lo consultado se guarde en el navegador y que un 429 deje de consultar hasta que pase el tiempo de Retry-After |
 | 24. La ubicación que comparte el jugador | Que el módulo de la ubicación mande el consentimiento y las coordenadas, que rechace una posición imposible, que avise en vez de romper el juego, que no pida dos posiciones a la vez, que el servidor exija el consentimiento y topa las ubicaciones, y que el panel traiga el mapa |
+| 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
+| 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
+| 27. Los detalles finos de la ropa | Que la falda tenga pliegues y orla, la túnica costura y doble cuello, el manto orla y broche, y la manga un puño |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
 que el motor pide —`dormido`, `flotar`, `aparecer`, `ladrar`, `pastar`, `volar` y `picotear`—
@@ -342,6 +345,12 @@ dibuja las piezas con figuras simples y las guarda en un `.glb` (esqueleto, mate
 animaciones). Así las cabezas tienen cráneo, mandíbula, mentón, ojos, nariz, boca, orejas y pelo
 en vez de ser bolas; los torsos tienen hombros, cuello y cintura; y las manos tienen palma,
 dedos y pulgar.
+
+La ropa también se teje con detalle: la falda tiene pliegues que se abren hacia el bajo y una
+orla que la remata; la túnica lleva pliegues por el pecho, dos vueltas de ribete en el cuello
+y una costura central; el manto cae con una orla en los dos bordes de la abertura y se cierra
+con un broche sobre el pecho; el cinturón tiene nudo, dos cabos y una segunda correa más fina;
+y las mangas se rematan con un puño.
 
 ```bash
 python3 tools/generar_modelos.py                    # rehace los 22 modelos humanos

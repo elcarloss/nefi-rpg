@@ -652,8 +652,11 @@ def camino_cadera(mujer: bool):
         (0.0, -0.220, 0.0, 0.178, 0.131),
         (0.0, -0.340, 0.0, 0.190, 0.141),
         (0.0, -0.440, 0.0, 0.198, 0.147),
-        (0.0, -0.505, 0.0, 0.200, 0.148),
-        (0.0, -0.512, 0.0, 0.203, 0.151),
+        (0.0, -0.486, 0.0, 0.199, 0.147),
+        # La orla del bajo: una banda de tela que remata la falda.
+        (0.0, -0.497, 0.0, 0.207, 0.155),
+        (0.0, -0.512, 0.0, 0.208, 0.156),
+        (0.0, -0.522, 0.0, 0.203, 0.151),
     ]
     if mujer:
         # Una mujer mayor: cintura estrecha, cadera y falda más llenas.
@@ -664,8 +667,10 @@ def camino_cadera(mujer: bool):
             (0.0, -0.180, 0.0, 0.168, 0.121),
             (0.0, -0.300, 0.0, 0.190, 0.136),
             (0.0, -0.420, 0.0, 0.206, 0.147),
-            (0.0, -0.505, 0.0, 0.214, 0.152),
-            (0.0, -0.512, 0.0, 0.217, 0.155),
+            (0.0, -0.486, 0.0, 0.213, 0.152),
+            (0.0, -0.497, 0.0, 0.221, 0.160),
+            (0.0, -0.512, 0.0, 0.222, 0.161),
+            (0.0, -0.522, 0.0, 0.217, 0.155),
         ]
     return camino
 
@@ -684,10 +689,16 @@ def frente_falda(y_torso: float, mujer: bool) -> float:
 def pieza_cadera(mujer: bool):
     tunica, manto = Malla(), Malla()
     camino = camino_cadera(mujer)
-    # Pliegues verticales que se abren hacia el bajo.
+    # Pliegues verticales que se abren hacia el bajo. Los pliegues grandes se
+    # alternan con otros más finos, pero sin pasar nunca del mismo ancho: si
+    # la tela crece más que la holgura del manto, la falda asomaría por debajo.
     pliegue = 0.055 if mujer else 0.062
-    solid(tunica, camino, 40,
-          mod=lambda ang, t: 1.0 + pliegue * t ** 2.0 * math.cos(8 * ang))
+
+    def plegado(ang, t):
+        ancho = 0.72 * math.cos(8 * ang) + 0.28 * math.cos(5 * ang + 0.8)
+        return 1.0 + pliegue * t ** 2.0 * ancho
+
+    solid(tunica, camino, 40, mod=plegado)
 
     # El manto es la prenda de fuera: el primer anillo nace recogido bajo el
     # cinturón (queda oculto) y desde ahí cae en faldones hasta el bajo. La
@@ -697,13 +708,22 @@ def pieza_cadera(mujer: bool):
     rxT = camino[1][3] + (camino[2][3] - camino[1][3]) * (t0 / (camino[1][1] - camino[2][1]))
     rzT = camino[1][4] + (camino[2][4] - camino[1][4]) * (t0 / (camino[1][1] - camino[2][1]))
     manto_camino = [(0.0, t0, 0.0, rxT + 0.008, rzT + 0.008)]
-    manto_camino += [(x, y, z, rx + 0.012, rz + 0.012) for x, y, z, rx, rz in camino[1:]]
+    manto_camino += [(x, y, z, rx + 0.014, rz + 0.014) for x, y, z, rx, rz in camino[1:]]
     def abertura(y):
         avance = min(1.0, max(0.0, (0.0 - y) / 0.512))
         return math.radians((33 + 10 * avance) if mujer else (29 + 8 * avance))
 
     concha(manto, manto_camino, abertura, 0.006, 28)
     return tunica, manto
+
+
+def pliegues_tela(ang, t):
+    """Pliegues suaves de la ropa: dos-Rayas que van y vienen por el pecho.
+
+    La amplitud se apaga en los extremos de la prenda (el cuello y el bajo) y
+    es pequeña de sobra para que la tela nunca cruce el manto.
+    """
+    return 1.0 + 0.016 * math.sin(math.pi * t) * math.cos(6 * ang)
 
 
 def pieza_torso(mujer: bool):
@@ -782,23 +802,25 @@ def pieza_torso(mujer: bool):
         # La túnica se teje a mano para poder empujar el pecho hacia fuera de
         # forma continua: dos lóbulos suaves sin costura ni pieza pegada.
         filas = []
-        for _x, y, _z, rx, rz in pecho:
+        for indice, (_x, y, _z, rx, rz) in enumerate(pecho):
+            t = indice / max(1, len(pecho) - 1)
             fila = seccion(y, rx, rz, 0.0, 0.0, 32)
             b = 0.0
             if 0.150 < y < 0.370:
                 b = math.sin(math.pi * (y - 0.150) / 0.220) ** 2
-            if b > 0.0:
-                nueva = []
-                for px, py, pz in fila:
-                    if pz > 0.0:
-                        g = math.exp(-((abs(px) - 0.054) / 0.034) ** 2)
-                        pz += 0.017 * b * g
-                    nueva.append((px, py, pz))
-                fila = nueva
-            filas.append(fila)
+            nueva = []
+            for k, (px, py, pz) in enumerate(fila):
+                ang = TAU * k / len(fila)
+                # Pliegues de la tela: van por el pecho y se apagan en los bordes.
+                ancho = pliegues_tela(ang, t)
+                if b > 0.0 and pz > 0.0:
+                    g = math.exp(-((abs(px) - 0.054) / 0.034) ** 2)
+                    pz += 0.017 * b * g
+                nueva.append((px * ancho, py, pz * ancho))
+            filas.append(nueva)
         costuras(tunica, filas, True)
     else:
-        solid(tunica, pecho, 20)
+        solid(tunica, pecho, 24, mod=pliegues_tela)
 
     # Cuello de la túnica: un ribete que rodea la base del cuello.
     solapa = [
@@ -813,6 +835,34 @@ def pieza_torso(mujer: bool):
             (0.0, 0.486, 0.002, 0.056, 0.050),
         ]
     solid(tunica, solapa, 18)
+
+    # Segunda vuelta del cuello: dos ribetes de tela, no uno.
+    if mujer:
+        segundo = [
+            (0.0, 0.448, 0.002, 0.118, 0.079),
+            (0.0, 0.434, 0.002, 0.134, 0.085),
+        ]
+    else:
+        segundo = [
+            (0.0, 0.452, 0.002, 0.124, 0.090),
+            (0.0, 0.438, 0.002, 0.152, 0.100),
+        ]
+    solid(tunica, segundo, 20)
+
+    if not mujer:
+        # Costura del pecho: una costura central que baja del cuello al
+        # cinturón, como las túnicas cosidas a mano.
+        def rz_pecho(y):
+            for a, b in zip(pecho, pecho[1:]):
+                if b[1] <= y <= a[1]:
+                    t = (y - b[1]) / (a[1] - b[1])
+                    return b[4] + (a[4] - b[4]) * t
+            return pecho[-1][4]
+
+        costura = []
+        for y in (0.442, 0.380, 0.300, 0.210, 0.120, 0.040, -0.020):
+            costura.append((0.0, y, rz_pecho(y) + 0.004, 0.004, 0.004))
+        tubo(tunica, costura, 6)
 
     # Cuello: sale del pecho y entra en la cabeza.
     solid(piel, cuello, 14)
@@ -832,6 +882,18 @@ def pieza_torso(mujer: bool):
         (0.028, -0.050, frente_falda(-0.050, mujer) + 0.006, 0.014, 0.004),
         (0.032, -0.105, frente_falda(-0.105, mujer) + 0.006, 0.011, 0.004),
     ], 8)
+    # Una segunda correa, más fina, por encima del cinturón.
+    if mujer:
+        correa = [
+            (0.0, 0.038, 0.0, 0.124, 0.092),
+            (0.0, 0.052, 0.0, 0.122, 0.091),
+        ]
+    else:
+        correa = [
+            (0.0, 0.038, 0.0, 0.154, 0.107),
+            (0.0, 0.052, 0.0, 0.156, 0.109),
+        ]
+    solid(cinto, correa, 20)
 
     # Manto: cae de los hombros y se abre por delante, cada vez más hacia el bajo.
     def abertura(y):
@@ -840,6 +902,35 @@ def pieza_torso(mujer: bool):
 
     concha(manto, capa, abertura, 0.008, 24,
            holgura=0.010 if mujer else 0.012)
+
+    # Orla del manto: una cinta recorre los dos bordes de la abertura.
+    holgura = 0.010 if mujer else 0.012
+
+    def radio_manto(y):
+        for a, b in zip(capa, capa[1:]):
+            if b[1] <= y <= a[1]:
+                t = (y - b[1]) / (a[1] - b[1])
+                return (b[3] + (a[3] - b[3]) * t, b[4] + (a[4] - b[4]) * t)
+        return (capa[-1][3], capa[-1][4])
+
+    def borde(y, lado):
+        rx, rz = radio_manto(y)
+        ang = math.pi / 2 + lado * abertura(y)
+        return punto_anillo(ang, rx + holgura + 0.004, rz + holgura + 0.004,
+                            0.0, 0.0, y)
+
+    for lado in (-1, 1):
+        camino_borde = []
+        for _x, y, _z, _rx, _rz in capa[1:]:
+            px, py, pz = borde(y, lado)
+            camino_borde.append((px, py, pz, 0.005, 0.005))
+        if len(camino_borde) >= 2:
+            tubo(manto, camino_borde, 6)
+
+    # Broche: el cierre que sujeta el manto sobre el pecho.
+    y_broche = 0.400
+    px, py, pz = borde(y_broche, 1)
+    elipsoide(manto, (px * 1.02, py, pz * 1.02), (0.010, 0.017, 0.017), 12, 6)
     return tunica, manto, piel, cinto
 
 
@@ -876,8 +967,11 @@ def pieza_antebrazo(mujer: bool = False):
             (0.0, 0.060, 0.0, 0.045, 0.045),
             (0.0, 0.005, 0.0, 0.047, 0.047),
             (0.0, -0.075, 0.0, 0.044, 0.044),
-            (0.0, -0.112, 0.0, 0.041, 0.041),
-            (0.0, -0.125, 0.0, 0.044, 0.044),
+            (0.0, -0.108, 0.0, 0.041, 0.041),
+            # El puño: la tela se remata con una vuelta más ancha.
+            (0.0, -0.120, 0.0, 0.047, 0.047),
+            (0.0, -0.134, 0.0, 0.048, 0.048),
+            (0.0, -0.142, 0.0, 0.043, 0.043),
         ], 14)
         solid(piel, [
             (0.0, -0.100, 0.0, 0.038, 0.038),
@@ -890,8 +984,11 @@ def pieza_antebrazo(mujer: bool = False):
         (0.0, 0.060, 0.0, 0.050, 0.050),
         (0.0, 0.005, 0.0, 0.052, 0.052),
         (0.0, -0.070, 0.0, 0.049, 0.049),
-        (0.0, -0.118, 0.0, 0.047, 0.047),
-        (0.0, -0.132, 0.0, 0.050, 0.050),
+        (0.0, -0.114, 0.0, 0.047, 0.047),
+        # El puño: la tela se remata con una vuelta más ancha.
+        (0.0, -0.126, 0.0, 0.053, 0.053),
+        (0.0, -0.140, 0.0, 0.054, 0.054),
+        (0.0, -0.148, 0.0, 0.049, 0.049),
     ], 14)
     solid(piel, [
         (0.0, -0.105, 0.0, 0.043, 0.043),
