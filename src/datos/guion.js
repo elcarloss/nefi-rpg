@@ -91,33 +91,10 @@ export const CAPITULOS = [
         id: "salida",
         objetivo: "Sal de la ciudad con tu familia por la puerta del sur.",
         guia: { zona: "puerta" },
-        eventos: [{ tipo: "zona", id: "puerta", dialogo: "c1_salida" }],
-        // El capítulo se cierra con el reto: al cruzar la puerta del sur vuelve
-        // la visión de Lehi y hay que aguantar su peso hasta que pase.
-        reto: {
-          id: "granvision",
-          tipo: "resistir",
-          intro: "c1_granvision",
-          exito: "c1_granvision_exito",
-          fallo: "c1_granvision_fallo",
-          texto: "* La visión te cae encima: el peso empuja hacia los bordes.\n* Vuelve al pilar de fuego y aguanta hasta que la visión pase.",
-          textoExito: "* La visión pasa. Sigues en pie.",
-          textoFallo: "* La visión te arrolla: un momento en lo alto, y de vuelta al polvo.",
-          etiquetaVida: "Fe",
-          etiquetaTiempo: "Visión",
-          duracion: 22,
-          vida: 3,
-          ritmo: 2.6,
-          ritmoMin: 1.35,
-          empuje: 280,
-          empujeMax: 470,
-          velocidadJugador: 190,
-          aviso: 0.55,
-          foco: 104,
-          focoMin: 30,
-          margen: 1.2,
-          margenMin: 0.45
-        }
+        eventos: [{ tipo: "zona", id: "puerta", dialogo: "c1_salida" }]
+        // La visión del final ya no es un minijuego: al cruzar la puerta del
+        // sur vuelve la visión de Lehi y el capítulo se cierra con ella, que
+        // es lo que dice el texto.
       }
     ]
   },
@@ -1394,7 +1371,7 @@ export const DIALOGOS = {
   // El huerto de semillas: la familia prepara el futuro en el valle.
   c5_huerto: {
     lineas: [
-      { narracion: true, t: "Detrás de las tiendas hay un huerto recién plantado. Tu padre ha abierto surcos en la tierra y sembrado semillas de toda especie: granos, fruits y árboles." },
+      { narracion: true, t: "Detrás de las tiendas hay un huerto recién plantado. Tu padre ha sembrado semillas de toda especie." },
       { narracion: true, v: [5, 1], cita: true },
       { narracion: true, t: "Tu padre se acerca con el Rostro cansado y mira la tierra removida.", ref: "1 Nefi 5:1", gesto: { lehi: "arrodillado" } },
       { q: "lehi", t: "Hemos recogido toda suerte de semillas de toda especie. Si el Señor nos guarda la vida en el desierto, estas semillas nos darán comida y, con el tiempo, un huerto como el de Jerusalén." },
@@ -1404,7 +1381,7 @@ export const DIALOGOS = {
             t: "Ayudar a tu padre a sembrar.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Te arrodillas junto a él y cavas. Trabaja callado, pero te pone la mano en el hombro antes de seguir." },
+              { narracion: true, t: "Te arrodillas junto a él y cavas. Antes de seguir, te pone la mano en el hombro." },
               { q: "lehi", t: "Gracias, hijo mío. El que siembra con otros recoge la misma promesa." }
             ]
           },
@@ -1420,7 +1397,7 @@ export const DIALOGOS = {
             t: "Buscar a tu madre y a Sam para que te ayuden.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Vuelves por tu madre y por Sam. Vuelven contigo y se ponen a trabajar sin que tengas que pedírselo dos veces." }
+              { narracion: true, t: "Vuelves por tu madre y por Sam. Se ponen a trabajar sin que tengas que pedírselo." }
             ]
           }
         ]
@@ -1431,7 +1408,7 @@ export const DIALOGOS = {
   // Los antepasados y la promesa: Lehi profetiza sobre sus descendientes.
   c6_genealogia: {
     lineas: [
-      { narracion: true, t: "Tu padre se acerca al atril y vuelve la mirada a las planchas de bronce que descansan sobre la madera." },
+      { narracion: true, t: "Tu padre se acerca al atril y mira las planchas de bronce." },
       { narracion: true, v: [5, 14], cita: true, enfocar: "lehi" },
       { narracion: true, t: "Al leer la genealogía, se le llena el rostro de una luz que no habías visto antes." },
       { q: "lehi", t: "He hallado la genealogía de mis padres. Labán también era descendiente de José." },
@@ -1479,34 +1456,34 @@ export const DIALOGOS = {
             t: "Escribir la historia tal como la viviste.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Escribes desde el principio: el pilar de fuego, la roca, el libro, la huida. Escribes despacio, para que no se equivoque ninguna palabra." , sonido: "escribir" }
+              { narracion: true, t: "Escribes desde el principio: el pilar, la roca, el libro, la huida." , sonido: "escribir" }
             ]
           },
           {
             t: "Escribir sobre el amor de Dios hacia tu familia.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Escribes lo que el Señor ha hecho: el pan en el desierto, la mano que te desató las ligaduras. Tu padre te mira y asiente." }
+              { narracion: true, t: "Escribes lo que el Señor ha hecho. Tu padre te mira y asiente." }
             ]
           },
           {
             t: "Escribir lo que él te ha pedido: llevar a la gente al Dios de Abraham.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Escribes el propósito que tu padre ha declarado: persuadir a los hombres a que vengan al Dios de Abraham, al Dios de Isaac y al Dios de Jacob." }
+              { narracion: true, t: "Escribes el propósito de tu padre: traer a los hombres al Dios de Abraham." }
             ]
           }
         ]
       },
       { narracion: true, v: [6, 4], cita: true },
       { q: "lehi", t: "Eso es. No escribo lo que agrada al mundo, sino lo que agrada a Dios y a los que no son del mundo." },
-      { narracion: true, t: "Terminas la página. Tu padre la lee en voz alta, despacio, y no cambia ni una palabra." }
+      { narracion: true, t: "Terminas la página. Tu padre la lee en voz alta, despacio, y no cambia ni una palabra.", ef: { diario: { ref: "1 Nefi 1:1-8", texto: "Nefi escribe en las planchas de bronce lo que le ha pedido su padre: el pilar de fuego, la roca, el libro, la huida, las misericordias del Señor y el propósito de llevar a la gente al Dios de Abraham, Isaac y Jacob." } } }
     ]
   },
   // La vuelta por el desierto: la familia de Ismael camina con Nefi y sus hermanos.
   c7_partida: {
     lineas: [
-      { narracion: true, t: "Las tiendas se levantan al caer la tarde. La familia de Ismael camina con vosotros, y las cargas se reparten entre las bestias de carga." },
+      { narracion: true, t: "Las tiendas se levantan al caer la tarde. La familia de Ismael camina con vosotros." },
       { q: "ismael", t: "El Señor ha ablandado mi corazón y el de mi casa. Iremos con vosotros hasta la tienda de vuestro padre." },
       { q: "sam", t: "Nefi, mira: Lamán y Lemuel no dejan de murmurar. Y los hijos de Ismael también." },
       {
@@ -1515,7 +1492,7 @@ export const DIALOGOS = {
             t: "Acercarte a las hijas de Ismael y a su hijo.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Los saludas uno por uno. Las hijas de Ismael se ríen de algo que dice su hermano; él lleva las cargas con orgullo." }
+              { narracion: true, t: "Los saludas uno por uno. Las hijas de Ismael se ríen de su hermano." }
             ]
           },
           {
@@ -1535,13 +1512,13 @@ export const DIALOGOS = {
         ]
       },
       { narracion: true, v: [7, 6], cita: true },
-      { narracion: true, t: "Y he aquí que, mientras vais por el desierto, unos cuantos de entre los tuyos se rebelaron contra ti y contra Sam e Ismael. Alguien ha susurrado que quieren volver a Jerusalén.", ef: { diario: { ref: "1 Nefi 7:5-6", texto: "Ismael y su familia viajan con Nefi hacia la tienda de Lehi. En el camino, algunos se rebelan y quieren volver a Jerusalén." } } }
+      { narracion: true, t: "Y he aquí que, mientras vais por el desierto, unos cuantos de los tuyos se rebelaron.", ef: { diario: { ref: "1 Nefi 7:5-6", texto: "Ismael y su familia viajan con Nefi hacia la tienda de Lehi. En el camino, algunos se rebelan y quieren volver a Jerusalén." } } }
     ]
   },
   // El desierto obscuro de la vision y el hombre de manto blanco.
   c8_desierto: {
     lineas: [
-      { narracion: true, t: "El aire cambia: es un aire seco, sin luna y sin camino. Delante, una figura de manto blanco espera en la niebla." },
+      { narracion: true, t: "El aire cambia: seco, sin luna y sin camino. Delante, un manto blanco en la niebla." },
       { narracion: true, v: [8, 7], cita: true, fundido: true },
       { q: "hombreBlanco", t: "Sígueme. Donde voy no hay tinieblas.", gesto: { hombreBlanco: "senalar" }, enfocar: "hombreBlanco" },
       { narracion: true, v: [8, 5, 6], cita: true },
@@ -1566,19 +1543,19 @@ export const DIALOGOS = {
             t: "Seguir observando la obscuridad, en silencio.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Caminas un rato más, a su lado. Entonces, delante, el terreno se abre y aparece un campo grande y espacioso.", ref: "1 Nefi 8:9" }
+              { narracion: true, t: "Caminas un rato más, a su lado. El terreno se abre: un campo grande y espacioso.", ref: "1 Nefi 8:9" }
             ]
           },
           {
             t: "Mirar atrás, para ver si alguien te sigue.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "No hay nadie detrás de ti. Estás solo en la obscuridad, pero delante el hombre del manto blanco sigue caminando. Lo sigues.", ref: "1 Nefi 8:8-9" }
+              { narracion: true, t: "No hay nadie detrás de ti. Solo, en la obscuridad, sigues al del manto blanco.", ref: "1 Nefi 8:8-9" }
             ]
           }
         ]
       },
-      { narracion: true, t: "A lo lejos, algo brilla. No es una luz de ciudad: es un árbol." }
+      { narracion: true, t: "A lo lejos, algo brilla. No es una luz de ciudad: es un árbol.", ef: { diario: { ref: "1 Nefi 8:5-9", texto: "En la obscuridad del desierto, Nefi siguió al hombre del manto blanco sin mirar atrás, clamó al Señor y vio un campo grande y espacioso." } } }
     ]
   },
   // El borde del vapor de tinieblas: el campo grande y espacioso de la visión.
@@ -1669,29 +1646,6 @@ export const DIALOGOS = {
   },
   // El cierre del capitulo 1: al cruzar la puerta del sur vuelve la vision de
   // Lehi, y Nefi tiene que aguantar su peso.
-  c1_granvision: {
-    lineas: [
-      { narracion: true, t: "En cuanto cruzáis la puerta del sur, el mundo se dobla. La visión vuelve." },
-      { narracion: true, v: [1, 8], cita: true },
-      { narracion: true, t: "El pilar, el trono, el que descendía del cielo. Ahora lo ves tú, y pesa como una montaña.", ref: "1 Nefi 1:6-11" },
-      { narracion: true, v: [1, 13], cita: true },
-      { narracion: true, t: "¡Ay de ti, Jerusalén! Ahora lo oyes dentro. Tu padre camina sin mirar atrás.", ref: "1 Nefi 1:13-14" },
-      { narracion: true, t: "Aguanta. La visión pasa; la ciudad, no." }
-    ]
-  },
-  c1_granvision_exito: {
-    lineas: [
-      { narracion: true, t: "La visión se apaga como una hoguera sin leña. El pilar se aleja hasta ser un punto." },
-      { narracion: true, v: [1, 14], cita: true },
-      { narracion: true, t: "Tu padre asiente, como quien ya lo sabía. Ahora sois cinco los que vais detrás de él.", ref: "1 Nefi 1:14" }
-    ]
-  },
-  c1_granvision_fallo: {
-    lineas: [
-      { narracion: true, t: "La visión te suelta. Estás en el polvo, junto a la puerta del sur, con tu familia esperando." },
-      { narracion: true, t: "Tu padre no dice nada. Te mira, y asiente: hay cosas que se aprenden dos veces.", ref: "1 Nefi 1:6" }
-    ]
-  },
   // Un mercader intenta apartar a Nefi en Jerusalem: la tentacion de quedarse.
   // La eleccion decide si Nefi se aparta de su proposito o lo afirma.
   c1_mercader: {
@@ -1862,7 +1816,15 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, v: [2, 4], cita: true },
       { narracion: true, v: [2, 5], cita: true },
-      { narracion: true, t: "Cruzáis la puerta del sur. Delante, el desierto y el mar Rojo.", ef: { diario: { ref: "1 Nefi 2:4-5", texto: "Lehi y su familia salen de Jerusalén hacia el desierto, junto al mar Rojo." } } }
+      { narracion: true, t: "Cruzáis la puerta del sur. Delante, el desierto y el mar Rojo." },
+      { narracion: true, t: "Y en cuanto cruzáis, el mundo se dobla: la visión vuelve." },
+      { narracion: true, v: [1, 8], cita: true, mostrar: ["pilar"], sonido: "campana", enfocar: "pilar" },
+      { narracion: true, t: "El pilar, el trono, el que descendía del cielo. Ahora lo ves tú, y pesa como una montaña." },
+      { narracion: true, v: [1, 13], cita: true },
+      { narracion: true, t: "¡Ay de ti, Jerusalén! Ahora lo oyes dentro. Tu padre camina sin mirar atrás." },
+      { narracion: true, t: "Aguanta. La visión pasa; la ciudad, no." },
+      { narracion: true, v: [1, 14], cita: true, ocultar: ["pilar"], enfocar: "lehi" },
+      { narracion: true, t: "Tu padre asiente, como quien ya lo sabía. Ahora sois cinco los que vais detrás de él.", ef: { diario: { ref: "1 Nefi 2:4-5", texto: "Lehi y su familia salen de Jerusalén hacia el desierto, junto al mar Rojo. Al cruzar la puerta del sur, la visión de Lehi volvió sobre Nefi: el pilar de fuego, el trono y el «¡ay de ti, Jerusalén!». Nefi la soportó y siguió a su padre." } } }
     ]
   },
 
@@ -1900,7 +1862,7 @@ export const DIALOGOS = {
       { narracion: true, t: "Segundo día de viaje. El desierto se extiende hasta donde alcanza la vista." },
       { q: "saria", t: "Hijos, comed algo. El camino es largo." },
       { q: "sam", t: "Nefi, mira el mar. Nunca había visto aguas tan grandes." },
-      { narracion: true, t: "Al caer la tarde, tu padre se detiene y levanta la mano. A lo lejos se distingue un valle con un río." },
+      { narracion: true, t: "Al caer la tarde, tu padre se detiene y levanta la mano. Se ve un valle con un río." },
       { narracion: true, t: "Camináis hasta que oscurece.", ef: { diario: { ref: "1 Nefi 2:6", texto: "Tres días de viaje por el desierto." } } }
     ]
   },
@@ -1924,7 +1886,7 @@ export const DIALOGOS = {
       { narracion: true, v: [2, 9], cita: true, gesto: { lehi: "senalar" } },
       { q: "laman", t: "¿Por qué me dices eso a mí?" },
       { narracion: true, v: [2, 10], cita: true },
-      { narracion: true, t: "Lamán y Lemuel callan, pero sus rostros siguen duros. Murmuran contra su padre porque no conocen la manera de proceder del Señor.", ref: "1 Nefi 2:11-12", ef: { diario: { ref: "1 Nefi 2:8-12", texto: "Lehi nombra al río Lamán y exhorta a Lamán y a Lemuel a ser como el río y como el valle." } } }
+      { narracion: true, t: "Lamán y Lemuel callan, con el rostro duro. Murmuran contra su padre.", ref: "1 Nefi 2:11-12", ef: { diario: { ref: "1 Nefi 2:8-12", texto: "Lehi nombra al río Lamán y exhorta a Lamán y a Lemuel a ser como el río y como el valle." } } }
     ]
   },
   c2_poder: {
@@ -2020,7 +1982,7 @@ export const DIALOGOS = {
   },
   c3_amenaza: {
     lineas: [
-      { narracion: true, t: "Lamán entra en la casa de Labán y le pide los anales que están grabados sobre las planchas de bronce.", ref: "1 Nefi 3:12", enfocar: "laban" },
+      { narracion: true, t: "Lamán entra en la casa de Labán a por los anales de las planchas de bronce.", ref: "1 Nefi 3:12", enfocar: "laban" },
       { narracion: true, v: [3, 13], cita: true, gesto: { laban: "reprender" }, sonido: "tension" },
       { q: "laban", t: "¡Fuera de mi presencia! No tendrás los anales. Eres un ladrón, y te voy a matar." },
       { narracion: true, v: [3, 14], cita: true, gesto: { laban: "quieto" } },
@@ -2398,7 +2360,7 @@ export const DIALOGOS = {
   },
   c7_ismael: {
     lineas: [
-      { narracion: true, t: "La casa de Ismael está en las afueras de la ciudad, al pie de la muralla. Un hombre de barba blanca te espera en la puerta de su casa." },
+      { narracion: true, t: "La casa de Ismael está al pie de la muralla. Un hombre de barba blanca te espera en la puerta." },
       { narracion: true, v: [7, 4], cita: true },
       { q: "ismael", t: "Tú eres el que ha venido de parte del Señor, el que vive en el desierto. Habla, y te escucho." },
       { q: "nefi", t: "El Señor ha mandado a mi padre que volvamos a Jerusalén y os llevemos a ti y a tu familia al desierto, a la tienda de nuestro padre." },
@@ -2423,7 +2385,7 @@ export const DIALOGOS = {
   },
   c7_familia: {
     lineas: [
-      { narracion: true, t: "En el patio, a la sombra de la casa, la familia de Ismael deja los enseres y escucha. El Señor ha ablandado sus corazones." },
+      { narracion: true, t: "En el patio, la familia de Ismael deja los enseres y escucha. El Señor ha ablandado sus corazones." },
       { narracion: true, v: [7, 5], cita: true },
       { q: "ismaelEsposa", t: "Si el Señor lo manda, no hay casa que nos retenga. Prepararemos los fardos." },
       { q: "ismaelHijo", t: "Yo también iré. Y mis hermanas." },
@@ -2446,7 +2408,7 @@ export const DIALOGOS = {
   },
   c7_rebelion: {
     lineas: [
-      { narracion: true, t: "En medio del desierto, el grupo se detiene. Lamán y Lemuel miran hacia atrás, hacia las murallas que se pierden en el horizonte." },
+      { narracion: true, t: "En medio del desierto, el grupo se detiene. Lamán y Lemuel miran hacia las murallas." },
       { q: "laman", t: "He visto a mis dos sobrinos. He visto a la esposa de Ismael y a sus hijas. ¿Por qué no han de tener ellos lo que nosotros tenemos?", ref: "1 Nefi 7:6" },
       { narracion: true, v: [7, 7], cita: true },
       {
@@ -2473,7 +2435,7 @@ export const DIALOGOS = {
   },
   c7_atado: {
     lineas: [
-      { narracion: true, t: "Las cuerdas aprietan tus muñecas y tus tobillos. Los que se han rebelado se alejan para no mirar atrás." },
+      { narracion: true, t: "Las cuerdas aprietan tus muñecas y tus tobillos. Los rebelados se alejan sin mirar atrás.", ef: { diario: { ref: "1 Nefi 7:16-18", texto: "Los hermanos de Nefi lo ataron y lo abandonaron en el desierto. Nefi clamó al Señor pidiendo que lo librara de las manos de sus hermanos." } } },
       { narracion: true, v: [7, 17], cita: true },
       {
         eleccion: [
@@ -2509,7 +2471,7 @@ export const DIALOGOS = {
   },
   c7_perdono: {
     lineas: [
-      { narracion: true, t: "Una de las hijas de Ismael, con su madre y uno de sus hijos, se interpone entre tú y tus hermanos. Arrodillan.", acercar: ["ismaelHija1", "ismaelEsposa", "ismaelHijo"] },
+      { narracion: true, t: "Una hija de Ismael, con su madre y un hijo, se interpone entre tú y tus hermanos.", acercar: ["ismaelHija1", "ismaelEsposa", "ismaelHijo"] },
       { narracion: true, v: [7, 19], cita: true },
       { narracion: true, v: [7, 20], cita: true },
       {
@@ -2540,14 +2502,14 @@ export const DIALOGOS = {
       { narracion: true, t: "El sol cae sobre las tiendas. La familia de Ismael se une a la tuya, y el campamento crece." },
       { narracion: true, v: [7, 22], cita: true },
       { q: "ismael", t: "Hemos recibido el mandato del Señor, y lo hemos recibido con gozo." },
-      { narracion: true, t: "Por primera vez en el desierto, hay dos familias en un solo campamento: los hijos de Lehi y los hijos de Ismael.", ef: { diario: { ref: "1 Nefi 7:22", texto: "Toda la casa de Ismael llega a la tienda de Lehi y le ofrece sacrificios y holocaustos al Señor." } } }
+      { narracion: true, t: "Por primera vez, dos familias en un solo campamento: Lehi e Ismael.", ef: { diario: { ref: "1 Nefi 7:22", texto: "Toda la casa de Ismael llega a la tienda de Lehi y le ofrece sacrificios y holocaustos al Señor." } } }
     ]
   },
 
   // ---------- Capítulo 8 ----------
   c8_semillas: {
     lineas: [
-      { narracion: true, t: "Un año después, el campamento reúne a las dos familias. Entre las tiendas hay pequeñas semillas guardadas en recipientes." },
+      { narracion: true, t: "Un año después, el campamento reúne a las dos familias. Hay semillas entre las tiendas." },
       { narracion: true, v: [8, 1], cita: true },
       { q: "lehi", t: "He recogido semillas de toda especie, de todos los granos y de todo género de frutas. Y he tenido un sueño.", ref: "1 Nefi 8:2" },
       { narracion: true, v: [8, 2], cita: true },
@@ -2704,7 +2666,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "Al otro lado del río se levanta un edificio grande y espacioso, lleno de gente que señala con el dedo.", ref: "1 Nefi 8:26-28", ef: { diario: { ref: "1 Nefi 8:20-28", texto: "Un vapor de tinieblas cubre el sendero; quienes se agarran a la barra de hierro atraviesan la obscuridad y comen del fruto, mientras otros se pierden." } } }
+      { narracion: true, t: "Al otro lado del río, un edificio grande y espacioso, lleno de gente que señala.", ref: "1 Nefi 8:26-28", ef: { diario: { ref: "1 Nefi 8:20-28", texto: "Un vapor de tinieblas cubre el sendero; quienes se agarran a la barra de hierro atraviesan la obscuridad y comen del fruto, mientras otros se pierden." } } }
     ]
   },
   c8_preocupacion: {
@@ -2744,23 +2706,23 @@ export const DIALOGOS = {
   },
   c9_mandato: {
     lineas: [
-      { narracion: true, t: "Sobre el atril están las planchas de bronce que trajisteis de Jerusalén. A su lado hay dos juegos de planchas nuevas, sin grabar." },
+      { narracion: true, t: "Sobre el atril, las planchas de bronce de Jerusalén. Al lado, dos juegos nuevos, sin grabar." },
       { narracion: true, v: [9, 2], cita: true, sonido: "escribir" },
       { narracion: true, v: [9, 3], cita: true },
       { q: "nefi", t: "Un mandato del Señor: hacer estas planchas para que se grabe en ellas el ministerio de mi pueblo." },
-      { narracion: true, t: "Pasas la mano por el metal liso. No sabes para qué, pero sabes quién lo ha mandado." }
+      { narracion: true, t: "Pasas la mano por el metal liso. No sabes para qué, pero sabes quién lo ha mandado.", ef: { diario: { ref: "1 Nefi 9:2-4", texto: "El Señor mandó a Nefi hacer dos juegos de planchas de bronce: uno para el ministerio y las profecías de su pueblo, y otro para la historia de los reyes y las guerras." } } }
     ]
   },
   c9_proposito: {
     lineas: [
-      { narracion: true, t: "Mojas el estilo y grabas las primeras líneas. Un juego de planchas es para el ministerio; el otro, para la historia de los reyes y las guerras." },
+      { narracion: true, t: "Mojas el estilo y grabas. Un juego es para el ministerio; el otro, para los reyes y las guerras." },
       { narracion: true, v: [9, 4], cita: true, sonido: "escribir" },
       {
         eleccion: [
           {
             t: "Escribir primero lo que el Señor ha hecho por tu familia.",
             ef: { fe: 1 },
-            sigue: [{ narracion: true, t: "Empiezas por las misericordias: el libro, la huida, las planchas de bronce, la mano que te desató las ligaduras." }]
+            sigue: [{ narracion: true, t: "Empiezas por las misericordias: el libro, la huida, las planchas, la mano que te desató." }]
           },
           {
             t: "Escribir lo que tu padre te ha enseñado.",
@@ -2952,7 +2914,7 @@ export const DIALOGOS = {
   // ---------- Capítulo 11: la visión de Nefi ----------
   c11_montana: {
     lineas: [
-      { narracion: true, t: "Estás sentado, reflexionando, cuando el Espíritu del Señor te arrebata. El valle desaparece: estás en una montaña que nunca habías visto y que nadie ha pisado.", fundido: true },
+      { narracion: true, t: "El Espíritu del Señor te arrebata. Estás en una montaña que nadie ha pisado.", fundido: true },
       { narracion: true, v: [11, 1], cita: true, sonido: "voz" },
       { narracion: true, v: [11, 2, 3], cita: true },
       { narracion: true, v: [11, 4, 5], cita: true },
@@ -2981,7 +2943,7 @@ export const DIALOGOS = {
           {
             t: "Guardar silencio y mirar el árbol.",
             ef: { obediencia: 1 },
-            sigue: [{ narracion: true, t: "Miras el árbol sin decir nada. Su fruto es deseable, y su belleza no se parece a nada que hayas visto." }]
+            sigue: [{ narracion: true, t: "Miras el árbol. Su fruto es deseable, y su belleza no se parece a nada." }]
           },
           {
             t: "Pensar en tu padre, que lo vio antes que tú.",
@@ -2999,7 +2961,7 @@ export const DIALOGOS = {
   },
   c11_virgen: {
     lineas: [
-      { narracion: true, t: "Miras de nuevo, y ves la gran ciudad de Jerusalén y otras ciudades. Ves Nazaret, y en ella a una virgen.", mostrar: ["maria"], enfocar: "maria" },
+      { narracion: true, t: "Miras de nuevo: Jerusalén y otras ciudades. Ves Nazaret, y en ella a una virgen.", mostrar: ["maria"], enfocar: "maria" },
       { narracion: true, v: [11, 13], cita: true },
       { narracion: true, v: [11, 14], cita: true, mostrar: ["cielos", "angel"], sonido: "campana" },
       { narracion: true, v: [11, 15, 18], cita: true },
@@ -3011,7 +2973,7 @@ export const DIALOGOS = {
           {
             t: "«Es el amor de Dios que se derrama en el corazón de los hombres.»",
             ef: { fe: 2 },
-            sigue: [{ narracion: true, t: "Lo dices en voz alta, y al decirlo lo entiendes: el árbol es el amor de Dios, y ese amor es el Cordero." }]
+            sigue: [{ narracion: true, t: "Lo dices en voz alta, y lo entiendes: el árbol es el amor de Dios, y ese amor es el Cordero." }]
           },
           {
             t: "Aferrarte a la barra de hierro y seguir mirando.",
@@ -3112,7 +3074,7 @@ export const DIALOGOS = {
   c12_posteridad: {
     lineas: [
       { narracion: true, v: [12, 1], cita: true, enfocar: "angel" },
-      { narracion: true, t: "Miras hacia el mar, y al otro lado se ve la tierra de promisión: un país que no has pisado y que el Señor ha preparado para tu familia." },
+      { narracion: true, t: "Al otro lado del mar, la tierra de promisión: un país que el Señor ha preparado para tu familia." },
       { narracion: true, v: [12, 2, 3], cita: true, sonido: "tension" },
       {
         eleccion: [
@@ -3142,7 +3104,7 @@ export const DIALOGOS = {
   },
   c12_tinieblas: {
     lineas: [
-      { narracion: true, t: "Un vapor de tinieblas cubre la faz de la tierra. Hay relámpagos, truenos y terremotos, y todo se sacude.", sonido: "tinieblas" },
+      { narracion: true, t: "Un vapor de tinieblas cubre la tierra. Relámpagos, truenos y terremotos: todo se sacude.", sonido: "tinieblas" },
       { narracion: true, v: [12, 4], cita: true },
       { narracion: true, v: [12, 5], cita: true, sonido: "campana" },
       {
@@ -3372,7 +3334,7 @@ export const DIALOGOS = {
           {
             t: "Preguntar si el libro se ha perdido para siempre.",
             ef: { fe: 1 },
-            sigue: [{ narracion: true, t: "El ángel te dice que no: el Señor no permitirá que los gentiles permanezcan para siempre en esa ceguedad." }]
+            sigue: [{ narracion: true, t: "El ángel te dice que no: los gentiles no permanecerán siempre en esa ceguedad." }]
           },
           {
             t: "Guardar la promesa del Señor.",
@@ -3612,12 +3574,12 @@ export const DIALOGOS = {
           {
             t: "Explicar el injerto con una rama de olivo.",
             ef: { fe: 1 },
-            sigue: [{ narracion: true, t: "Lo explicas con las manos: la rama natural, el injerto, el fruto. Es la obra de Dios, no la de los hombres." }]
+            sigue: [{ narracion: true, t: "Lo explicas con las manos: la rama, el injerto, el fruto. Es obra de Dios." }]
           },
           {
             t: "Repetirles las palabras de Isaías.",
             ef: { obediencia: 1 },
-            sigue: [{ narracion: true, t: "Les repites las palabras de Isaías sobre la restauración de los-judíos, y ellos escuchan en silencio." }]
+            sigue: [{ narracion: true, t: "Les repites las palabras de Isaías, y ellos escuchan en silencio." }]
           },
           {
             t: "Decirles que la promesa es también para ellos.",
@@ -3643,12 +3605,12 @@ export const DIALOGOS = {
           {
             t: "«La barra de hierro es la palabra de Dios.»",
             ef: { obediencia: 2 },
-            sigue: [{ narracion: true, t: "Se lo dices con toda la energía de tu alma: quien escucha la palabra de Dios y se aferra a ella no perece." }]
+            sigue: [{ narracion: true, t: "Lo dices con toda el alma: quien oye la palabra de Dios y se aferra a ella no perece." }]
           },
           {
             t: "Explicarles qué es el río.",
             ef: { fe: 1 },
-            sigue: [{ narracion: true, t: "El agua que tu padre vio es la inmundicia, y el abismo que separa a los inicuos del árbol de la vida." }]
+            sigue: [{ narracion: true, t: "El agua que tu padre vio es la inmundicia, el abismo que separa del árbol de la vida." }]
           },
           {
             t: "Pedirles que se aferren a la barra.",
@@ -3701,7 +3663,7 @@ export const DIALOGOS = {
       { narracion: true, v: [16, 1, 2], cita: true },
       { narracion: true, v: [16, 3, 5], cita: true },
       { narracion: true, v: [16, 6, 8], cita: true },
-      { narracion: true, t: "Tus hermanos se han humillado. Tú tomas por esposa a una de las hijas de Ismael, y ellos a las otras." },
+      { narracion: true, t: "Tus hermanos se han humillado. Tú tomas por esposa a una hija de Ismael, y ellos a las otras." },
       {
         narracion: true,
         t: "La familia crece antes de partir.",
@@ -3811,7 +3773,7 @@ export const DIALOGOS = {
           {
             t: "Armarte con el arco y la flecha.",
             ef: { obediencia: 1 },
-            sigue: [{ narracion: true, t: "Te armas con el arco de madera y la flecha de un palo recto. Es poco, pero es lo que el Señor te ha dado." }]
+            sigue: [{ narracion: true, t: "Te armas con el arco de madera y una flecha de palo. Es poco, pero es lo que tienes." }]
           },
           {
             t: "Pedir al Señor que bendiga tu trabajo.",
@@ -3918,7 +3880,7 @@ export const DIALOGOS = {
           {
             t: "Repartir la fruta y la miel silvestre.",
             ef: { amor: 1 },
-            sigue: [{ narracion: true, t: "Repartes la fruta y la miel entre los niños. Es la primera vez en mucho tiempo que comen hasta saciarse." }]
+            sigue: [{ narracion: true, t: "Repartes la fruta y la miel entre los niños. Comen hasta saciarse por primera vez." }]
           }
         ]
       },
@@ -4100,7 +4062,7 @@ export const DIALOGOS = {
   // ---------- Capítulo 18: la travesía ----------
   c18_construccion: {
     lineas: [
-      { narracion: true, t: "El barco está en la arena, con la proa apuntando al mar. Es más grande de lo que parecía en el astillero." },
+      { narracion: true, t: "El barco está en la arena, con la proa al mar. Es más grande de lo que parecía." },
       { narracion: true, v: [18, 1], cita: true, sonido: "madera" },
       { narracion: true, v: [18, 2], cita: true },
       { narracion: true, v: [18, 3], cita: true, sonido: "voz" },
@@ -4254,7 +4216,7 @@ export const DIALOGOS = {
   // El reto de la tempestad: olas y rayos contra el barco.
   c18_tempestad_reto: {
     lineas: [
-      { narracion: true, t: "Las olas se levantan por encima del barco y los rayos caen a vuestro alrededor. Aguantad hasta que amanezca." }
+      { narracion: true, t: "Las olas se levantan sobre el barco y caen los rayos. Aguantad hasta el amanecer.", ef: { diario: { ref: "1 Nefi 18:12-16", texto: "En la travesía, una tempestad con rayos y olas enormes sacudió el barco, y la familia hubo de aferrarse a la barra de hierro hasta el amanecer." } } }
     ]
   },
   c18_tempestad_exito: {
@@ -4307,7 +4269,7 @@ export const DIALOGOS = {
           {
             t: "Tomar la brújula y dirigir el barco.",
             ef: { obediencia: 2 },
-            sigue: [{ narracion: true, t: "Tomas la brújula. Funciona conforme a tus deseos, y diriges el barco de nuevo hacia la tierra prometida." }]
+            sigue: [{ narracion: true, t: "Tomas la brújula. Funciona a tu deseo, y diriges el barco a la tierra prometida." }]
           },
           {
             t: "Perdonar a tus hermanos.",
@@ -4365,17 +4327,17 @@ export const DIALOGOS = {
   // El mandato de escribir: las planchas de bronce del ministerio.
   c19_planchas: {
     lineas: [
-      { narracion: true, t: "En la explanada del tabernáculo el aire huele a bronce y a piedra. Sobre el altar descansan unas planchas de metal, y el punzón espera en tu mano." },
+      { narracion: true, t: "En la explanada del tabernáculo huele a bronce. Sobre el altar, unas planchas y el punzón." },
       { narracion: true, v: [19, 1], cita: true },
-      { narracion: true, t: "El Señor no te pide un registro de guerras: te pide lo más sagrado, el ministerio, las profecías y lo que la gente de Dios necesita saber para guardar los mandamientos.", ref: "1 Nefi 19:3-5" },
-      { narracion: true, t: "Y hay una parte que te pesa: la de Jerusalén. Has visto su iniquidad y sabes que ellos han de vagar en la carne. Lo confiesas con tus propias palabras antes de escribirlo de otras.", ref: "1 Nefi 19:20" },
+      { narracion: true, t: "El Señor no te pide un registro de guerras, sino el ministerio y las profecías.", ref: "1 Nefi 19:3-5" },
+      { narracion: true, t: "Y hay una parte que te pesa: la de Jerusalén, que has visto con tus propios ojos.", ref: "1 Nefi 19:20" },
       {
         eleccion: [
           {
             t: "Empezar por la historia de tu padre.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Empiezas por el principio: la visión de Lehi junto a la roca de Jerusalén, el libro que le dieron para leer y la promesa que hizo a sus hijos antes de salir." },
+              { narracion: true, t: "Empiezas por el principio: la visión de Lehi, el libro y la promesa de salir." },
               { narracion: true, t: "Lo escribes despacio, con el pulso quieto de quien sabe que lo que escribe lo leerán otros.", ref: "1 Nefi 19:2" }
             ]
           },
@@ -4383,8 +4345,8 @@ export const DIALOGOS = {
             t: "Grabar primero el ministerio y las profecías, como te mandan.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Tocas el metal con el punzón y grabas lo primero que el Señor te ha ordenado, sin añadir nada de tu cuenta." },
-              { narracion: true, t: "Las letras quedan hundidas en el bronce. Es un buen comienzo: lo que se escribe primero es lo que no se puede perder." }
+              { narracion: true, t: "Tocas el metal con el punzón y grabas lo primero, sin añadir nada." },
+              { narracion: true, t: "Las letras quedan hundidas en el bronce. Lo primero que se escribe no se puede perder." }
             ]
           },
           {
@@ -4392,23 +4354,23 @@ export const DIALOGOS = {
             ef: { amor: 1 },
             sigue: [
               { q: "lehi", t: "Hijo, no las soportamos: las escribimos. El Señor no te ha dado una tarea fácil, sino una tarea que se sostiene con la obediencia." },
-              { narracion: true, t: "Le das las gracias. Desde hoy entiendes mejor por qué su voz se endurecía cuando hablaba de los que no escuchan." }
+              { narracion: true, t: "Le das las gracias. Desde hoy entiendes por qué su voz se endurecía." }
             ]
           }
         ]
       },
-      { narracion: true, t: "Al caer la tarde, las planchas quedan cubiertas de polvo de bronce, con la historia de tu pueblo grabada en ellas.", ef: { diario: { ref: "1 Nefi 19:1-5", texto: "Nefi hace unas planchas de metal para grabar la historia de su pueblo, el ministerio y las profecías.", sonido: "escribir" } } }
+      { narracion: true, t: "Al caer la tarde, las planchas quedan cubiertas de polvo de bronce.", ef: { diario: { ref: "1 Nefi 19:1-5", texto: "Nefi hace unas planchas de metal para grabar la historia de su pueblo, el ministerio y las profecías.", sonido: "escribir" } } }
     ]
   },
   // El altar: dos juegos de planchas, la historia y el ministerio.
   c19_altar: {
     lineas: [
-      { narracion: true, t: "El altar está frío bajo los dedos. Sobre la piedra, las planchas recién hechas y el buril con el que las grabas." },
+      { narracion: true, t: "El altar está frío. Sobre la piedra, las planchas recién hechas y el buril." },
       { narracion: true, v: [19, 3], cita: true },
-      { narracion: true, t: "Hacen falta dos juegos de planchas: unas guardan la historia y las guerras del pueblo; otras, el ministerio y las profecías. Y ninguna se ha de perder: se pasarán de una generación a otra, de un profeta a otro.", ref: "1 Nefi 19:4" },
+      { narracion: true, t: "Hacen falta dos juegos: la historia y las guerras, y el ministerio y las profecías.", ref: "1 Nefi 19:4" },
       { q: "lehi", t: "Escribe lo sagrado, hijo, y deja lo demás. Si yerras, erraron también los antiguos, pero no escribas por vanidad: escribe por lo que el Señor te ha confiado." },
       { narracion: true, t: "Guardas el buril con cuidado. Lo que hoy grabas tú será lo que lean tus hijos.", ref: "1 Nefi 19:5-6" },
-      { narracion: true, t: "Los dos juegos de planchas quedan listos sobre el altar, y el bronce empieza a llevar la memoria de tu pueblo.", ef: { diario: { ref: "1 Nefi 19:3-4", texto: "Nefi prepara dos juegos de planchas: uno para la historia del pueblo y otro para el ministerio y las profecías.", sonido: "escribir" } } }
+      { narracion: true, t: "Los dos juegos quedan listos, y el bronce empieza a llevar la memoria del pueblo.", ef: { diario: { ref: "1 Nefi 19:3-4", texto: "Nefi prepara dos juegos de planchas: uno para la historia del pueblo y otro para el ministerio y las profecías.", sonido: "escribir" } } }
     ]
   },
   // El árbol de la vida: la señal de su muerte.
@@ -4416,7 +4378,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "El árbol de la vida se alza en la ladera. Su tronco es fuerte y las hojas brillan como metal pulido." },
       { narracion: true, v: [19, 10], cita: true },
-      { narracion: true, t: "La señal que has de escribir es esa: el Señor visitará a su pueblo con su voz a unos, y con truenos, relámpagos, fuego y humo a otros. Las montañas se levantarán y las rocas de la tierra se henderán.", ref: "1 Nefi 19:11-12" },
+      { narracion: true, t: "La señal es esa: el Señor visitará a su pueblo con su voz, y con truenos y fuego a otros.", ref: "1 Nefi 19:11-12" },
       { q: "juan", t: "Nefi, lo que vi en el libro era mayor que una vida. Era una muerte y una resurrección, y una señal para las islas del mar." },
       {
         eleccion: [
@@ -4424,7 +4386,7 @@ export const DIALOGOS = {
             t: "Pedirle a Juan que te cuente lo que vio.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Juan te lo cuenta despacio: un cordero manso, una cruz, y después el día en que los muertos se levantan." },
+              { narracion: true, t: "Juan te lo cuenta despacio: un cordero manso, una cruz, los muertos de pie." },
               { narracion: true, t: "Y luego añade una cosa que no esperabas: que el Cordero caminaba delante, solo." }
             ]
           },
@@ -4432,7 +4394,7 @@ export const DIALOGOS = {
             t: "Callar y mirar el árbol en silencio.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Te quedas quieto junto al tronco. El viento mueve las hojas y el ruido es el de un bosque lleno de gente que aún no ha nacido." },
+              { narracion: true, t: "Te quedas quieto junto al tronco. El viento mueve las hojas: es un bosque lleno de gente." },
               { narracion: true, t: "La visión se queda grabada. No la entiendes todavía, y por eso mismo no se te va." }
             ]
           },
@@ -4440,7 +4402,7 @@ export const DIALOGOS = {
             t: "Escribir la señal tal y como la has visto.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Escribes sin adornarlo. Que lo lean después los que están en la cautividad, y que no se queden sin palabras.", ref: "1 Nefi 19:18-19" }
+              { narracion: true, t: "Escribes sin adornarlo, para los que están en la cautividad.", ref: "1 Nefi 19:18-19" }
             ]
           }
         ]
@@ -4453,7 +4415,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "Tus hermanos se han sentado en círculo sobre la tierra. En el centro, las planchas abiertas." },
       { narracion: true, v: [19, 22], cita: true },
-      { narracion: true, t: "Les lees lo de Moisés, y después lo de Isaías, y comparas todas las Escrituras con vosotros mismos, para vuestro provecho y vuestra instrucción.", ref: "1 Nefi 19:23" },
+      { narracion: true, t: "Les lees lo de Moisés y lo de Isaías, y comparáis las Escrituras entre vosotros.", ref: "1 Nefi 19:23" },
       { narracion: true, v: [19, 24], cita: true },
       { q: "sam", t: "Hermano, ¿qué quiere decir que somos una rama que ha sido desgajada?" },
       { q: "nefi", t: "Que sois un resto que guarda la promesa, aunque el mundo os ha echado de su casa. Comparad las Escrituras con vosotros mismos y tendréis esperanza, como vuestros hermanos de quienes habéis sido separados." },
@@ -4463,7 +4425,7 @@ export const DIALOGOS = {
   // La conversación con Lehi: los convenios que el Señor no olvida.
   c19_lehi: {
     lineas: [
-      { narracion: true, t: "Tu padre se acerca despacio. Tiene el pelo más blanco y las manos más temblorosas, pero la voz firme." },
+      { narracion: true, t: "Tu padre se acerca despacio. El pelo más blanco, las manos temblorosas, la voz firme." },
       { q: "lehi", t: "Has tomado las planchas del ministerio. Eso es lo que el Señor me dijo que harías, y lo que hicieron los antiguos profetas antes de ti." },
       { narracion: true, v: [19, 15], cita: true },
       { q: "lehi", t: "El Señor no olvida sus convenios. Algún día los de Jerusalén dejarán de apartar el corazón, y entonces él se acordará de su pueblo." },
@@ -4475,30 +4437,30 @@ export const DIALOGOS = {
   // Las montañas que se levantarán.
   c19_montanas: {
     lineas: [
-      { narracion: true, t: "Al norte, más allá de la loma, la tierra se rompe en riscos y canteras. Aquí el Señor te mostró lo que ha de venir." },
+      { narracion: true, t: "Al norte, más allá de la loma, la tierra se rompe en riscos y canteras." },
       { narracion: true, v: [19, 12], cita: true },
-      { narracion: true, t: "Los reyes de las islas del mar: pueblos que hoy no sabes ni el nombre. Cuando la tierra se hienda, ellos mismos gritarán por el Espíritu de Dios." },
+      { narracion: true, t: "Los reyes de las islas del mar, pueblos que aún no sabes nombrar. Gritarán por el Espíritu." },
       {
         eleccion: [
           {
             t: "Escribir la profecía tal como la has visto.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Escribes la hendidura de la tierra y el gemido de los reyes, sin arreglar nada. Lo que tiene que oír el mundo se escribe como es." }
+              { narracion: true, t: "Escribes la hendidura y el gemido de los reyes, sin arreglar nada." }
             ]
           },
           {
             t: "Subir hasta el risco más alto y mirar hacia las islas.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Desde el risco se ve el mar, y más allá del mar, apenas una raya de tierra. Son las islas de las que habló Isaías.", ref: "1 Nefi 19:16" }
+              { narracion: true, t: "Desde el risco se ve el mar, y más allá, una raya de tierra: las islas de Isaías.", ref: "1 Nefi 19:16" }
             ]
           },
           {
             t: "Volver con tu padre y contárselo.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Bajas corriendo a contárselo. Tu padre asiente, despacio, como quien ya lo sabía: los antiguos profetas vieron lo mismo." }
+              { narracion: true, t: "Bajas corriendo a contárselo. Tu padre asiente: los antiguos profetas vieron lo mismo." }
             ]
           }
         ]
@@ -4509,11 +4471,11 @@ export const DIALOGOS = {
   // Las cumbres: la recogida de las cuatro partes de la tierra.
   c19_cumbres: {
     lineas: [
-      { narracion: true, t: "Desde la cumbre se ve toda la tierra prometida: el valle abajo, el mar al sur y, al otro lado del agua, las islas. El viento te corta la cara." },
+      { narracion: true, t: "Desde la cumbre se ve la tierra prometida, el mar al sur y las islas al otro lado." },
       { narracion: true, v: [19, 16], cita: true },
       { narracion: true, v: [19, 17], cita: true },
       { q: "juan", t: "Cuatro partes de la tierra, dice el profeta. Y ninguna de ellas está lejos, si el Señor ha de recoger a su pueblo." },
-      { narracion: true, t: "Escribes hasta que se acaba la luz, con el frío de la altura. La montaña se queda con la tinta todavía húmeda.", ref: "1 Nefi 19:21", ef: { fe: 1, diario: { ref: "1 Nefi 19:16-17", texto: "Nefi escribe que el Señor recogerá a los de la casa de Israel de las cuatro partes de la tierra y que toda la tierra verá su salvación." } } }
+      { narracion: true, t: "Escribes hasta que se acaba la luz. La montaña se queda con la tinta húmeda.", ref: "1 Nefi 19:21", ef: { fe: 1, diario: { ref: "1 Nefi 19:16-17", texto: "Nefi escribe que el Señor recogerá a los de la casa de Israel de las cuatro partes de la tierra y que toda la tierra verá su salvación." } } }
     ]
   },
 
@@ -4522,7 +4484,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "La fuente brota entre las rocas con el agua tan clara que se ve el fondo." },
       { narracion: true, v: [20, 21], cita: true },
-      { narracion: true, t: "Esa es la voz del Señor a los que saca del cautiverio: agua donde no la había, y un camino llano donde solo había piedra.", ref: "1 Nefi 20:17-18" },
+      { narracion: true, t: "Esa es la voz del Señor a los que saca del cautiverio: agua donde no la había.", ref: "1 Nefi 20:17-18" },
       {
         eleccion: [
           {
@@ -4536,14 +4498,14 @@ export const DIALOGOS = {
             t: "Llenar la vasija para la familia.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Llenas la vasija y la tapas con un paño mojado. Es lo que hay: pan, agua y una promesa para el camino." }
+              { narracion: true, t: "Llenas la vasija y la tapas con un paño mojado. Pan, agua y una promesa." }
             ]
           },
           {
             t: "Buscar la grieta por donde sale el agua.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Levantas las piedras y miras. El agua no empuja: sale. Como la palabra del Señor, que tampoco empuja, pero sale." }
+              { narracion: true, t: "Levantas las piedras. El agua no empuja: sale. Como la palabra del Señor." }
             ]
           }
         ]
@@ -4556,18 +4518,18 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "La torre de la viña se alza sobre la ladera. Desde arriba se ve la plantación, fila tras fila." },
       { narracion: true, v: [20, 12], cita: true },
-      { narracion: true, t: "Y antes te dijo por qué: porque eras obstinado, y tendón de hierro es tu cerviz, y tu frente de bronce. Por eso él te purifica en el horno de la aflicción.", ref: "1 Nefi 20:4-5, 10" },
+      { narracion: true, t: "Y antes te dijo por qué: por obstinado, de tendón de hierro y frente de bronce.", ref: "1 Nefi 20:4-5, 10" },
       { q: "apostol1", t: "El Señor no deja a su gente como está. La limpia en el horno de la aflicción para que su nombre, y no el del mundo, sea el que se glorie." },
-      { narracion: true, t: "En la torre hay una hornilla apagada y un cuenco de barro. Aquí se vigilaba la viña mucho antes de que hubiera viña." },
+      { narracion: true, t: "En la torre hay una hornilla apagada y un cuenco de barro. Aquí se vigilaba la viña." },
       { narracion: true, t: "Desde la torre se ve el mar al fondo, y la tierra que el Señor dio a tu padre.", ef: { diario: { ref: "1 Nefi 20:4-10", texto: "Nefi escribe que el Señor purifica a su pueblo en el horno de la aflicción, aunque sea de cerviz de hierro.", sonido: "escribir" } } }
     ]
   },
   // El lagar: el nombre que no ha de ser raído.
   c20_lagar: {
     lineas: [
-      { narracion: true, t: "El lagar está junto a la prensa. Cuando llegue la vendimia, el mosto correrá por la piedra como sangre." },
+      { narracion: true, t: "El lagar está junto a la prensa. El mosto correrá por la piedra como sangre." },
       { narracion: true, v: [20, 19], cita: true },
-      { narracion: true, t: "La viña no se salva sola: la podan, la riegan y la vendorean a su tiempo. También el pueblo del Señor tiene que ser cuidado así." },
+      { narracion: true, t: "La viña no se salva sola: la podan, la riegan y la vendorean. El pueblo, igual." },
       { narracion: true, v: [20, 20], cita: true },
       { q: "nefi", t: "¿Ha de ser nuestro el canto, o el de los que todavía no nos oyen?" },
       { q: "lehi", t: "El canto es vuestro, hijo. A los que no nos oyen les llegará el día en que sea tarde, y su canto ya no les servirá de nada.", ref: "1 Nefi 20:20" },
@@ -4579,28 +4541,28 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "Al pie de la torre hay una explanada de piedra. Es donde se dicta la sentencia sobre la viña." },
       { narracion: true, v: [20, 22], cita: true },
-      { narracion: true, t: "No hay paz para los inicuos. Ni en la viña, ni en la tierra, ni en la casa. Y tampoco para quien cree que basta con llamarse del pueblo del Señor." },
+      { narracion: true, t: "No hay paz para los inicuos. Ni en la viña, ni en la tierra, ni en la casa." },
       {
         eleccion: [
           {
             t: "Preguntar por qué el Señor difiere su ira.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Y la respuesta está escrita: por causa de su nombre. El Señor no difiere su ira por conveniencia, sino para que su nombre no sea manchado y su honra no se dé a otro.", ref: "1 Nefi 20:9-11" }
+              { narracion: true, t: "La respuesta está escrita: por causa de su nombre, para que su honra no se dé a otro.", ref: "1 Nefi 20:9-11" }
             ]
           },
           {
             t: "Volver a las hileras y quitar las malezas.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Arrancas las malas hierbas de las hileras. Es un trabajo sin final, y por eso mismo es el trabajo del que el Señor habla." }
+              { narracion: true, t: "Arrancas las malas hierbas. Es un trabajo sin final, y por eso el Señor habla de él." }
             ]
           },
           {
             t: "Buscar a tu madre y a Sam para que te ayuden.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Tu madre y Sam se quedan sin aliento, y las hileras se acaban antes. Nadie dice nada, pero al rato te incorporas con la espalda menos doblada." }
+              { narracion: true, t: "Tu madre y Sam se quedan sin aliento, y las hileras se acaban antes." }
             ]
           }
         ]
@@ -4611,9 +4573,9 @@ export const DIALOGOS = {
   // Los doce apóstoles en la ladera.
   c20_apostoles: {
     lineas: [
-      { narracion: true, t: "En la ladera, los doce están sentados en fila, como los que viste en la visión. No hablan entre ellos: esperan." },
+      { narracion: true, t: "En la ladera, los doce sentados en fila, como en la visión. No hablan: esperan." },
       { narracion: true, v: [20, 6], cita: true },
-      { narracion: true, t: "Ellos no escriben los anales: escuchan y lo guardan. Porque lo que el Señor ha de hacer con los gentiles también tiene que llegar a ellos.", ref: "1 Nefi 20:6-8" },
+      { narracion: true, t: "Ellos no escriben: escuchan y lo guardan. Lo de los gentiles también les llega.", ref: "1 Nefi 20:6-8" },
       { q: "apostol2", t: "Nefi, Nosotros ya tenemos nuestro camino. Lo nuestro es dar testimonio." },
       { q: "nefi", t: "Lo que el Señor os ha dado: que seáis sus testigos en las islas del mar, donde aún no ha llegado nuestra voz." },
       { narracion: true, t: "El apóstol asiente. Se levanta, se sacude la tierra de la tunica, y vuelve a sentarse a esperar.", ef: { diario: { ref: "1 Nefi 20:6-8", texto: "El Señor promete poner a su siervo por luz de los gentiles, y los doce apóstoles esperan el testimonio que les toca." } } }
@@ -4625,7 +4587,7 @@ export const DIALOGOS = {
       { narracion: true, t: "Las hileras suben y bajan con la ladera. El fruto todavía está verde, y el mosto todavía no corre." },
       { narracion: true, v: [20, 10], cita: true },
       { narracion: true, v: [20, 9], cita: true },
-      { narracion: true, t: "El Señor no te ha escogido porque fueras mejor que otros: te ha escogido después de la aflicción, y por su nombre te sostiene.", ref: "1 Nefi 20:9-11" },
+      { narracion: true, t: "El Señor no te ha escogido por ser mejor: te ha escogido después de la aflicción.", ref: "1 Nefi 20:9-11" },
       {
         eleccion: [
           {
@@ -4646,12 +4608,12 @@ export const DIALOGOS = {
             t: "Traer a tu madre a ver la viña.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Tu madre sube despacio, mirando las hileras una a una. Dice que de esta tierra no se puede hacer una promesa, pero que de la promesa sí se puede hacer una tierra." }
+              { narracion: true, t: "Tu madre sube mirando las hileras. De esta tierra no se hace una promesa; al revés, sí." }
             ]
           }
         ]
       },
-      { narracion: true, t: "Escribes el resto con el sol todavía alto: te he purificado, te he escogido en el horno de la aflicción.", ef: { diario: { ref: "1 Nefi 20:9-10", texto: "El Señor dice que ha purificado a su siervo y lo ha escogido en el horno de la aflicción." } } }
+      { narracion: true, t: "Escribes el resto con el sol alto: te he purificado, te he escogido.", ef: { diario: { ref: "1 Nefi 20:9-10", texto: "El Señor dice que ha purificado a su siervo y lo ha escogido en el horno de la aflicción." } } }
     ]
   },
 
@@ -4660,37 +4622,37 @@ export const DIALOGOS = {
   // La isla: el Señor llama a las islas.
   c21_isla: {
     lineas: [
-      { narracion: true, t: "La isla es pequeña: arena, matorral y una roca que se pierde en la bruma. Desde aquí se ve la tierra de promisión, al otro lado del canal." },
+      { narracion: true, t: "La isla es pequeña: arena, matorral y una roca en la bruma. Al otro lado, la tierra prometida." },
       { narracion: true, v: [21, 1], cita: true },
       { narracion: true, v: [21, 3], cita: true },
-      { narracion: true, t: "No es una carta para un solo pueblo: es un encargo para las islas del mar y para los pueblos lejanos que todavía no sabes nombrar.", ref: "1 Nefi 21:1, 21:6-8" },
+      { narracion: true, t: "No es una carta para un pueblo: es un encargo para las islas del mar y los pueblos lejanos.", ref: "1 Nefi 21:1, 21:6-8" },
       {
         eleccion: [
           {
             t: "Buscar señales de otros pueblos entre las piedras del claro.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Hay conchas pulidas por el mar, una red secada al sol y una piedra con un dibujo que no reconoces. Alguien más ha pisado esta isla." },
-              { narracion: true, t: "Guardas el dibujo. Si el Señor ha de recoger a su pueblo de las cuatro partes de la tierra, aquí habrá de llegar alguien.", ref: "1 Nefi 21:16" }
+              { narracion: true, t: "Conchas pulidas, una red secada al sol y una piedra con un dibujo. Alguien más pisó la isla." },
+              { narracion: true, t: "Guardas el dibujo. Si el Señor recoge a su pueblo, aquí habrá de llegar alguien.", ref: "1 Nefi 21:16" }
             ]
           },
           {
             t: "Escribir el mandato en la piedra de la orilla.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Grabas con un punzón de piedra lo que el Señor te ha dicho, para que lo lea quien llegue después de ti." }
+              { narracion: true, t: "Grabas con un punzón de piedra, para que lo lea quien llegue después de ti." }
             ]
           },
           {
             t: "Volver a casa con la familia y contarlo.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Lo cuentas en la cena, y Sam pregunta si las islas tienen de verdad nombres. Tú le dices que tienen un nombre: las islas del mar." }
+              { narracion: true, t: "Sam pregunta si las islas tienen nombre. Tienen uno: las islas del mar." }
             ]
           }
         ]
       },
-      { narracion: true, t: "El viento del mar trae un olor de sal y de otra tierra. Aquí empieza lo que el Señor te ha pedido que escribas.", ef: { diario: { ref: "1 Nefi 21:1-3", texto: "El Señor llama a las islas del mar y a la casa de Israel, y a su siervo le dice: en ti seré glorificado." } } }
+      { narracion: true, t: "El viento trae olor de sal y de otra tierra. Aquí empieza lo que debes escribir.", ef: { diario: { ref: "1 Nefi 21:1-3", texto: "El Señor llama a las islas del mar y a la casa de Israel, y a su siervo le dice: en ti seré glorificado." } } }
     ]
   },
   // El mar: el que tiene misericordia de ellos los guiará.
@@ -4698,7 +4660,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "El mar se levanta y se calma. Las olas dejan espuma en la arena y luego se la llevan." },
       { narracion: true, v: [21, 10], cita: true },
-      { narracion: true, t: "El Señor no solo saca de la cautividad: da de comer, da de beber y aparta el sol de encima. Su cuidado no se acaba en el camino.", ref: "1 Nefi 21:9-11" },
+      { narracion: true, t: "El Señor no solo saca de la cautividad: da de comer, de beber y aparta el sol.", ref: "1 Nefi 21:9-11" },
       { narracion: true, v: [21, 11], cita: true },
       { narracion: true, t: "Y hasta el monte se mueve, si hace falta, para que el camino de su gente sea llano." },
       {
@@ -4707,21 +4669,21 @@ export const DIALOGOS = {
             t: "Coger agua del mar y probarla.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Es salada, claro. Pero al lado, en la grieta de la roca, hay una vena dulce que baja a la playa. El Señor no ha quitado el mar: ha puesto la fuente al lado." }
+              { narracion: true, t: "Es salada. Pero en la grieta de la roca hay una vena dulce: la fuente va al lado." }
             ]
           },
           {
             t: "Recoger leña seca para la noche.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "La madera de la orilla está seca y dura. Con una rama tierna y un poco de paciencia se consigue fuego." }
+              { narracion: true, t: "La madera de la orilla está seca. Con una rama tierna se consigue fuego." }
             ]
           },
           {
             t: "Buscar un lugar alto donde dormir y mirar a los demás.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Eliges el sitio donde el viento no llega y lo dejas todo preparado antes de que oscurezca. Los demás se agrupan sin que nadie lo diga." }
+              { narracion: true, t: "Eliges un sitio donde el viento no llega y lo dejas preparado antes de que oscurezca." }
             ]
           }
         ]
@@ -4732,9 +4694,9 @@ export const DIALOGOS = {
   // El claro de las doce piedras: el convenio con el pueblo.
   c21_iglesia: {
     lineas: [
-      { narracion: true, t: "En lo alto de la isla hay un claro con doce piedras en pie, como los doce apóstoles, y entre ellas un paso abierto." },
+      { narracion: true, t: "En lo alto hay un claro con doce piedras en pie, y entre ellas un paso abierto." },
       { narracion: true, v: [21, 8], cita: true },
-      { narracion: true, t: "Te has vuelto convenio: las islas del mar oirán la palabra y la tierra desolada volverá a ser de alguien.", ref: "1 Nefi 21:8-9" },
+      { narracion: true, t: "Te has vuelto convenio: las islas oirán la palabra, y la tierra desolada tendrá dueño.", ref: "1 Nefi 21:8-9" },
       { q: "apostol2", t: "Aquí es donde nos reuniremos. Doce piedras, doce testigos, y el paso abierto para el que llegue de fuera." },
       { q: "nefi", t: "Y el que llegue no tendrá que traer nada, solo escucharlo." },
       { narracion: true, t: "Te sientas entre dos piedras. El sol da de lleno y no hace falta sombra todavía.", ef: { diario: { ref: "1 Nefi 21:8-9", texto: "El Señor conserva a su siervo y lo da por convenio del pueblo, para establecer la tierra y hacer heredar las desoladas heredades." } } }
@@ -4744,10 +4706,10 @@ export const DIALOGOS = {
   // La tierra de promisión: la tiene grabada en las palmas de las manos.
   c21_promision: {
     lineas: [
-      { narracion: true, t: "Al sur, al otro lado del agua, está la tierra de promisión. Las colinas verdes bajan hasta la orilla y el humo sube de los campos." },
+      { narracion: true, t: "Al sur, al otro lado del agua, la tierra de promisión. Las colinas bajas hasta la orilla." },
       { narracion: true, v: [21, 16], cita: true },
       { narracion: true, v: [21, 18], cita: true },
-      { narracion: true, t: "No estás solo en esta orilla. Hay gente que viene: los que el Señor sacó de la cautividad, los que fueron arrojados lejos y los que hoy no tienen sitio.", ref: "1 Nefi 21:17-20" },
+      { narracion: true, t: "No estás solo: viene gente, los que el Señor sacó de la cautividad y los que no tienen sitio.", ref: "1 Nefi 21:17-20" },
       { narracion: true, v: [21, 23], cita: true },
       {
         eleccion: [
@@ -4755,14 +4717,14 @@ export const DIALOGOS = {
             t: "Mirar el otro lado del agua hasta que se cierre la luz.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "La tierra se vuelve gris, luego azul, y al final una línea de oro. Te quedas mirando hasta que el último barco se pierde." }
+              { narracion: true, t: "La tierra se vuelve gris, luego azul, y al final una línea de oro." }
             ]
           },
           {
             t: "Contar las barcas que hay en la orilla.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Hay seis barcas de madera, dos de ellas remendadas con tablones. Las redes están extendidas y secándose al sol." },
+              { narracion: true, t: "Hay seis barcas de madera, dos remendadas con tablones. Las redes se secan al sol." },
               { narracion: true, t: "Apuntas las cuentas en el canto de una tablilla. Las cifras de un puerto se guardan en la memoria." }
             ]
           },
@@ -4770,7 +4732,7 @@ export const DIALOGOS = {
             t: "Ir a buscar a tu madre para que vea la tierra con sus propios ojos.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Tu madre se queda un rato largo mirando. Después dice que la tierra es buena, y que lo bueno de una tierra no es que dé de sí, sino que por ella se pueda dar." }
+              { narracion: true, t: "Tu madre mira un rato largo. Dice que la tierra es buena si por ella se puede dar." }
             ]
           }
         ]
@@ -4786,7 +4748,7 @@ export const DIALOGOS = {
       { narracion: true, v: [21, 15], cita: true },
       { q: "nefi", t: "Entonces, ¿cómo cumplimos lo que se nos ha encargado?" },
       { q: "juan", t: "Escribiendo. Lo que el Señor ha grabado en las palmas de sus manos no se pierde por escribirlo: se asegura. Mañana habrá más manos que lo lean." },
-      { narracion: true, t: "El agua sube y baja en la roca. Detrás de vosotros, en el claro, los doce siguen sentados, esperando que los llamen.", ef: { diario: { ref: "1 Nefi 21:15-16", texto: "El Señor dice que nunca olvidará a la casa de Israel, que tiene grabada en las palmas de sus manos." } } }
+      { narracion: true, t: "El agua sube y baja en la roca. En el claro, los doce siguen esperando que los llamen.", ef: { diario: { ref: "1 Nefi 21:15-16", texto: "El Señor dice que nunca olvidará a la casa de Israel, que tiene grabada en las palmas de sus manos." } } }
     ]
   },
   // El apóstol joven: los reyes se levantarán.
@@ -4795,10 +4757,10 @@ export const DIALOGOS = {
       { narracion: true, t: "El apóstol más joven sigue mirando el mar. Es el único que no se ha sentado." },
       { q: "apostol1", t: "Escribe, Nephi. Nosotros ya tenemos el testimonio; lo que nos toca es el camino, y el camino pasa por el mar." },
       { narracion: true, v: [21, 7], cita: true },
-      { narracion: true, t: "Un día los reyes de la tierra se levantarán ante este Siervo. Por eso hay que escribirlo bien: para que lo lean cuando ya no quede quien se lo cuente." },
+      { narracion: true, t: "Un día los reyes de la tierra se levantarán ante este Siervo. Por eso hay que escribirlo bien." },
       { q: "nefi", t: "¿Y si no lo leen?" },
       { q: "apostol1", t: "Entonces otro lo leerá por nosotros, como tú lees hoy a Isaías. La palabra no se queda en quien la oyó: busca a quien la necesita." },
-      { narracion: true, t: "El apóstol señala el mar con la barbilla. Una naveza con las velas desplegadas, y dentro de la proa cabe un pueblo entero.", ef: { diario: { ref: "1 Nefi 21:6-7", texto: "El Señor pondrá a su siervo por luz de las naciones, y los reyes se levantarán y los príncipes adorarán a causa del Señor que es fiel." } } }
+      { narracion: true, t: "El apóstol señala el mar. Una naveza con las velas desplegadas: en la proa cabe un pueblo.", ef: { diario: { ref: "1 Nefi 21:6-7", texto: "El Señor pondrá a su siervo por luz de las naciones, y los reyes se levantarán y los príncipes adorarán a causa del Señor que es fiel." } } }
     ]
   },
 
@@ -4807,7 +4769,7 @@ export const DIALOGOS = {
   // La explanada: los hermanos preguntan qué significan estas cosas.
   c22_explanada: {
     lineas: [
-      { narracion: true, t: "En la explanada delante del templo, tus hermanos te esperan: Sam, Lemuel y Lamán, los tres juntos, como cuando eran pequeños." },
+      { narracion: true, t: "En la explanada te esperan tus hermanos: Sam, Lemuel y Lamán, los tres juntos." },
       { narracion: true, v: [22, 1], cita: true },
       { narracion: true, v: [22, 2], cita: true },
       { q: "lemuel", t: "¿Y de quién hablan esas cosas, Nefi? ¿De nosotros?" },
@@ -4819,23 +4781,23 @@ export const DIALOGOS = {
             t: "Explicarles lo de la casa de Israel dispersada por todas las naciones.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Les cuentas que los de Jerusalén serán llevados en cautividad, que la mayor parte de las tribus ya ha sido dispersada y que nadie sabe dónde están.", ref: "1 Nefi 22:4-5" },
-              { narracion: true, t: "Sam pregunta por qué el Señor se lo cuenta a ellos antes de tiempo. Le dices que para que se preparen." }
+              { narracion: true, t: "Les cuentas que Jerusalén llevará a cautividad y que las tribus ya están dispersas.", ref: "1 Nefi 22:4-5" },
+              { narracion: true, t: "Sam pregunta por qué el Señor se lo cuenta antes de tiempo. Para que se preparen." }
             ]
           },
           {
             t: "Hablar del libro del Cordero y del que lo abre.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Les hablas del libro que se abrirá al final, y de la vara de hierro, y de que los justos se agarran a ella para no caer.", ref: "1 Nefi 22:29" },
-              { narracion: true, t: "Lamán pregunta quién sostiene la vara. Le dices que el Santo de Israel, y que él juzgará con justicia.", ref: "1 Nefi 22:21" }
+              { narracion: true, t: "Les hablas del libro final y de la vara de hierro, a la que los justos se agarran.", ref: "1 Nefi 22:29" },
+              { narracion: true, t: "Lamán pregunta quién sostiene la vara: el Santo de Israel, que juzga con justicia.", ref: "1 Nefi 22:21" }
             ]
           },
           {
             t: "Contarles lo que has aprendido de tu padre y de tus hermanos.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Les cuentas la huida de Jerusalén, el barco, la tempestad y el milagro de que el Señor te soltara las ligaduras. Lo escuchan como se escuchan las cosas que se saben de memoria." }
+              { narracion: true, t: "Les cuentas la huida, el barco, la tempestad y el milagro de las ligaduras." }
             ]
           }
         ]
@@ -4848,7 +4810,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "Una viña vieja cubre la ladera norte. Es la gran vid de las profecías, y sus uvas son casi negras." },
       { narracion: true, v: [22, 13], cita: true },
-      { narracion: true, t: "La gran iglesia abominable, la ramera de toda la tierra. No la ves todavía en esta tierra, pero ya está escribiendo su historia en las palabras que acabas de leer.", ref: "1 Nefi 22:13-14" },
+      { narracion: true, t: "La gran iglesia abominable, la ramera de toda la tierra. Ya escribe su historia en lo que lees.", ref: "1 Nefi 22:13-14" },
       { q: "juan", t: "La que se levanta contra el Cordero acaba cayendo, y grande será su caída." },
       { narracion: true, t: "Mientras habla, un pájaro oscuro se lleva una uva de la parra más alta y echa a volar hacia el sur." }
     ]
@@ -4873,14 +4835,14 @@ export const DIALOGOS = {
             t: "Ensayar en voz alta el mensaje para el pueblo.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Lo repites tres veces. A la tercera sale limpio, y te das cuenta de que ya no lo repites por rutina. " }
+              { narracion: true, t: "Lo repites tres veces. A la tercera sale limpio: ya no lo repites por rutina." }
             ]
           },
           {
             t: "Volver a la explanada y buscar a tus hermanos.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Los encuentras junto al fuego y les lees lo de la vara. Lemuel la mira mucho rato y asiente sin decir nada." }
+              { narracion: true, t: "Les lees lo de la vara. Lemuel la mira mucho rato y asiente sin decir nada." }
             ]
           }
         ]
@@ -4892,42 +4854,42 @@ export const DIALOGOS = {
   // El campo de los muertos: el que no perecerá.
   c22_resucitados: {
     lineas: [
-      { narracion: true, t: "En el campo del oeste la tierra está removida. Muchos han sido enterrados aquí, y el viento se lleva el polvo." },
+      { narracion: true, t: "En el campo del oeste la tierra está removida. Muchos han sido enterrados aquí." },
       { narracion: true, v: [22, 18], cita: true },
       { narracion: true, v: [22, 19], cita: true },
-      { narracion: true, t: "Viene un tiempo de sangre, de fuego y de humo, y será sobre la superficie de esta tierra. Los que endurezcan el corazón pagarán por ello." },
+      { narracion: true, t: "Viene un tiempo de sangre, de fuego y de humo sobre esta tierra." },
       {
         eleccion: [
           {
             t: "Ponerte en el lugar de los que están bajo la tierra.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Piensas en los que yacen aquí: los que creyeron al Señor y los que no. Los dos están en la misma tierra, y la tierra no hace distinciones." }
+              { narracion: true, t: "Piensas en los que yacen aquí: los que creyeron y los que no. La tierra no distingue." }
             ]
           },
           {
             t: "Marcar las lápidas para saber cuántas quedan.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Cuentas las piedras de pie y las que ya se han tumbado. Es un trabajo largo, y sirve más de lo que parece." }
+              { narracion: true, t: "Cuentas las piedras de pie y las ya tumbadas. Es un trabajo largo." }
             ]
           },
           {
             t: "Llevar agua a los que trabajan en el campo.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Dejas el cántaro en el borde y beben sin que tengas que decir nada. Uno de ellos te saluda con la cabeza." }
+              { narracion: true, t: "Dejas el cántaro en el borde y beben. Uno te saluda con la cabeza." }
             ]
           }
         ]
       },
-      { narracion: true, t: "El viento sopla entre las lápidas. La tierra guarda a los justos y a los injustos por igual; el Señor no los guarda por igual.", ef: { diario: { ref: "1 Nefi 22:18-19", texto: "Nefi escribe que el tiempo de sangre, fuego y humo vendrá sobre la superficie de la tierra, y que los justos no perecerán." } } }
+      { narracion: true, t: "El viento sopla entre las lápidas. La tierra guarda a todos igual; el Señor, no.", ef: { diario: { ref: "1 Nefi 22:18-19", texto: "Nefi escribe que el tiempo de sangre, fuego y humo vendrá sobre la superficie de la tierra, y que los justos no perecerán." } } }
     ]
   },
   // El templo: el redil, el pastor y el Santo de Israel.
   c22_templo: {
     lineas: [
-      { narracion: true, t: "El templo se alza al fondo del llano. Es el único edificio alto de toda la tierra de promisión, y todavía no tiene puertas." },
+      { narracion: true, t: "El templo se alza al fondo del llano. Es el único edificio alto, y no tiene puertas." },
       { narracion: true, v: [22, 24], cita: true },
       { narracion: true, v: [22, 25], cita: true },
       { narracion: true, t: "Un redil y un pastor. Y ovejas que lo conocen, que se dejan conducir en vez de tirar de la correa.", ref: "1 Nefi 22:25-26" },
@@ -4938,14 +4900,14 @@ export const DIALOGOS = {
             t: "Subir los escalones y entrar en el templo.",
             ef: { fe: 1 },
             sigue: [
-              { narracion: true, t: "Dentro está vacío, y la luz entra por las rendijas del techo. Aquí se predicará, un día, a toda la gente que quiera oír." }
+              { narracion: true, t: "Dentro está vacío y la luz entra por las rendijas. Aquí se predicará un día." }
             ]
           },
           {
             t: "Medir la fachada con pasos, como si ya tuvieras que construirla.",
             ef: { obediencia: 1 },
             sigue: [
-              { narracion: true, t: "Dieciocho pasos de ancho, veintidós de fondo. Los números no importan, pero el agua bendice a quien los mide." }
+              { narracion: true, t: "Dieciocho pasos de ancho, veintidós de fondo. Los números no importan." }
             ]
           },
           {
@@ -4969,7 +4931,7 @@ export const DIALOGOS = {
       { q: "juan", t: "Entonces las planchas no son solo para nosotros. Cada generación las recibirá y las llevará adelante, y ninguna se quedará sin leer." },
       { q: "nefi", t: "¿Y si alguno la deja sin leer?" },
       { q: "juan", t: "Habrá otro que la lea. Eso es lo que significan las cuatro partes de la tierra: que la palabra no conoce fronteras." },
-      { narracion: true, t: "La luz se va del cielo poco a poco. Y así termina la historia de Nefi el que escribe: no con una despedida, sino con una tarea que sigue." },
+      { narracion: true, t: "La luz se va del cielo poco a poco. Y así acaba la historia de Nefi: con una tarea." },
       { narracion: true, t: "Y así es. Amén.", ef: { fe: 1, obediencia: 1, diario: { ref: "1 Nefi 22:30-31", texto: "Nefi escribe que las cosas de las planchas de bronce son verdaderas, y que los que son obedientes y perseveran hasta el fin serán salvos en el postrer día." } } }
     ]
   },

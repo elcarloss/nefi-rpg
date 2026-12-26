@@ -1643,55 +1643,31 @@ const aFavor = jugarReto(pasoAtado.reto, 1, (b) => {
 });
 comprobar(aFavor.estado === "perdido", "Tirar a favor de la cuerda debe hacer perder");
 
-// ---------- El reto de la gran visión: el cierre del capítulo 1 ----------
-// Al cruzar la puerta del sur vuelve la visión de Lehi: hay que aguantar el
-// peso de lo visto y quedarse en la luz del pilar de fuego.
-comprobar(TIPOS_RETO.includes("resistir"), "El tipo de reto 'resistir' debe existir");
+// ---------- La gran visión del final del capítulo 1 ----------
+// Al cruzar la puerta del sur vuelve la visión de Lehi. Ya no es un
+// minijuego: el capítulo se cierra con la visión contada, que es lo que
+// dice el texto, y el pilar aparece en pantalla.
 const pasoVision = cap1Reto.pasos[cap1Reto.pasos.length - 1];
 comprobar(pasoVision.id === "salida", "El capítulo 1 debe terminar con el paso de la salida");
-comprobar(!!pasoVision.reto && pasoVision.reto.tipo === "resistir", "El capítulo 1 debe cerrarse con un reto de resistir");
-for (const clave of ["intro", "exito", "fallo"]) {
-  comprobar(!!DIALOGOS[pasoVision.reto[clave]], "El reto de la visión necesita el diálogo " + clave);
-}
-comprobar(!!DIALOGOS.c1_granvision, "Debe existir el diálogo de la gran visión");
+comprobar(!pasoVision.reto, "El capítulo 1 no debe terminar con un minijuego: es demasiado difícil");
+comprobar(!!DIALOGOS.c1_salida, "Debe existir el diálogo de la salida");
+const salidaVision = DIALOGOS.c1_salida.lineas;
 comprobar(
-  !!DIALOGOS.c1_granvision && DIALOGOS.c1_granvision.lineas.some((l) => l.v && l.v[0] === 1),
-  "El diálogo de la gran visión debe citar 1 Nefi 1"
+  salidaVision.some((l) => l.v && l.v[0] === 1 && l.v[1] === 8),
+  "La salida debe citar 1 Nefi 1:8, la visión del pilar"
 );
-
-// El paso con reto no se completa hasta superarlo.
-const estadoVision = J.crearEstado(1);
-estadoVision.paso = cap1Reto.pasos.indexOf(pasoVision);
-estadoVision.progreso = 1;
-comprobar(J.eventosCompletos(estadoVision), "Con el diálogo hecho, los eventos del paso deben estar completos");
-comprobar(!J.pasoCompletado(estadoVision), "El paso de la salida no debe completarse sin superar la visión");
-J.superarReto(estadoVision);
-comprobar(J.pasoCompletado(estadoVision), "Tras superar la visión, el capítulo 1 debe poder terminar");
-
-// Un jugador que aguanta el pilar: vuelve al centro cuando lo echan.
-function botResistir(b) {
-  const j = b.jugador;
-  const c = b.centro;
-  const dx = c.x - j.x;
-  const dy = c.y - j.y;
-  const largo = Math.hypot(dx, dy);
-  if (largo < 4) return [0, 0];
-  return [dx / largo, dy / largo];
-}
-
-for (const semilla of [1, 2, 3, 4, 5, 6, 7, 8]) {
-  const quieto = jugarReto(pasoVision.reto, semilla, null);
-  comprobar(quieto.estado === "perdido", "Visión, semilla " + semilla + ": un jugador que no se mueve debe perder");
-  const bot = jugarReto(pasoVision.reto, semilla, botResistir);
-  comprobar(bot.estado === "ganado", "Visión, semilla " + semilla + ": el bot deberia ganar, quedo en " + bot.estado + " con vida " + bot.vida);
-}
-
-// La luz del pilar se cierra mientras dura la visión: al final hay menos sitio.
-const visionLuz = crearBatalla(pasoVision.reto, azarFijo(3));
-const radioInicio = visionLuz.radio;
-for (let i = 0; i < Math.ceil(visionLuz.duracion * 60); i++) visionLuz.actualizar(1 / 60, 0, 0);
-comprobar(visionLuz.radio < radioInicio, "La luz del pilar debe cerrarse mientras dura la visión");
-comprobar(visionLuz.aguantadas > 0, "La visión debe tener empujes que aguantar");
+comprobar(
+  salidaVision.some((l) => l.mostrar && l.mostrar.includes("pilar")),
+  "Al cruzar la puerta del sur debe verse el pilar de fuego"
+);
+comprobar(
+  salidaVision.some((l) => l.ocultar && l.ocultar.includes("pilar")),
+  "La visión se acaba y el pilar se apaga"
+);
+comprobar(
+  salidaVision.some((l) => l.ef && l.ef.diario),
+  "La salida debe dejar la visión anotada en el diario"
+);
 
 // El motor principal presenta el reto y no avanza sin superarlo.
 const mainReto = fs.readFileSync(path.resolve("src/main.js"), "utf8");
@@ -1735,17 +1711,17 @@ comprobar(estilosJs.includes("#dlg-texto.escribiendo::after") && estilosJs.inclu
   "Los estilos deben tener el cursor del texto y la animación de las barras");
 console.log("   sensación: cámara, gestos, cursor, objetivo y barras");
 
-// El capítulo 1 es el piloto de la narración corta: cada línea tiene que
-// caber en una sola línea de la caja de diálogo, y lo que sobra, al diario.
-const cap1Texto = await fs.promises.readFile(path.resolve("src/datos/guion.js"), "utf8");
-const bloqueCap1 = cap1Texto.slice(cap1Texto.indexOf("  c1_vision: {"), cap1Texto.indexOf("  c2_dia2: {"));
-const narracionesCap1 = [...bloqueCap1.matchAll(/narracion: true, t: "([^"]*)"/g)].map((m) => m[1]);
-comprobar(narracionesCap1.length >= 30, "El capitulo 1 debe tener sus narraciones (" + narracionesCap1.length + ")");
-const largaCap1 = narracionesCap1.filter((t) => t.length > 100);
-comprobar(largaCap1.length === 0,
-  "Las narraciones del capitulo 1 deben caber en una linea: " + largaCap1.length + " son demasiado largas");
-console.log("   narraciones del capitulo 1: " + narracionesCap1.length + ", la más larga de " +
-  Math.max(...narracionesCap1.map((t) => t.length)) + " caracteres");
+// La narración es corta en todo el juego: cada línea tiene que caber en una
+// sola línea de la caja de diálogo, y lo que sobra, al diario.
+const guionTexto = await fs.promises.readFile(path.resolve("src/datos/guion.js"), "utf8");
+const narraciones = [...guionTexto.matchAll(/narracion: true, t: "([^"]*)"/g)].map((m) => m[1]);
+comprobar(narraciones.length >= 400, "El guion debe tener sus narraciones (" + narraciones.length + ")");
+const largas = narraciones.filter((t) => t.length > 100);
+comprobar(largas.length === 0,
+  "Las narraciones deben caber en una linea: " + largas.length + " son demasiado largas");
+for (const t of largas.slice(0, 3)) console.log("   demasiado larga: " + t);
+console.log("   narraciones del juego: " + narraciones.length + ", la más larga de " +
+  Math.max(...narraciones.map((t) => t.length)) + " caracteres");
 
 // ---------- 15. La música ----------
 seccion("15. La música: pistas nuevas, acción e intensidad");

@@ -202,7 +202,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7837 comprobaciones, 0 fallos**.
+Estado actual: **7813 comprobaciones, 0 fallos**.
 
 La suite tiene veintisiete secciones:
 
@@ -221,7 +221,7 @@ La suite tiene veintisiete secciones:
 | 11. Los capítulos 9 a 22 | Que cada capítulo nuevo tenga su escena y sus versículos completos, que ningún capítulo empiece dentro de la zona de su primer diálogo y que Zoram no aparezca antes del capítulo 4 |
 | 12. Ismael | Que Ismael sea un hombre mayor y que su casa esté a las afueras de Jerusalén |
 | 13. Las ligaduras de Nefi | Que lo aten, que clame y que sea suelto |
-| 14. Los retos | Que no se pase de nivel sin superarlos, y que la gran visión cierre el capítulo 1 |
+| 14. Los retos | Que no se pase de nivel sin superarlos |
 | 15. La música | Las pistas nuevas de los capítulos 1 a 3, la música de acción, la intensidad de la persecución y el volumen del polvo |
 | 16. La ropa, las hitboxes y la misión del capítulo 1 | Las ropas de Labán, los bancos y los puestos con hitbox, y que cada personaje cuente una sola vez |
 | 17. La oración hincada, la tienda de Lehi y la barra de hierro | Las posturas de rodillas y de sentado, el agarre de la mano, la tienda con sus salidas, y la barra con los que caminan tomados de ella |
@@ -234,7 +234,7 @@ La suite tiene veintisiete secciones:
 | 24. La ubicación que comparte el jugador | Que el módulo de la ubicación mande el consentimiento y las coordenadas, que rechace una posición imposible, que avise en vez de romper el juego, que no pida dos posiciones a la vez, que el servidor exija el consentimiento y topa las ubicaciones, y que el panel traiga el mapa |
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
-| 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo y que las barras se muevan con sonido |
+| 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
 | 27. Los detalles finos de la ropa | Que la falda tenga pliegues y orla, la túnica costura y doble cuello, el manto orla y broche, y la manga un puño |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
@@ -532,22 +532,23 @@ evento que lo completa.
 
 ### La gran visión: el cierre del capítulo 1 (1 Nefi 1:6-14)
 
-El capítulo 1 se cierra con su propio reto. Al cruzar la puerta del sur, la visión de Lehi
+El capítulo 1 se cierra con su propia visión. Al cruzar la puerta del sur, la visión de Lehi
 —el pilar de fuego, el trono, el que descendía del cielo y el «¡ay de ti, Jerusalén!»— vuelve
-sobre Nefi, y hay que **aguantar su peso**: el paso `salida` lleva un reto de tipo `resistir`
-(los diálogos `c1_granvision`, `c1_granvision_exito` y `c1_granvision_fallo`).
+sobre Nefi: el paso `salida` enciende el pilar de fuego en la pantalla y cuenta lo que ve,
+como el capítulo 1 cuenta lo que vio Lehi junto a la roca.
 
-Es el cuarto tipo de reto del juego y el más nuevo: en `src/motor/reto.js` hay una caja con el
-**pilar de fuego en el centro** y un charco de luz alrededor. Los empujes de la visión se
-anuncian antes con un resplandor en el borde por donde van a venir, y echan el corazón hacia
-las paredes; hay que volver al pilar antes de que apriete.
+Aquí **no hay minijuego**: la visión se cuenta y se aguanta, como en el texto. El reto de tipo
+`resistir` que hubo antes (la luz que se cierra y los empujes) se quitó por ser demasiado
+difícil; el motor lo conserva (`src/motor/reto.js`), por si algún día se quiere usar para otra
+cosa.
 
-- La luz **se cierra** mientras dura la visión (`foco` → `focoMin`), y el margen para estar
-  fuera de ella se acorta (`margen` → `margenMin`): al final hay que estar casi en el centro.
-- Fuera de la luz, la visión golpea: se pierde **fe** y el corazón vuelve al pilar. También
-  golpea si el corazón llega a la pared.
-- La barra de la vida se llama «Fe» y la del tiempo «Visión». Si se pierde, se puede volver a
-  intentarlo, como en los demás retos.
+Lo que el jugador ve al cruzar la puerta:
+
+- El **pilar de fuego** se enciende delante (el especial `pilar` de la escena) con el sonido
+  de la campana, y la cámara lo enfoca.
+- Las citas de 1 Nefi 1:8 y 1 Nefi 1:13 salen con la visión.
+- El pilar se apaga al terminar, y el capítulo se acaba con Lehi asintiendo: ahora son cinco los
+  que van detrás de él.
 
 ### Las ligaduras de Nefi (1 Nefi 7:16-18)
 
@@ -720,10 +721,10 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
 - **El texto se escribe**: las líneas salen letra a letra con un cursor, y el cartel de *Continuar*
   solo aparece cuando la línea está entera (antes, pulsando la tecla de acción, la línea se
   termina de golpe).
-- **La narración es corta**: el capítulo 1 es el piloto. Sus 37 narraciones caben en una sola
-  línea de la caja de diálogo (la más larga, 94 caracteres) y lo que sobra no se pierde: se
-  va al diario, que es donde el jugador puede leer el detalle. El resto de capítulos sigue
-  como estaba, a la espera de que se apruebe el cambio.
+- **La narración es corta en todo el juego**: las 428 narraciones caben en una sola línea de
+  la caja de diálogo (la más larga, 100 caracteres) y lo que sobra no se pierde: se va al
+  diario, que es donde el jugador puede leer el detalle. Una prueba lo vigila para que las
+  narraciones no vuelvan a crecer.
 - **El objetivo se escribe solo** cuando cambia, y las barras de `fe`, `obediencia` y `amor` se
   mueven al subir o al bajar, con un sonido breve.
 - **La cámara tiembla** cuando te cogen (los siervos de Labán) o cuando te atan, y **caminar suena**:
