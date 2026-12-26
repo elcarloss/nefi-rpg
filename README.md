@@ -202,9 +202,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7987 comprobaciones, 0 fallos**.
+Estado actual: **8098 comprobaciones, 0 fallos**.
 
-La suite tiene treinta secciones:
+La suite tiene treinta y una secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -235,6 +235,8 @@ La suite tiene treinta secciones:
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
 | 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
+| 31. Las labores | Que el catálogo de trabajos tenga texto y recompensa, que en cada labor se pueda acertar y fallar (talar, minar, coser y no mirar), que los cuatro pasos con labor tengan sus tres diálogos, y que la labor se anote en la partida y dé su material |
+
 | 30. El río del valle de Lemuel | Que el cauce del río sea ancho y hondo, que la zona del río quede en la orilla y no bajo el agua, que ningún personaje de la familia se quede dentro del agua ni dentro de una tienda, que los animales no lleven nombre encima y que Zoram no aparezca en la casa de Labán hasta que Nefi va por el tesoro |
 
 | 29. El versículo como munición | Que las referencias del diario se lean bien (rangos, listas y capítulos heredados), que cada crisis tenga su versículo, que las opciones sean siempre las mismas, que rezar suba o baje la fe, y que el versículo que responde a cada crisis ya esté leído cuando llega |
@@ -266,6 +268,7 @@ src/
                       texturasEscenario.js: texturas procedurales del escenario (suelo, piedra, lona, mimbre, barro, madera y hoja)
                       versiculos.js: qué versículo responde a cada crisis y cómo se leen las referencias
                       rezar.js: la regla de rezar (acierto, fallo, rendirse y consultar el diario)
+                      labores.js: el catálogo de trabajos: su texto, sus parámetros y su recompensa
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
@@ -743,6 +746,24 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
   un paso corto cada poco. En la travesía, la madera del barco cruje con el oleaje.
 - **El nombre baja a los pies** cuando la cámara se acerca: sobre la cabeza tapaba la cara en los
   primeros planos. A distancia, el nombre sigue donde estaba, sobre la cabeza.
+
+### Las labores: un trabajo por capítulo
+
+En cuatro capítulos hay un trabajo de verdad, y no se puede resolver con Enter: hay que jugar.
+
+| Capítulo | Paso | Labor | Cómo se juega | Qué da |
+| --- | --- | --- | --- | --- |
+| 12 | El vapor de tinieblas | **No mirar atrás** | El vapor sube desde atrás y cualquier movimiento del corazón es mirar atrás: hay que aguantar quieto | `fe` +2 |
+| 16 | El arco de madera | **Talar** | El tronco tiene una veta que sube y baja: hay que dar el golpe con el hacha cuando el corazón está sobre la veta | `fe` +1, `obediencia` +1, 2 de leña |
+| 17 | La mina | **Minar** | La veta se enciende casilla por casilla y luego hay que repetir el camino con el pico, sin meterse en la casilla equivocada | `fe` +1, `obediencia` +1, 2 de mineral |
+| 17 | El astillero | **Coser las velas** | La costura sube y baja y en ella hay un roto: la aguja tiene que estar dentro de la costura y fuera del roto | `fe` +1, `obediencia` +1, 1 de leña |
+
+Las labores se juegan en la misma caja que los retos, con el mismo corazón, y dan su recompensa al
+terminarlas: los atributos suben y el material se guarda en la partida. Si se fallan, se puede
+volver a intentarlo (el coste de fallar será el paso 9 del plan).
+
+El catálogo está en `src/motor/labores.js`: cada labor tiene su texto, sus parámetros y su
+recompensa; el guion dice solo dónde se hace el trabajo y con qué dialogues.
 
 ### La tentación: el mercader de la plaza
 

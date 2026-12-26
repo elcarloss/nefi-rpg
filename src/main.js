@@ -33,6 +33,7 @@ import { esAdministrador } from "./motor/estadisticas.js";
 import { crearRetoUI } from "./motor/retoUI.js";
 import { opcionesParaCrisis, SITUACIONES, referenciaDeVersiculo, textoDeVersiculo } from "./motor/versiculos.js";
 import { rezar, rendirse, consultarDiario } from "./motor/rezar.js";
+import { datosDeLabor, recompensaDe } from "./motor/labores.js";
 
 const visitas = crearVisitas();
 // La ubicación solo se pide cuando el jugador lo elige: el módulo no hace
@@ -1159,9 +1160,64 @@ async function resolverPaso() {
     return;
   }
   const reto = retoPendiente();
-  if (!reto) return;
-  G.modo = "reto";
-  await presentarReto(reto);
+  if (reto) {
+    G.modo = "reto";
+    await presentarReto(reto);
+    return;
+  }
+  // La labor del capitulo: el trabajo que hay que hacer antes de seguir.
+  const labor = laborPendiente();
+  if (labor) {
+    G.modo = "labor";
+    await presentarLabor(labor);
+  }
+}
+
+// La labor del paso actual, si la hay y si todavia falta.
+function laborPendiente() {
+  const paso = J.pasoActual(G.estado);
+  if (!paso || !paso.labor || G.estado.laborHecho) return null;
+  return paso.labor;
+}
+
+// El trabajo: se juega, da su recompensa y el paso sigue. Si se falla, se
+// puede volver a intentarlo (el coste de fallar lo dara el paso 9 del plan).
+async function presentarLabor(labor) {
+  const datos = datosDeLabor(labor.tipo);
+  if (!datos) return;
+  for (;;) {
+    G.modo = "labor";
+    const resultado = await retoUI.jugar(datos);
+    if (resultado === "salir") {
+      await mostrarTitulo();
+      return;
+    }
+    if (resultado === "ganado") {
+      const recompensa = recompensaDe(labor.tipo);
+      J.aplicarEfectos(G.estado, recompensa.atributos);
+      J.sumarRecursos(G.estado, recompensa.recursos);
+      J.superarLabor(G.estado);
+      actualizarHud();
+      guardarProgreso();
+      G.modo = "dialogo";
+      if (labor.exito) await reproducirDialogo(J.obtenerDialogo(labor.exito), labor.exito);
+      await resolverPaso();
+      return;
+    }
+    G.modo = "dialogo";
+    if (labor.fallo) await reproducirDialogo(J.obtenerDialogo(labor.fallo), labor.fallo);
+    const op = await ui.menu(
+      [
+        { id: "reintentar", texto: "Volver a intentarlo", principal: true },
+        { id: "titulo", texto: "Volver al título" }
+      ],
+      "El trabajo no ha salido"
+    );
+    if (op === "titulo") {
+      await mostrarTitulo();
+      return;
+    }
+  }
 }
 
 // Un paso con reto no avanza hasta que el jugador lo supera. Si lo pierde,
@@ -1223,9 +1279,17 @@ async function jugarReto(reto) {
 // reto, se presenta el que quede pendiente.
 async function revisarRetoPendiente() {
   const reto = retoPendiente();
-  if (!reto) return;
-  G.modo = "reto";
-  await presentarReto(reto);
+  if (reto) {
+    G.modo = "reto";
+    await presentarReto(reto);
+    actualizarHud();
+    guardarProgreso();
+    return;
+  }
+  const labor = laborPendiente();
+  if (!labor) return;
+  G.modo = "labor";
+  await presentarLabor(labor);
   actualizarHud();
   guardarProgreso();
 }

@@ -13,8 +13,11 @@ export function crearEntrada({ lienzo }) {
     inclinacion: 0,
     tactil: false,
     joystickX: 0,
-    joystickY: 0
+    joystickY: 0,
+    // Si se ha pulsado la tecla de accion desde la ultima vez que se leyo.
+    accionPulsada: false
   };
+  let accionPendiente = false;
   let joystickActivo = false;
   let joystickId = null;
   let arrastreId = null;
@@ -49,7 +52,11 @@ export function crearEntrada({ lienzo }) {
     if (BLOQUEAR.has(e.code)) e.preventDefault();
     if (e.repeat) return;
     teclas.add(e.code);
-    if (ACCION.has(e.code)) emitir("accion", e.code);
+    if (ACCION.has(e.code)) {
+      accionPendiente = true;
+      estado.accionPulsada = true;
+      emitir("accion", e.code);
+    }
     else if (e.code === "KeyJ" || e.code === "Tab") emitir("diario");
     else if (e.code === "Escape" || e.code === "KeyP") emitir("pausa");
     else if (e.code === "KeyM") emitir("sonido");
@@ -171,6 +178,16 @@ export function crearEntrada({ lienzo }) {
     return estado;
   }
 
+  // La tecla de accion se lee una vez: los minijuegos que la necesitan la
+  // consultan en cada cuadro. El aviso se queda hasta que se consume, porque
+  // el juego tambien lee la entrada mientras el minijuego corre.
+  function consumirAccion() {
+    const pulsada = estado.accionPulsada || accionPendiente;
+    estado.accionPulsada = false;
+    accionPendiente = false;
+    return pulsada;
+  }
+
   function consumirCamara() {
     const giro = estado.giro;
     const inclinacion = estado.inclinacion;
@@ -179,8 +196,14 @@ export function crearEntrada({ lienzo }) {
     return { giro, inclinacion };
   }
 
+  // Como pulsar una tecla de verdad: las de accion tambien avisan.
   function pulsar(codigo) {
     teclas.add(codigo);
+    if (ACCION.has(codigo)) {
+      accionPendiente = true;
+      estado.accionPulsada = true;
+      emitir("accion", codigo);
+    }
     setTimeout(() => teclas.delete(codigo), 120);
   }
 
@@ -190,5 +213,5 @@ export function crearEntrada({ lienzo }) {
     setTimeout(() => teclas.delete(codigo), ms);
   }
 
-  return { on, actualizar, consumirCamara, estado, pulsar, mantener };
+  return { on, actualizar, consumirAccion, consumirCamara, estado, pulsar, mantener };
 }

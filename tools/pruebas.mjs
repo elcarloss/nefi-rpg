@@ -107,10 +107,18 @@ for (const cap of CAPITULOS) {
     aplicar(dialogo.lineas);
     estado.progreso += e.suma === undefined ? 1 : e.suma;
     if (J.eventosCompletos(estado) && !J.pasoCompletado(estado)) {
-      // El paso tiene un reto: en el recorrido simulado se da por superado.
-      const exito = J.obtenerDialogo(paso.reto.exito);
-      if (exito) aplicar(exito.lineas);
-      J.superarReto(estado);
+      // El paso tiene un reto o una labor: en el recorrido simulado se dan
+      // por superados.
+      if (paso.reto) {
+        const exito = J.obtenerDialogo(paso.reto.exito);
+        if (exito) aplicar(exito.lineas);
+        J.superarReto(estado);
+      }
+      if (paso.labor) {
+        const exitoLabor = J.obtenerDialogo(paso.labor.exito);
+        if (exitoLabor) aplicar(exitoLabor.lineas);
+        J.superarLabor(estado);
+      }
     }
     if (J.pasoCompletado(estado)) J.avanzarPaso(estado);
   }
@@ -3703,6 +3711,117 @@ for (const paso of pasosAntesDelTesoro) {
   comprobar(!muestra, "Zoram no deberia aparecer en el paso " + paso.id);
 }
 
+
+// ---------- 31. Las labores: un trabajo por capitulo ----------
+seccion("31. Las labores");
+const LAB = await import("../src/motor/labores.js");
+const RETO = await import("../src/motor/reto.js");
+
+// El catalogo: cada labor tiene texto, recompensa y parametros.
+comprobar(LAB.TIPOS_LABOR.length >= 4, "Deberia haber al menos cuatro labores");
+for (const tipo of LAB.TIPOS_LABOR) {
+  const labor = LAB.LABORES[tipo];
+  comprobar(!!labor.texto && labor.texto.length > 10, "La labor " + tipo + " necesita su texto");
+  comprobar(!!labor.textoExito && !!labor.textoFallo, "La labor " + tipo + " necesita su texto de exito y de fallo");
+  comprobar(!!labor.parametros && Object.keys(labor.parametros).length > 0, "La labor " + tipo + " necesita sus parametros");
+  const recompensa = LAB.recompensaDe(tipo);
+  comprobar(!!recompensa.atributos && !!recompensa.recursos, "La labor " + tipo + " necesita recompensa");
+  const datos = LAB.datosDeLabor(tipo);
+  comprobar(datos.tipo === tipo, "Los datos de la labor " + tipo + " deben llevar su tipo");
+  comprobar(RETO.TIPOS_RETO.includes(tipo), "El motor de retos debe conocer el tipo " + tipo);
+}
+comprobar(LAB.datosDeLabor("inventada") === null, "Una labor que no existe no da datos");
+comprobar(LAB.recompensaDe("inventada").atributos !== undefined, "Una labor que no existe no da recompensa");
+
+// Talar: el golpe acierta si el corazon esta sobre la veta.
+const talar = RETO.crearBatalla({ tipo: "talar", golpes: 3, fallos: 2, duracion: 60 }, () => 0.5);
+for (let i = 0; i < 3; i++) {
+  talar.jugador.y = talar.vetaY;
+  talar.actualizar(0.016, 0, 0, true);
+}
+comprobar(talar.acierto === 3, "El golpe sobre la veta deberia contar: " + talar.acierto);
+comprobar(talar.estado === "ganado", "Con tres golpes el tronco deberia estar talado: " + talar.estado);
+const talarFallo = RETO.crearBatalla({ tipo: "talar", golpes: 5, fallos: 2, duracion: 60 }, () => 0.5);
+talarFallo.jugador.y = talarFallo.vetaY + 90;
+talarFallo.actualizar(0.016, 0, 0, true);
+comprobar(talarFallo.fallos === 1 && talarFallo.vida === 1, "Un golpe en falso deberia costar una chance: " + talarFallo.vida);
+for (let i = 0; i < 2; i++) {
+  talarFallo.jugador.y = talarFallo.vetaY + 90;
+  talarFallo.actualizar(0.016, 0, 0, true);
+}
+comprobar(talarFallo.estado === "perdido", "Sin chances el trabajo se pierde: " + talarFallo.estado);
+
+// Minar: hay que repetir el camino, casilla por casilla.
+const minar = RETO.crearBatalla({ tipo: "minar", rondas: 1, largo: 3, vida: 2 }, () => 0.5);
+comprobar(minar.mostrados === 3, "La veta deberia tener tres casillas: " + minar.mostrados);
+comprobar(minar.fase === "mostrando", "Primero se ensena el camino: " + minar.fase);
+for (let i = 0; i < 60; i++) minar.actualizar(0.05);
+comprobar(minar.fase === "repitiendo", "Despues hay que repetir el camino: " + minar.fase);
+for (const celda of minar.secuencia) {
+  const cw = minar.ancho / 4;
+  const ch = minar.alto / 3;
+  minar.jugador.x = cw * (celda.c + 0.5);
+  minar.jugador.y = ch * (celda.f + 0.5);
+  minar.actualizar(0.016);
+}
+comprobar(minar.estado === "ganado", "Repitiendo la veta se gana el trabajo: " + minar.estado);
+
+// Coser: dentro de la costura y fuera del roto.
+const coser = RETO.crearBatalla({ tipo: "coser", duracion: 30, vida: 2, puntadas: 4, margen: 0.4 }, () => 0.5);
+coser.jugador.y = coser.bandaY;
+coser.jugador.x = coser.ancho / 2;
+while (Math.abs(coser.jugador.x - coser.rotoX) < coser.rotoAncho / 2 + 2) coser.actualizar(0.016);
+coser.jugador.y = coser.bandaY;
+coser.actualizar(0.016, 0, 0, true);
+comprobar(coser.puntadas === 1, "Coser dentro de la costura deberia contar: " + coser.puntadas);
+// Fuera de la costura, la tela se abre.
+const coserFuera = RETO.crearBatalla({ tipo: "coser", duracion: 30, vida: 2, puntadas: 4, margen: 0.4 }, () => 0.5);
+coserFuera.jugador.y = coserFuera.bandaY + 120;
+for (let i = 0; i < 40; i++) coserFuera.actualizar(0.05);
+comprobar(coserFuera.vida < 2, "Salir de la costura deberia descoser: " + coserFuera.vida);
+// Y el roto rompe la puntada.
+const coserRoto = RETO.crearBatalla({ tipo: "coser", duracion: 30, vida: 1, puntadas: 4 }, () => 0.5);
+coserRoto.jugador.y = coserRoto.bandaY;
+coserRoto.jugador.x = coserRoto.rotoX;
+coserRoto.actualizar(0.016);
+comprobar(coserRoto.vida === 0 && coserRoto.estado === "perdido", "El roto rompe la puntada: " + coserRoto.estado);
+
+// No mirar: moverse es mirar atras.
+const quieto = RETO.crearBatalla({ tipo: "no_mirar", duracion: 2, vida: 1 }, () => 0.5);
+for (let i = 0; i < 60; i++) quieto.actualizar(0.05);
+comprobar(quieto.estado === "ganado", "Aguantar quieto gana el trabajo: " + quieto.estado);
+const mirando = RETO.crearBatalla({ tipo: "no_mirar", duracion: 2, vida: 1 }, () => 0.5);
+mirando.actualizar(0.016, 0, 1, false);
+comprobar(mirando.estado === "perdido", "Moverse es mirar atras: " + mirando.estado);
+
+// El guion: las labores estan puestas y sus dialogos existen.
+const conLabor = [];
+for (const cap of CAPITULOS) {
+  for (const paso of cap.pasos) {
+    if (!paso.labor) continue;
+    conLabor.push({ cap, paso });
+    comprobar(LAB.TIPOS_LABOR.includes(paso.labor.tipo), "El paso " + paso.id + " tiene una labor desconocida: " + paso.labor.tipo);
+    for (const clave of ["intro", "exito", "fallo"]) {
+      comprobar(!!DIALOGOS[paso.labor[clave]], "Al paso " + paso.id + " le falta el dialogo " + clave + " de la labor");
+    }
+  }
+}
+comprobar(conLabor.length >= 4, "Deberia haber al menos cuatro pasos con labor, hay " + conLabor.length);
+const capitulosConLabor = new Set(conLabor.map((c) => c.cap.id));
+comprobar(capitulosConLabor.size >= 3, "Las labores deberian estar en varios capitulos: " + [...capitulosConLabor].join(", "));
+
+// El estado: la labor se hace una vez, da su recompensa y el paso sigue.
+const estadoLabor = J.crearEstado(1);
+comprobar(estadoLabor.laborHecho === false, "La partida empieza sin labor hecha");
+J.aplicarEfectos(estadoLabor, { fe: 1 });
+J.sumarRecursos(estadoLabor, { mineral: 2 });
+J.sumarRecursos(estadoLabor, { mineral: 1, lena: 3 });
+comprobar(estadoLabor.fe === 1, "La recompensa de la labor deberia subir la fe: " + estadoLabor.fe);
+comprobar(estadoLabor.recursos.mineral === 3, "El mineral deberia acumularse: " + estadoLabor.recursos.mineral);
+comprobar(estadoLabor.recursos.lena === 3, "La lena deberia acumularse: " + estadoLabor.recursos.lena);
+J.superarLabor(estadoLabor);
+comprobar(estadoLabor.laborHecho === true, "La labor hecha deberia quedar anotada");
+console.log("   labores: " + conLabor.length + " pasos (" + conLabor.map((c) => c.paso.labor.tipo).join(", ") + ")");
 
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

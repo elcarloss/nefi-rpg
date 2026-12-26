@@ -775,7 +775,9 @@ export const CAPITULOS = [
         ambiente: "noche",
         objetivo: "Un vapor de tinieblas cubre la tierra. Acércate a la obscuridad.",
         guia: { zona: "vapor" },
-        eventos: [{ tipo: "zona", id: "vapor", dialogo: "c12_tinieblas" }]
+        eventos: [{ tipo: "zona", id: "vapor", dialogo: "c12_tinieblas" }],
+        // El vapor sube desde atras: no hay que mirar.
+        labor: { tipo: "no_mirar", intro: "c12_no_mirar", exito: "c12_no_mirar_exito", fallo: "c12_no_mirar_fallo" }
       },
       {
         id: "cordero",
@@ -1000,7 +1002,9 @@ export const CAPITULOS = [
         id: "arconuevo",
         objetivo: "Tu arco de acero se ha roto. Haz uno de madera y una flecha de un palo recto.",
         guia: { zona: "camino" },
-        eventos: [{ tipo: "zona", id: "camino", dialogo: "c16_arconuevo" }]
+        eventos: [{ tipo: "zona", id: "camino", dialogo: "c16_arconuevo" }],
+        // La madera del arco y de la flecha: hay que talarla.
+        labor: { tipo: "talar", intro: "c16_talar", exito: "c16_talar_exito", fallo: "c16_talar_fallo" }
       },
       {
         id: "cima",
@@ -1042,7 +1046,9 @@ export const CAPITULOS = [
         id: "fuelle",
         objetivo: "Necesitas mineral para hacer herramientas. Ve a la mina.",
         guia: { zona: "mina" },
-        eventos: [{ tipo: "zona", id: "mina", dialogo: "c17_fuelle" }]
+        eventos: [{ tipo: "zona", id: "mina", dialogo: "c17_fuelle" }],
+        // El mineral hay que bajarlo de la veta.
+        labor: { tipo: "minar", intro: "c17_minar", exito: "c17_minar_exito", fallo: "c17_minar_fallo" }
       },
       {
         id: "murmuracion",
@@ -1056,7 +1062,9 @@ export const CAPITULOS = [
         objetivo: "Habla a tus hermanos del poder de Dios. Ve al astillero.",
         guia: { zona: "astillero" },
         mostrar: ["barco"],
-        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_moises" }]
+        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_moises" }],
+        // Las velas del barco hay que coserlas.
+        labor: { tipo: "coser", intro: "c17_coser", exito: "c17_coser_exito", fallo: "c17_coser_fallo" }
       },
       {
         id: "mano",
@@ -3223,6 +3231,23 @@ export const DIALOGOS = {
     ]
   },
 
+  // La labor del capitulo 12: el vapor de tinieblas. No hay que mirar atras.
+  c12_no_mirar: {
+    lineas: [
+      { narracion: true, t: "El vapor se te echa encima. Detras de ti algo se mueve, y una voz susurra tu nombre.", ref: "1 Nefi 12:4-5" }
+    ]
+  },
+  c12_no_mirar_exito: {
+    lineas: [
+      { narracion: true, t: "El Señor te ha sostenido donde estabas. El vapor pasa de largo y no has mirado atras.", ef: { fe: 1 } }
+    ]
+  },
+  c12_no_mirar_fallo: {
+    lineas: [
+      { narracion: true, t: "Has mirado atras. El vapor te alcanza y todo se vuelve negro." }
+    ]
+  },
+
   // ---------- Capítulo 13: la gran iglesia y el libro ----------
   c13_naciones: {
     lineas: [
@@ -3862,6 +3887,23 @@ export const DIALOGOS = {
     ]
   },
 
+  // La labor del capitulo 16: el arco de madera y la flecha.
+  c16_talar: {
+    lineas: [
+      { narracion: true, t: "El arco de acero se ha roto. Hay que hacer otro de madera, y la flecha de un palo recto.", ref: "1 Nefi 16:15" }
+    ]
+  },
+  c16_talar_exito: {
+    lineas: [
+      { narracion: true, t: "El arco nuevo queda tenso y la flecha, recta. Ya se puede cazar.", ef: { fe: 1 } }
+    ]
+  },
+  c16_talar_fallo: {
+    lineas: [
+      { narracion: true, t: "El hacha se ha resbalado y la madera se ha partido. Otra vez." }
+    ]
+  },
+
   // ---------- Capítulo 17: el barco ----------
   c17_abundancia: {
     lineas: [
@@ -4059,6 +4101,38 @@ export const DIALOGOS = {
         ocultar: ["barco"],
         ef: { objeto: "barco", diario: { ref: "1 Nefi 17:48-55", texto: "Nefi extiende su mano hacia sus hermanos y el Señor los sacude; ellos reconocen que el Señor está con él y adoran al Señor." } }
       }
+    ]
+  },
+
+  // Las labores del capitulo 17: el mineral de la mina y las velas del barco.
+  c17_minar: {
+    lineas: [
+      { narracion: true, t: "La veta corre por debajo de la roca. Hay que saber el camino antes de bajar el pico.", ref: "1 Nefi 17:17" }
+    ]
+  },
+  c17_minar_exito: {
+    lineas: [
+      { narracion: true, t: "Has bajado el mineral que hace falta para las herramientas: hierro, cobre y acero.", ef: { fe: 1 } }
+    ]
+  },
+  c17_minar_fallo: {
+    lineas: [
+      { narracion: true, t: "El pico se ha dado contra la piedra. La veta se ha perdido." }
+    ]
+  },
+  c17_coser: {
+    lineas: [
+      { narracion: true, t: "Las velas del barco hay que coserlas. Una puntada mal puesta y la lona se abre con el oleaje.", ref: "1 Nefi 17:8" }
+    ]
+  },
+  c17_coser_exito: {
+    lineas: [
+      { narracion: true, t: "Las velas quedan cosidas y firmes. El barco podrá zarpar cuando el Señor lo mande.", ef: { fe: 1 } }
+    ]
+  },
+  c17_coser_fallo: {
+    lineas: [
+      { narracion: true, t: "La costura se ha abierto. La vela se ha rajado." }
     ]
   },
 

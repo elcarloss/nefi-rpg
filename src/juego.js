@@ -3,6 +3,7 @@ import { CAPITULOS, DIALOGOS, OBJETOS } from "./datos/guion.js";
 import { FICHAS } from "./datos/fichas.js";
 import { TIPOS_RETO, VARIANTES_ESQUIVAR } from "./motor/reto.js";
 import { desbloquearVersiculos as desbloquearRefs, SITUACIONES } from "./motor/versiculos.js";
+import { validarLabor } from "./motor/labores.js";
 import { ESCENAS } from "./datos/mapa.js";
 
 export { OBJETOS };
@@ -22,6 +23,10 @@ export function crearEstado(capitulo = 1) {
     amor: 0,
     inventario: [],
     diario: [],
+    // El trabajo del capitulo: se hace una vez y da su recompensa.
+    laborHecho: false,
+    // Lo que se lleva de las labores: leña, mineral, agua y semillas.
+    recursos: { lena: 0, mineral: 0, agua: 0, semillas: 0 },
     // Los versículos que el jugador ya ha leído: son la munición de las crisis.
     versiculos: [],
     // Las frases que el juego te repite cuando ganas una crisis.
@@ -159,11 +164,31 @@ export function eventosCompletos(estado) {
 export function pasoCompletado(estado) {
   const paso = pasoActual(estado);
   if (!paso || !eventosCompletos(estado)) return false;
-  return !paso.reto || estado.retoSuperado === true;
+  // Un reto o una labor pendientes detienen el paso: no se pasa de capitulo
+  // sin haberlos superado.
+  if (paso.reto && estado.retoSuperado !== true) return false;
+  if (paso.labor && estado.laborHecho !== true) return false;
+  return true;
 }
 
 export function superarReto(estado) {
   estado.retoSuperado = true;
+}
+
+// La labor del paso esta hecha: se da la recompensa y el paso puede seguir.
+export function superarLabor(estado) {
+  estado.laborHecho = true;
+}
+
+// Lo que se lleva de una labor.
+export function sumarRecursos(estado, recursos) {
+  if (!estado || !recursos) return;
+  if (!estado.recursos || typeof estado.recursos !== "object") estado.recursos = {};
+  for (const [clave, cantidad] of Object.entries(recursos)) {
+    const n = Number(cantidad);
+    if (!Number.isFinite(n) || n === 0) continue;
+    estado.recursos[clave] = (estado.recursos[clave] || 0) + n;
+  }
 }
 
 export function avanzarPaso(estado) {
@@ -173,6 +198,7 @@ export function avanzarPaso(estado) {
   estado.progreso = 0;
   estado.eventosHechos = [];
   estado.retoSuperado = false;
+  estado.laborHecho = false;
   if (estado.paso >= cap.pasos.length) {
     estado.terminado = true;
     return true;
@@ -184,6 +210,7 @@ export function reiniciarPaso(estado) {
   estado.progreso = 0;
   estado.eventosHechos = [];
   estado.retoSuperado = false;
+  estado.laborHecho = false;
 }
 
 export function totalPasos(estado) {
@@ -344,6 +371,9 @@ export function validarGuion(versiculos) {
             }
           }
         }
+      }
+      if (paso.labor) {
+        validarLabor(paso.labor, `Capítulo ${cap.id}, paso ${paso.id}, labor`, aviso);
       }
       if (paso.reto) {
         const r = paso.reto;

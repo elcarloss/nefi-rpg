@@ -12,6 +12,22 @@ const AYUDAS = {
   resistir: [
     "La visión te empuja: vuelve al pilar de fuego antes de llegar a la pared · Esc: pausa",
     "La visión te empuja: vuelve al pilar de fuego con el joystick"
+  ],
+  talar: [
+    "Da el golpe cuando el corazón esté sobre la veta que sube y baja · E o Espacio: hachazo · Esc: pausa",
+    "Da el golpe cuando el corazón esté sobre la veta: toca el botón de hablar"
+  ],
+  minar: [
+    "Memoriza el camino de la veta y repítelo moviendo el pico de casilla en casilla · Esc: pausa",
+    "Memoriza el camino de la veta y repítelo con el joystick"
+  ],
+  coser: [
+    "Cose dentro de la costura y fuera del roto: aguanta hasta el final · E o Espacio: puntada · Esc: pausa",
+    "Cose dentro de la costura y fuera del roto: aguanta hasta el final"
+  ],
+  no_mirar: [
+    "No te muevas: el vapor sube desde atrás y mirarlo lo pierde todo · Esc: pausa",
+    "No te muevas: el vapor sube desde atrás y mirarlo lo pierde todo"
   ]
 };
 
@@ -254,13 +270,159 @@ export function crearRetoUI({ entrada, ui, audio }) {
     }
   }
 
+  // ---------- Las labores ----------
+
+  function dibujarTalar(b) {
+    // El tronco, en el centro de la caja.
+    ctx.fillStyle = "#6d4a2c";
+    ctx.fillRect(b.ancho / 2 - 26, 22, 52, b.alto - 44);
+    ctx.fillStyle = "#8a5f38";
+    ctx.fillRect(b.ancho / 2 - 20, 26, 40, b.alto - 52);
+    // La veta marcada: la banda por donde va el hacha.
+    const y = b.vetaY;
+    ctx.fillStyle = "rgba(255, 236, 170, 0.16)";
+    ctx.fillRect(0, y - b.vetaAlto / 2, b.ancho, b.vetaAlto);
+    ctx.strokeStyle = "rgba(255, 236, 170, 0.6)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y - b.vetaAlto / 2);
+    ctx.lineTo(b.ancho, y - b.vetaAlto / 2);
+    ctx.moveTo(0, y + b.vetaAlto / 2);
+    ctx.lineTo(b.ancho, y + b.vetaAlto / 2);
+    ctx.stroke();
+    // El hacha, sobre la veta.
+    ctx.fillStyle = "#cbb28a";
+    ctx.fillRect(b.ancho / 2 - 3, y - 30, 6, 22);
+    ctx.fillStyle = "#9aa4ad";
+    ctx.fillRect(b.ancho / 2 - 12, y - 8, 24, 9);
+    // Las astillas de la madera.
+    ctx.fillStyle = "#d9b98c";
+    for (let i = 0; i < b.astillas; i++) {
+      const x = b.ancho / 2 - 24 + ((i * 13) % 48);
+      const yy = 40 + ((i * 17) % (b.alto - 90));
+      ctx.fillRect(x, yy, 5, 3);
+    }
+  }
+
+  function dibujarMinar(b) {
+    // La cuadricula de la veta.
+    ctx.strokeStyle = "rgba(210, 190, 150, 0.22)";
+    ctx.lineWidth = 1;
+    const columnas = b.columnas;
+    const filas = b.filas;
+    const cw2 = b.ancho / columnas;
+    const ch2 = b.alto / filas;
+    for (let c = 1; c < columnas; c++) {
+      ctx.beginPath();
+      ctx.moveTo(c * cw2, 0);
+      ctx.lineTo(c * cw2, b.alto);
+      ctx.stroke();
+    }
+    for (let f = 1; f < filas; f++) {
+      ctx.beginPath();
+      ctx.moveTo(0, f * ch2);
+      ctx.lineTo(b.ancho, f * ch2);
+      ctx.stroke();
+    }
+    // La veta: las casillas que hay que repetir, encendidas una a una.
+    if (b.fase === "mostrando") {
+      const paso = b.mostrando;
+      for (let i = 0; i <= paso && i < b.secuencia.length; i++) {
+        const celda = b.secuencia[i];
+        const activa = i === paso;
+        ctx.fillStyle = activa ? "rgba(255, 214, 120, 0.55)" : "rgba(255, 214, 120, 0.18)";
+        ctx.fillRect(celda.c * cw2 + 3, celda.f * ch2 + 3, cw2 - 6, ch2 - 6);
+      }
+    } else if (b.fase === "repitiendo") {
+      // El camino ya repetido, y la casilla que toca.
+      ctx.strokeStyle = "rgba(255, 214, 120, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < b.secuencia.length; i++) {
+        const celda = b.secuencia[i];
+        const x = cw2 * (celda.c + 0.5);
+        const y = ch2 * (celda.f + 0.5);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      const objetivo = b.secuencia[Math.min(b.indice, b.secuencia.length - 1)];
+      ctx.strokeStyle = "#ffe08a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(objetivo.c * cw2 + 4, objetivo.f * ch2 + 4, cw2 - 8, ch2 - 8);
+    }
+  }
+
+  function dibujarCoser(b) {
+    // La lona con su costura.
+    ctx.fillStyle = "#c8b189";
+    ctx.fillRect(0, 0, b.ancho, b.alto);
+    ctx.fillStyle = "#b39c74";
+    for (let y = 0; y < b.alto; y += 12) ctx.fillRect(0, y, b.ancho, 2);
+    // La costura: la banda por donde hay que ir.
+    const y = b.bandaY;
+    ctx.fillStyle = "rgba(255, 246, 220, 0.5)";
+    ctx.fillRect(0, y - b.bandaAlto / 2, b.ancho, b.bandaAlto);
+    ctx.strokeStyle = "rgba(120, 90, 55, 0.8)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y - b.bandaAlto / 2);
+    ctx.lineTo(b.ancho, y - b.bandaAlto / 2);
+    ctx.moveTo(0, y + b.bandaAlto / 2);
+    ctx.lineTo(b.ancho, y + b.bandaAlto / 2);
+    ctx.stroke();
+    // El roto: por ahi no se puede pasar.
+    const x = b.rotoX;
+    ctx.fillStyle = "rgba(20, 14, 8, 0.85)";
+    ctx.fillRect(x - b.rotoAncho / 2, y - b.bandaAlto / 2 - 10, b.rotoAncho, b.bandaAlto + 20);
+    ctx.fillStyle = "rgba(245, 225, 170, 0.5)";
+    for (let i = 0; i < 8; i++) {
+      ctx.fillRect(x - b.rotoAncho / 2 + i * 5, y - b.bandaAlto / 2 - 10, 2, b.bandaAlto + 20);
+    }
+    // Las puntadas ya hechas.
+    ctx.fillStyle = "#8a5a2b";
+    for (let i = 0; i < b.puntadas; i++) ctx.fillRect(6 + i * 7, y - 2, 4, 4);
+  }
+
+  function dibujarNoMirar(b) {
+    // El campo, y el arbol de la vida al fondo.
+    ctx.fillStyle = "#1d2430";
+    ctx.fillRect(0, 0, b.ancho, b.alto);
+    ctx.fillStyle = "#2c3a4c";
+    ctx.beginPath();
+    ctx.moveTo(b.ancho / 2, 30);
+    ctx.lineTo(b.ancho / 2 + 26, 96);
+    ctx.lineTo(b.ancho / 2 - 26, 96);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#3a5068";
+    ctx.beginPath();
+    ctx.arc(b.ancho / 2, 34, 22, 0, Math.PI * 2);
+    ctx.fill();
+    // El vapor de tinieblas, que sube desde atras.
+    const nivel = b.vapor;
+    const alto = b.alto * nivel;
+    const vapor = ctx.createLinearGradient(0, b.alto, 0, b.alto - alto);
+    vapor.addColorStop(0, "rgba(6, 8, 12, 0.95)");
+    vapor.addColorStop(0.7, "rgba(12, 16, 24, 0.8)");
+    vapor.addColorStop(1, "rgba(20, 26, 36, 0.2)");
+    ctx.fillStyle = vapor;
+    ctx.fillRect(0, b.alto - alto, b.ancho, alto);
+  }
+
   function dibujar(b) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, b.ancho, b.alto);
     if (b.tipo === "proteger") dibujarProteger(b);
     else if (b.tipo === "esquivar") dibujarEsquivar(b);
     else if (b.tipo === "resistir") dibujarResistir(b);
+    else if (b.tipo === "talar") dibujarTalar(b);
+    else if (b.tipo === "minar") dibujarMinar(b);
+    else if (b.tipo === "coser") dibujarCoser(b);
+    else if (b.tipo === "no_mirar") dibujarNoMirar(b);
     else dibujarLiberarse(b);
+    // En las labores el corazon es la herramienta, no el heroe: se dibuja
+    // igual, pero sin el latido del combate.
     corazon(b.jugador, b.golpe > 0 || b.acierto > 0);
   }
 
@@ -268,7 +430,12 @@ export function crearRetoUI({ entrada, ui, audio }) {
     const v = Math.max(0, b.vida / b.vidaMax);
     barraVida.style.width = v * 100 + "%";
     barraVida.style.background = v > 0.5 ? "#8fd19e" : v > 0.25 ? "#e6b85c" : "#e2483d";
-    const avance = b.tipo === "liberarse" ? b.logrados / b.necesarias : Math.min(1, b.tiempo / b.duracion);
+    let avance;
+    if (b.tipo === "liberarse") avance = b.logrados / b.necesarias;
+    else if (b.tipo === "talar") avance = b.acierto / b.golpes;
+    else if (b.tipo === "minar") avance = b.rondasHechas / b.rondas;
+    else if (b.tipo === "coser") avance = Math.min(1, b.puntadas / 26);
+    else avance = Math.min(1, b.tiempo / b.duracion);
     barraTiempo.style.width = avance * 100 + "%";
   }
 
@@ -335,7 +502,7 @@ export function crearRetoUI({ entrada, ui, audio }) {
         ultimo = ahora;
         if (pausado || terminado) return;
         const e = entrada.actualizar();
-        batalla.actualizar(dt, e.moverX, -e.moverY);
+        batalla.actualizar(dt, e.moverX, -e.moverY, entrada.consumirAccion());
         const bloqueadas = batalla.bloqueadas || 0;
         if (bloqueadas > bloqueadasPrevias) {
           bloqueadasPrevias = bloqueadas;
