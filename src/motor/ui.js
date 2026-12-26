@@ -29,6 +29,7 @@ export function crearInterfaz({ audio } = {}) {
     titulo: $("titulo"),
     menu: $("menu"),
     diario: $("diario"),
+    crisis: $("crisis"),
     final: $("final"),
     error: $("error")
   };
@@ -263,7 +264,7 @@ export function crearInterfaz({ audio } = {}) {
     el.dialogo.classList.add("oculto");
   }
 
-  async function reproducir(dialogo, { textoDe, alMostrar, alElegir, alTerminar }) {
+  async function reproducir(dialogo, { textoDe, alMostrar, alElegir, alTerminar, alLeer }) {
     const lineas = dialogo.lineas.slice();
     for (let i = 0; i < lineas.length; i++) {
       const linea = lineas[i];
@@ -277,6 +278,9 @@ export function crearInterfaz({ audio } = {}) {
       }
       if (alMostrar) await alMostrar(linea);
       await mostrarLinea(linea, textoDe(linea));
+      // Al terminar de leer la línea: aquí es donde ocurre la crisis, con la
+      // línea ya leída.
+      if (alLeer) await alLeer(linea);
     }
     ocultarDialogo();
     if (alTerminar) await alTerminar();
@@ -331,7 +335,7 @@ export function crearInterfaz({ audio } = {}) {
     });
   }
 
-  function diario({ entradas, inventario, stats }) {
+  function diario({ entradas, inventario, stats, versiculos = [], ecos = [] }) {
     const caja = $("diario-contenido");
     caja.innerHTML = "";
     const bloque = (titulo, nodos) => {
@@ -362,6 +366,31 @@ export function crearInterfaz({ audio } = {}) {
       return d;
     });
     bloque("Lo que has vivido", items);
+    // Los versículos que llevas leídos: son la munición de las crisis.
+    const vers = versiculos.map((v) => {
+      const d = document.createElement("div");
+      d.className = "diario-item";
+      const r = document.createElement("span");
+      r.className = "ref";
+      r.textContent = v.referencia || v.ref;
+      const t = document.createElement("span");
+      t.className = "txt";
+      t.textContent = v.texto || "";
+      d.append(r, t);
+      return d;
+    });
+    bloque("Los versículos que llevas", vers);
+    // Las frases que te deja el juego cuando ganas una crisis.
+    const ecosNodos = ecos.map((eco) => {
+      const d = document.createElement("div");
+      d.className = "diario-item";
+      const t = document.createElement("span");
+      t.className = "txt";
+      t.textContent = eco;
+      d.appendChild(t);
+      return d;
+    });
+    bloque("Lo que el juego te repite", ecosNodos);
     const inv = inventario.map((id) => {
       const d = document.createElement("div");
       d.className = "diario-item";
@@ -383,6 +412,73 @@ export function crearInterfaz({ audio } = {}) {
     return new Promise((resolver) => {
       $("diario-cerrar").onclick = () => {
         el.diario.classList.add("oculto");
+        resolver();
+      };
+    });
+  }
+
+  // ---------- Crisis ----------
+  // Elegir un versículo de los ya leídos. Devuelve { tipo: "versiculo", ref }
+  // o { tipo: "diario" } o { tipo: "rendirse" }.
+  function crisis({ encabezado, texto, opciones, eco, puedeConsultar = true, puedeRendirse = true }) {
+    $("crisis-titulo").textContent = encabezado || "";
+    $("crisis-texto").textContent = texto || "";
+    const caja = $("crisis-versiculos");
+    caja.innerHTML = "";
+    const ecoNodo = $("crisis-eco");
+    ecoNodo.textContent = eco || "";
+    ecoNodo.classList.toggle("oculto", !eco);
+    $("crisis-resultado").classList.add("oculto");
+    $("crisis-continuar").classList.add("oculto");
+    $("crisis-acciones").classList.remove("oculto");
+    $("crisis-diario").classList.toggle("oculto", !puedeConsultar);
+    $("crisis-rendirse").classList.toggle("oculto", !puedeRendirse);
+    el.crisis.classList.remove("oculto");
+    return new Promise((resolver) => {
+      const terminar = (resultado) => {
+        el.crisis.classList.add("oculto");
+        resolver(resultado);
+      };
+      (opciones || []).forEach((op) => {
+        const b = document.createElement("button");
+        const ref = document.createElement("span");
+        ref.className = "ref";
+        ref.textContent = op.referencia || op.ref;
+        const txt = document.createElement("span");
+        txt.className = "txt";
+        txt.textContent = op.texto || "";
+        b.append(ref, txt);
+        b.addEventListener("click", () => terminar({ tipo: "versiculo", ref: op.ref }));
+        caja.appendChild(b);
+      });
+      $("crisis-diario").onclick = () => terminar({ tipo: "diario" });
+      $("crisis-rendirse").onclick = () => terminar({ tipo: "rendirse" });
+    });
+  }
+
+  // El resultado de la crisis: qué pasó con el versículo que elegiste.
+  function crisisResultado({ texto, eco, elegido }) {
+    const resultado = $("crisis-resultado");
+    resultado.textContent = texto || "";
+    resultado.classList.remove("oculto");
+    // El versículo que elegiste se queda marcado: se ve cuál fue.
+    const botones = $("crisis-versiculos").querySelectorAll("button");
+    for (const b of botones) {
+      b.disabled = true;
+      const ref = b.querySelector(".ref");
+      if (elegido && ref && ref.textContent === elegido) b.classList.add("elegido");
+    }
+    const ecoNodo = $("crisis-eco");
+    ecoNodo.textContent = eco || "";
+    ecoNodo.classList.toggle("oculto", !eco);
+    $("crisis-acciones").classList.add("oculto");
+    const boton = $("crisis-continuar");
+    boton.classList.remove("oculto");
+    el.crisis.classList.remove("oculto");
+    return new Promise((resolver) => {
+      boton.onclick = () => {
+        boton.classList.add("oculto");
+        el.crisis.classList.add("oculto");
         resolver();
       };
     });
@@ -669,6 +765,8 @@ export function crearInterfaz({ audio } = {}) {
     titulo,
     menu,
     diario,
+    crisis,
+    crisisResultado,
     final,
     cuenta,
     estadisticas,

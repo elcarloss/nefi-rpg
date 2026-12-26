@@ -31,6 +31,8 @@ import { crearVisitas } from "./motor/visitas.js";
 import { crearUbicacion } from "./motor/ubicacion.js";
 import { esAdministrador } from "./motor/estadisticas.js";
 import { crearRetoUI } from "./motor/retoUI.js";
+import { opcionesParaCrisis, SITUACIONES, referenciaDeVersiculo, textoDeVersiculo } from "./motor/versiculos.js";
+import { rezar, rendirse, consultarDiario } from "./motor/rezar.js";
 
 const visitas = crearVisitas();
 // La ubicación solo se pide cuando el jugador lo elige: el módulo no hace
@@ -945,7 +947,96 @@ function aplicarAspecto() {
   cambiarAspecto(J.aspectoDe(G.estado) || ROPA_NORMAL);
 }
 
-async function reproducirDialogo(dialogo) {
+// Los versículos que el jugador acaba de leer quedan disponibles para rezar:
+// un versículo citado o apuntado en el diario.
+function desbloquearVersiculosDeLinea(linea) {
+  if (linea.v) {
+    const [c, a, b] = linea.v;
+    for (let n = a; n <= (b || a); n++) J.desbloquearVersiculo(G.estado, `${c}:${n}`);
+  }
+  if (linea.ef && linea.ef.diario && linea.ef.diario.ref) {
+    J.desbloquearVersiculo(G.estado, linea.ef.diario.ref);
+  }
+}
+
+// Los versículos que llevas encima, para el diario.
+function versiculosParaDiario() {
+  return J.versiculosDe(G.estado).map((ref) => ({
+    ref,
+    referencia: referenciaDeVersiculo(ref),
+    texto: textoDeVersiculo(ref)
+  }));
+}
+
+// La crisis: hay que rezar un versículo de los ya leídos. Si aciertas, la fe
+// sube y te quedas con un eco que el juego te repetirá después; si fallas, la
+// crisis te golpea. Consultar el diario cuesta fe, y solo una vez por crisis.
+async function crisisDe(linea, dialogoId) {
+  const situacion = linea.crisis.situacion;
+  const datos = SITUACIONES[situacion];
+  if (!datos) return;
+  const id = `${dialogoId || "dialogo"}:${situacion}`;
+  if (J.crisisResuelta(G.estado, id)) return;
+  const desbloqueados = J.versiculosDe(G.estado);
+  const opciones = opcionesParaCrisis(situacion, desbloqueados);
+  // Si el jugador todavía no ha leído el versículo que responde, no hay crisis:
+  // no se le puede pedir que acierte lo que no conoce.
+  if (!opciones.length) return;
+  J.marcarCrisis(G.estado, id);
+  for (;;) {
+    const op = await ui.crisis({
+      encabezado: datos.titulo,
+      texto: linea.crisis.texto || "",
+      opciones,
+      eco: (G.estado.ecos || []).includes(datos.eco) ? datos.eco : "",
+      puedeConsultar: !J.crisisConsultada(G.estado, id),
+      puedeRendirse: true
+    });
+    if (op.tipo === "diario") {
+      const coste = consultarDiario();
+      J.marcarConsulta(G.estado, id);
+      J.aplicarFe(G.estado, coste.fe);
+      actualizarHud();
+      guardarProgreso();
+      await ui.diario({
+        entradas: G.estado.diario,
+        inventario: G.estado.inventario,
+        stats: G.estado,
+        versiculos: versiculosParaDiario(),
+        ecos: G.estado.ecos || []
+      });
+      continue;
+    }
+    if (op.tipo === "rendirse") {
+      const r = rendirse();
+      J.aplicarFe(G.estado, r.fe);
+      actualizarHud();
+      guardarProgreso();
+      await ui.crisisResultado({ texto: "No rezas. La crisis te golpea y te quedas sin fuerzas." });
+      break;
+    }
+    const r = rezar(desbloqueados, situacion, op.ref);
+    J.aplicarFe(G.estado, r.fe);
+    if (r.acierto) J.registrarEco(G.estado, r.eco);
+    actualizarHud();
+    guardarProgreso();
+    await ui.crisisResultado(
+      r.acierto
+        ? {
+            texto: "Ese versículo era el justo. La fe te sostiene y la crisis se calma.",
+            eco: r.eco,
+            elegido: referenciaDeVersiculo(op.ref)
+          }
+        : {
+            texto: "Ese versículo no es el que hace falta. La crisis te golpea.",
+            elegido: referenciaDeVersiculo(op.ref)
+          }
+    );
+    break;
+  }
+}
+
+async function reproducirDialogo(dialogo, id) {
   // Cada diálogo empieza de cero: quien habla vuelve a saludar.
   G.saludados = new Set();
   try {
@@ -1014,6 +1105,11 @@ async function reproducirDialogo(dialogo) {
         if (ef && ef.aspecto) aplicarAspecto();
         actualizarHud();
       },
+      alLeer: async (linea) => {
+        // Lo que el jugador acaba de leer queda disponible para rezar.
+        desbloquearVersiculosDeLinea(linea);
+        if (linea.crisis) await crisisDe(linea, id);
+      },
       alTerminar: async () => {
         G.enfoque = null;
         G.enfoqueAjuste = 0;
@@ -1074,7 +1170,7 @@ async function jugarReto(reto) {
   for (;;) {
     G.modo = "dialogo";
     const intro = J.obtenerDialogo(reto.intro);
-    if (intro) await reproducirDialogo(intro);
+    if (intro) await reproducirDialogo(intro, reto.intro);
     G.modo = "reto";
     const resultado = await retoUI.jugar(reto);
     if (resultado === "salir") {
@@ -1084,7 +1180,7 @@ async function jugarReto(reto) {
     if (resultado === "ganado") {
       G.modo = "dialogo";
       const exito = J.obtenerDialogo(reto.exito);
-      if (exito) await reproducirDialogo(exito);
+      if (exito) await reproducirDialogo(exito, reto.exito);
       J.superarReto(G.estado);
       if (!J.eventosCompletos(G.estado)) {
         // El reto iba al inicio del paso: todavía faltan sus eventos.
@@ -1098,7 +1194,7 @@ async function jugarReto(reto) {
     }
     G.modo = "dialogo";
     const fallo = J.obtenerDialogo(reto.fallo);
-    if (fallo) await reproducirDialogo(fallo);
+    if (fallo) await reproducirDialogo(fallo, reto.fallo);
     const op = await ui.menu(
       [
         { id: "reintentar", texto: "Intentar de nuevo", principal: true },
@@ -1139,7 +1235,7 @@ async function dispararEvento(evento, tipo, id) {
   ui.mostrarPrompt(null);
   G.objetivoCercano = null;
   const dialogo = J.obtenerDialogo(evento.dialogo);
-  if (dialogo) await reproducirDialogo(dialogo);
+  if (dialogo) await reproducirDialogo(dialogo, evento.dialogo);
   if (tipo !== "oracion") {
     G.estado.progreso += suma;
     await resolverPaso();
@@ -1198,12 +1294,22 @@ async function terminarCapitulo() {
   await revisarRetoPendiente();
 }
 
+// Los ecos que se ganan en las crisis: frases que el juego te repite y que
+// se quedan contigo hasta el final.
+function parrafosDeEcos() {
+  const ecos = G.estado.ecos || [];
+  if (!ecos.length) return [];
+  const salida = ["Las frases que el juego te ha repetido durante el camino:"];
+  for (const eco of ecos) salida.push("«" + eco + "»");
+  return salida;
+}
+
 async function mostrarFinal() {
   G.modo = "final";
   await ui.fundido(true, 700);
   ui.mostrarHud(false);
   const op = await ui.final({
-    parrafos: TEXTO_FINAL,
+    parrafos: TEXTO_FINAL.concat(parrafosDeEcos()),
     stats: G.estado,
     acciones: [
       { id: "titulo", texto: "Volver al título", principal: true },
@@ -1323,7 +1429,13 @@ async function abrirMenu() {
 async function abrirDiario() {
   if (G.modo !== "jugando") return;
   G.modo = "diario";
-  await ui.diario({ entradas: G.estado.diario, inventario: G.estado.inventario, stats: G.estado });
+  await ui.diario({
+    entradas: G.estado.diario,
+    inventario: G.estado.inventario,
+    stats: G.estado,
+    versiculos: versiculosParaDiario(),
+    ecos: G.estado.ecos || []
+  });
   G.modo = "jugando";
 }
 
@@ -2155,6 +2267,7 @@ window.__juegoApi = {
   CAPITULOS,
   resolver: (x, z) => resolver(x, z, 0.4),
   retoUI,
+  reproducirDialogo,
   revisarRetoPendiente
 };
 

@@ -1594,7 +1594,7 @@ export const DIALOGOS = {
       { q: "vecino", t: "¿Quién es este para hablarnos así? Dice que ha visto visiones y que ha leído un libro." },
       { q: "escriba", t: "Los profetas de antaño fueron apedreados por menos. Que se calle." },
       { narracion: true, v: [1, 19], cita: true },
-      { narracion: true, v: [1, 20], cita: true, sonido: "tension" },
+      { narracion: true, v: [1, 20], cita: true, sonido: "tension", crisis: { situacion: "temor", texto: "La plaza se llena de gente que grita. Lehi está solo ante el pueblo, y le tiembla la voz. Tú también tiemblas." } },
       {
         eleccion: [
           {
@@ -1983,7 +1983,7 @@ export const DIALOGOS = {
   c3_amenaza: {
     lineas: [
       { narracion: true, t: "Lamán entra en la casa de Labán a por los anales de las planchas de bronce.", ref: "1 Nefi 3:12", enfocar: "laban" },
-      { narracion: true, v: [3, 13], cita: true, gesto: { laban: "reprender" }, sonido: "tension" },
+      { narracion: true, v: [3, 13], cita: true, gesto: { laban: "reprender" }, sonido: "tension", crisis: { situacion: "miedo", texto: "Labán amenaza con matarte. Estás dentro de su casa, sin salida, y a tu lado Lamán tiembla." } },
       { q: "laban", t: "¡Fuera de mi presencia! No tendrás los anales. Eres un ladrón, y te voy a matar." },
       { narracion: true, v: [3, 14], cita: true, gesto: { laban: "quieto" } },
       { q: "laman", t: "¡Quiere matarme! No volveré a entrar ahí. Volvamos con nuestro padre al desierto." },
@@ -2103,7 +2103,7 @@ export const DIALOGOS = {
   },
   c4_espiritu: {
     lineas: [
-      { narracion: true, v: [4, 10], cita: true, sonido: "tension" },
+      { narracion: true, v: [4, 10], cita: true, sonido: "tension", crisis: { situacion: "duda", texto: "La voz del Espíritu te aprieta el pecho: «mátalo». Pero tu propia voz dice que nunca has derramado sangre." } },
       {
         eleccion: [
           {
@@ -2155,7 +2155,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, v: [4, 30], cita: true, enfocar: "zoram" },
       { narracion: true, v: [4, 31], cita: true },
-      { narracion: true, v: [4, 32], cita: true },
+      { narracion: true, v: [4, 32], cita: true, crisis: { situacion: "confianza", texto: "Zoram no te cree. Cree que eres Labán, y si lo convences te matará. Tienes que decirlo con la voz temblando." } },
       {
         eleccion: [
           {
@@ -2436,7 +2436,7 @@ export const DIALOGOS = {
   c7_atado: {
     lineas: [
       { narracion: true, t: "Las cuerdas aprietan tus muñecas y tus tobillos. Los rebelados se alejan sin mirar atrás.", ef: { diario: { ref: "1 Nefi 7:16-18", texto: "Los hermanos de Nefi lo ataron y lo abandonaron en el desierto. Nefi clamó al Señor pidiendo que lo librara de las manos de sus hermanos." } } },
-      { narracion: true, v: [7, 17], cita: true },
+      { narracion: true, v: [7, 17], cita: true, crisis: { situacion: "peligro", texto: "Solo, atado, en el desierto. Los animales salvajes huelen la sangre. Tienes que clamar al Señor." } },
       {
         eleccion: [
           {
@@ -2672,7 +2672,7 @@ export const DIALOGOS = {
   c8_preocupacion: {
     lineas: [
       { narracion: true, t: "De vuelta en el campamento, tu padre te espera con el rostro serio." },
-      { narracion: true, v: [8, 36], cita: true },
+      { narracion: true, v: [8, 36], cita: true, crisis: { situacion: "afliccion", texto: "Tu padre llora sobre sus hijos. Teme que la ira del Señor los destruya, y tú no sabes qué decir." } },
       {
         eleccion: [
           {

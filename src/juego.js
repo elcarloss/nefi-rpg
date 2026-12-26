@@ -2,6 +2,7 @@
 import { CAPITULOS, DIALOGOS, OBJETOS } from "./datos/guion.js";
 import { FICHAS } from "./datos/fichas.js";
 import { TIPOS_RETO, VARIANTES_ESQUIVAR } from "./motor/reto.js";
+import { desbloquearVersiculos as desbloquearRefs, SITUACIONES } from "./motor/versiculos.js";
 import { ESCENAS } from "./datos/mapa.js";
 
 export { OBJETOS };
@@ -21,6 +22,13 @@ export function crearEstado(capitulo = 1) {
     amor: 0,
     inventario: [],
     diario: [],
+    // Los versículos que el jugador ya ha leído: son la munición de las crisis.
+    versiculos: [],
+    // Las frases que el juego te repite cuando ganas una crisis.
+    ecos: [],
+    // Las crisis ya resueltas y las que ya se consultaron en el diario.
+    crisisHechas: [],
+    crisisConsultadas: [],
     // La ropa que lleva Nefi (las ropas de Labán en el capítulo 4); null = la suya.
     aspecto: null,
     // Un paso con reto no se completa hasta que el jugador lo supera.
@@ -212,6 +220,61 @@ export function opcionesDe(linea) {
   return linea.eleccion || [];
 }
 
+// ---------- Versículos y crisis ----------
+
+// El coste de una crisis puede dejar la fe por debajo de cero: si no, al
+// principio de la partida, con la fe a cero, fallar no costaría nada.
+export function aplicarFe(estado, delta) {
+  if (!estado || typeof delta !== "number" || delta === 0) return;
+  estado.fe = (estado.fe || 0) + delta;
+}
+
+// Los versículos que el jugador lleva leídos. Las partidas guardadas antes de
+// esta mecánica no tienen el campo: se devuelve la lista vacía.
+export function versiculosDe(estado) {
+  return estado && Array.isArray(estado.versiculos) ? estado.versiculos : [];
+}
+
+// Se desbloquean los versículos que cubre una referencia. Devuelve si ha
+// entrado alguno nuevo.
+export function desbloquearVersiculo(estado, ref) {
+  if (!estado) return false;
+  if (!Array.isArray(estado.versiculos)) estado.versiculos = [];
+  const antes = estado.versiculos.length;
+  estado.versiculos = desbloquearRefs(ref, estado.versiculos);
+  return estado.versiculos.length !== antes;
+}
+
+// El eco que se gana al acertar una crisis: una frase que el juego repite.
+export function registrarEco(estado, eco) {
+  if (!estado || !eco) return false;
+  if (!Array.isArray(estado.ecos)) estado.ecos = [];
+  if (estado.ecos.includes(eco)) return false;
+  estado.ecos.push(eco);
+  return true;
+}
+
+export function crisisResuelta(estado, id) {
+  return !!(estado && Array.isArray(estado.crisisHechas) && estado.crisisHechas.includes(id));
+}
+
+export function marcarCrisis(estado, id) {
+  if (!estado || !id) return;
+  if (!Array.isArray(estado.crisisHechas)) estado.crisisHechas = [];
+  if (!estado.crisisHechas.includes(id)) estado.crisisHechas.push(id);
+}
+
+// Consultar el diario en una crisis solo se permite una vez.
+export function crisisConsultada(estado, id) {
+  return !!(estado && Array.isArray(estado.crisisConsultadas) && estado.crisisConsultadas.includes(id));
+}
+
+export function marcarConsulta(estado, id) {
+  if (!estado || !id) return;
+  if (!Array.isArray(estado.crisisConsultadas)) estado.crisisConsultadas = [];
+  if (!estado.crisisConsultadas.includes(id)) estado.crisisConsultadas.push(id);
+}
+
 // ---------- Validación del guion ----------
 export function validarGuion(versiculos) {
   const errores = [];
@@ -385,6 +448,15 @@ function validarLinea(l, donde, aviso, versiculos) {
       }
     }
     if (b !== undefined && b < a) aviso(`${donde}: rango de versículos inválido`);
+  }
+  // La crisis: el versículo que hay que rezar en ese momento.
+  if (l.crisis !== undefined) {
+    if (!l.crisis || typeof l.crisis !== "object" || Array.isArray(l.crisis)) {
+      aviso(`${donde}: "crisis" debe ser un objeto`);
+    } else {
+      if (!SITUACIONES[l.crisis.situacion]) aviso(`${donde}: crisis con situación desconocida ${l.crisis.situacion}`);
+      if (l.crisis.texto !== undefined && typeof l.crisis.texto !== "string") aviso(`${donde}: el texto de la crisis debe ser texto`);
+    }
   }
   if (l.ef) validarEfectos(l.ef, donde, aviso);
 }

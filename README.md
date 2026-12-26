@@ -202,9 +202,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7813 comprobaciones, 0 fallos**.
+Estado actual: **7950 comprobaciones, 0 fallos**.
 
-La suite tiene veintisiete secciones:
+La suite tiene veintinueve secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -235,6 +235,8 @@ La suite tiene veintisiete secciones:
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
 | 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
+| 29. El versículo como munición | Que las referencias del diario se lean bien (rangos, listas y capítulos heredados), que cada crisis tenga su versículo, que las opciones sean siempre las mismas, que rezar suba o baje la fe, y que el versículo que responde a cada crisis ya esté leído cuando llega |
+
 | 27. Los detalles finos de la ropa | Que la falda tenga pliegues y orla, la túnica costura y doble cuello, el manto orla y broche, y la manga un puño |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
@@ -260,6 +262,8 @@ src/
                       modelos3d.js: carga y animacion de los modelos .glb de los personajes
                       texturas.js: texturas procedurales de tela, piel, pelo, pelaje, cuero y madera
                       texturasEscenario.js: texturas procedurales del escenario (suelo, piedra, lona, mimbre, barro, madera y hoja)
+                      versiculos.js: qué versículo responde a cada crisis y cómo se leen las referencias
+                      rezar.js: la regla de rezar (acierto, fallo, rendirse y consultar el diario)
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
@@ -750,6 +754,36 @@ citando 1 Nefi 1:15-16:
 Al final del diálogo, Nefi mira al sur, hacia la puerta de la ciudad y el camino del desierto, y
 elige el sur. Es la primera decisión del juego en la que el mundo externo —el comercio, la plata,
 lo que la ciudad ofrece— compite con el propósito de Nefi.
+
+### El versículo como munición
+
+En los momentos duros el juego deja de contar la historia y te la pregunta. Seis veces, en los
+capítulos 1 a 8, se abre una **crisis**: de los versículos que ya has leído eliges el que te
+sostiene, y el juego decide si has acertado.
+
+- **Aciertas**: la fe sube (+2), la crisis se calma y te quedas con un **eco**: una frase que el
+  juego te repite después (aparece en el diario y en la pantalla final).
+- **Fallas**: la crisis te golpea y la fe baja (−2). La fe puede quedar por debajo de cero: dudar
+  también es parte del camino.
+- **Consultas el diario**: te enseña los versículos que llevas, pero cuesta fe (−1) y solo puedes
+  hacerlo una vez por crisis.
+- **Te rindes**: no rezas, y la crisis te golpea igual (−1).
+
+Los versículos se desbloquean al leerlos: los que el juego cita en pantalla y los que anota en el
+diario. En el diario hay ahora un bloque nuevo, *Los versículos que llevas*, que es tu munición.
+
+| Crisis | Situación | Versículo que la responde |
+| --- | --- | --- |
+| La predicación de Lehi en la plaza | Temor | 1 Nefi 1:6 |
+| Labán amenaza con matarte | Miedo | 1 Nefi 3:7 |
+| El Espíritu te aprieta el pecho | Duda | 1 Nefi 4:3 |
+| Zoram no te cree | Confianza | 1 Nefi 4:6 |
+| Atado en el desierto | Peligro | 1 Nefi 7:17 |
+| Tu padre llora sobre sus hijos | Aflicción | 1 Nefi 8:8 |
+
+Las tres opciones que se ofrecen son siempre las mismas para los mismos versículos: el juego no
+tira dados. Los dos distractores son versículos que ya has leído, y el acierto nunca sale
+siempre en el mismo sitio.
 
 ### Decisiones de diseño
 

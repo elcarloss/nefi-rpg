@@ -402,10 +402,10 @@ retrocompatible: los estados viejos no tienen esas claves y el juego usa valores
 
 Cada fase deja el juego mejor y jugable; ninguna depende de que se terminen las anteriores.
 
-| Fase | Qué es | Coste | Entregable |
-| --- | --- | --- | --- |
-| **0. Sensación** | Recortar texto, cámara con intención, gestos al hablar, sonido, HUD con movimiento | 2–3 días | El juego se siente jugable aunque el contenido siga igual |
-| **1. El verso** | `rezar.js` + `versiculos.js`: elegir versículo en 4–6 crisis del cap. 1–8 | 5 días | El gancho único: se gana sabiendo el libro |
+| Fase | Qué es | Coste | Entregable | Estado |
+| --- | --- | --- | --- | --- |
+| **0. Sensación** | Recortar texto, cámara con intención, gestos al hablar, sonido, HUD con movimiento | 2–3 días | El juego se siente jugable aunque el contenido siga igual | Hecha |
+| **1. El verso** | `rezar.js` + `versiculos.js`: elegir versículo en 4–6 crisis del cap. 1–8 | 5 días | El gancho único: se gana sabiendo el libro | Hecha: seis crisis |
 | **2. Las métricas importan** | Estados de la familia + una rama real (cap. 7) | 7 días | Dos partidas distintas en el mismo capítulo |
 | **3. Labores** | `labores.js`: 4 minigames nuevos + 1 labor por capítulo | 7 días | Un reto por episodio, sin Enter |
 | **4. Secretos** | `secretos.js` + 3–5 por escena + diario-colección | 5 días | Razón para explorar |

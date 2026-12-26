@@ -152,6 +152,9 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
   position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
   padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda)); background: rgba(8, 6, 4, 0.55); backdrop-filter: blur(2px);
 }
+/* El diario va por encima del diálogo y de la crisis: se abre mientras el
+   juego habla (por ejemplo, al consultar los versículos en una crisis). */
+#diario { z-index: 55; }
 #titulo { background: linear-gradient(180deg, rgba(8,6,4,0.25), rgba(8,6,4,0.7)); }
 .intro-caja, .titulo-caja, .panel {
   background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.45); border-radius: 16px;
@@ -231,6 +234,33 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 #reto-tiempo { background: var(--oro); }
 #reto-ayuda { color: var(--tenue); font-size: 0.82rem; text-align: center; }
 body.en-reto #tactil-botones { display: none; }
+
+/* Crisis: rezar un versículo de los ya leídos. Va por encima del diálogo
+   (z-index 45) porque se abre en medio de una escena. */
+#crisis {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--segura-arriba)) calc(16px + var(--segura-derecha)) calc(16px + var(--segura-abajo)) calc(16px + var(--segura-izquierda));
+  background: rgba(8, 6, 4, 0.62); backdrop-filter: blur(2px);
+}
+.crisis-caja {
+  background: var(--fondo); border: 1px solid rgba(230, 184, 92, 0.45); border-radius: 16px;
+  box-shadow: var(--sombra); padding: 22px 26px; max-width: 620px; width: 100%;
+  max-height: calc(100vh - 32px - var(--segura-arriba) - var(--segura-abajo)); overflow-y: auto;
+}
+.crisis-etq { color: var(--oro); letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.78rem; }
+.crisis-caja h3 { font-size: 1.35rem; margin: 6px 0 10px; color: var(--oro); }
+#crisis-texto { color: #eadfc6; line-height: 1.55; margin-bottom: 14px; }
+#crisis-versiculos { display: grid; gap: 8px; margin-bottom: 14px; }
+#crisis-versiculos button { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; }
+#crisis-versiculos button .ref { color: var(--tenue); font-size: 0.75rem; }
+#crisis-versiculos button .txt { font-family: Georgia, serif; line-height: 1.4; font-size: 0.95rem; }
+#crisis-versiculos button:disabled { opacity: 0.6; }
+#crisis-versiculos button.elegido { opacity: 1; border-color: var(--oro); background: rgba(230, 184, 92, 0.16); }
+#crisis-eco { border-left: 2px solid var(--oro); padding: 4px 0 4px 10px; margin-bottom: 12px; font-family: Georgia, serif; font-style: italic; color: var(--oro-suave); }
+#crisis-resultado { line-height: 1.55; margin-bottom: 12px; color: #eadfc6; }
+#crisis-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+#crisis-acciones button { flex: 1 1 170px; }
+#crisis-continuar { width: 100%; }
 
 #error, #noscript {
   position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;

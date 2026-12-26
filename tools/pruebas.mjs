@@ -3463,5 +3463,150 @@ const rep = TE.repeticiones(3.5, "piedra");
 comprobar(rep >= 1, "La repeticion de la textura debe ser al menos 1");
 console.log("   texturas del escenario: " + rolesEscenario.length + " (" + rolesEscenario.join(", ") + ")");
 
+// ---------- 28. El versículo como munición ----------
+seccion("29. El versículo como munición");
+const V = await import("../src/motor/versiculos.js");
+const R = await import("../src/motor/rezar.js");
+
+// Las referencias del diario se leen como el juego las escribe.
+comprobar(V.parsearReferencia("1 Nefi 1:6").join() === "1:6", "Una referencia simple debe dar una sola clave");
+comprobar(V.parsearReferencia("1 Nefi 1:5-14").join() === "1:6,1:8,1:9,1:10,1:11,1:13,1:14",
+  "Un rango debe dar los versículos que existen: " + V.parsearReferencia("1 Nefi 1:5-14").join());
+comprobar(V.parsearReferencia("1 Nefi 7:6-7, 15-16").join() === "7:6,7:7,7:15,7:16",
+  "La lista debe heredar el capitulo: " + V.parsearReferencia("1 Nefi 7:6-7, 15-16").join());
+comprobar(V.parsearReferencia("1 Nefi 3:5, 7").join() === "3:5,3:7",
+  "Un versículo suelto debe heredar el capitulo: " + V.parsearReferencia("1 Nefi 3:5, 7").join());
+comprobar(V.parsearReferencia("1 Nefi 3:5, 7:8-9").join() === "3:5,7:8,7:9",
+  "Un capitulo explicito debe cambiar: " + V.parsearReferencia("1 Nefi 3:5, 7:8-9").join());
+comprobar(V.parsearReferencia("1 Nefi 3:3").length === 0, "Un versiculo que no existe no debe aparecer");
+comprobar(V.parsearReferencia("").length === 0, "Una referencia vacia no da versiculos");
+comprobar(V.parsearReferencia(null).length === 0, "Una referencia nula no da versiculos");
+
+// Cada crisis tiene su versiculo, y ese versiculo no sirve para otra.
+for (const [situacion, datos] of Object.entries(V.SITUACIONES)) {
+  comprobar(!!datos.versiculo, "La situacion " + situacion + " necesita un versiculo");
+  comprobar(!!datos.eco, "La situacion " + situacion + " necesita un eco");
+  comprobar(V.existeVersiculo(datos.versiculo), "El versiculo " + datos.versiculo + " no existe en el texto");
+  comprobar(V.acierta(datos.versiculo, situacion), "El versiculo " + datos.versiculo + " debe responder a " + situacion);
+  comprobar(!V.acierta(datos.versiculo, situacion === "miedo" ? "temor" : "miedo"),
+    "El versiculo " + datos.versiculo + " no debe responder a otra situacion");
+  comprobar(V.TEMAS[datos.versiculo].length === 1, "El versiculo " + datos.versiculo + " debe tener un solo tema");
+}
+
+// Las opciones de una crisis: el acierto y dos distractores, siempre igual.
+const leidos = ["1:6", "3:7", "4:3", "4:6", "7:17", "8:8", "1:18", "2:4", "3:13"];
+for (const situacion of Object.keys(V.SITUACIONES)) {
+  const opciones = V.opcionesParaCrisis(situacion, leidos);
+  comprobar(opciones.length === 3, "La crisis " + situacion + " deberia dar tres opciones y da " + opciones.length);
+  const aciertos = opciones.filter((o) => o.correcta);
+  comprobar(aciertos.length === 1, "La crisis " + situacion + " debe tener un solo acierto");
+  comprobar(aciertos[0] && aciertos[0].ref === V.SITUACIONES[situacion].versiculo,
+    "El acierto de " + situacion + " debe ser " + V.SITUACIONES[situacion].versiculo);
+  for (const op of opciones) comprobar(!!op.texto && op.texto.length > 0, "La opcion " + op.ref + " debe tener texto");
+  const otra = V.opcionesParaCrisis(situacion, leidos);
+  comprobar(opciones.map((o) => o.ref).join() === otra.map((o) => o.ref).join(),
+    "Las opciones de " + situacion + " deben ser siempre las mismas");
+}
+// Sin el versiculo que responde no hay crisis que se pueda resolver.
+comprobar(V.opcionesParaCrisis("temor", ["1:18", "2:4"]).length === 0,
+  "Sin el versiculo justo no hay opciones");
+comprobar(V.opcionesParaCrisis("inventada", leidos).length === 0, "Una situacion inventada no da opciones");
+
+// Rezar: el acierto sube la fe y deja un eco; el fallo la baja.
+const rAcierto = R.rezar(leidos, "temor", "1:6");
+comprobar(rAcierto.acierto === true, "El versiculo justo debe ser un acierto");
+comprobar(rAcierto.fe === 2, "El acierto debe subir la fe: " + rAcierto.fe);
+comprobar(rAcierto.eco === V.SITUACIONES.temor.eco, "El acierto debe dejar el eco de la situacion");
+const rFallo = R.rezar(leidos, "temor", "1:18");
+comprobar(rFallo.acierto === false, "Un versiculo que no responde es un fallo");
+comprobar(rFallo.fe === -2, "El fallo debe bajar la fe: " + rFallo.fe);
+comprobar(!rFallo.eco, "El fallo no deja eco");
+const rInvalido = R.rezar(leidos, "inventada", "1:6");
+comprobar(rInvalido.invalido === true && rInvalido.fe === 0, "Una situacion que no existe no cambia nada");
+const rBloqueado = R.rezar(leidos, "temor", "9:9");
+comprobar(rBloqueado.invalido === true && rBloqueado.fe === 0, "Un versiculo no leido no puede ser acierto");
+const rRendicion = R.rendirse();
+comprobar(rRendicion.rendido === true && rRendicion.fe === -1, "Rendirse cuesta fe");
+comprobar(!rRendicion.eco, "Rendirse no deja eco");
+const rConsulta = R.consultarDiario();
+comprobar(rConsulta.consultado === true && rConsulta.fe === -1, "Consultar el diario cuesta fe");
+
+// El estado de la partida guarda los versiculos, los ecos y las crisis.
+const estadoCrisis = J.crearEstado(1);
+comprobar(Array.isArray(estadoCrisis.versiculos) && estadoCrisis.versiculos.length === 0, "La partida empieza sin versiculos");
+comprobar(J.desbloquearVersiculo(estadoCrisis, "1 Nefi 1:5-14"), "Las referencias del diario desbloquean versiculos");
+comprobar(estadoCrisis.versiculos.includes("1:6"), "El versiculo 1:6 debe quedar desbloqueado");
+comprobar(!J.desbloquearVersiculo(estadoCrisis, "1 Nefi 1:6"), "Un versiculo ya desbloqueado no se repite");
+comprobar(J.registrarEco(estadoCrisis, "Un eco"), "El eco se guarda en la partida");
+comprobar(!J.registrarEco(estadoCrisis, "Un eco"), "Un eco repetido no se guarda dos veces");
+comprobar(!J.crisisResuelta(estadoCrisis, "c1_predica:temor"), "Una crisis sin resolver no esta resuelta");
+J.marcarCrisis(estadoCrisis, "c1_predica:temor");
+comprobar(J.crisisResuelta(estadoCrisis, "c1_predica:temor"), "La crisis resuelta se recuerda");
+comprobar(!J.crisisConsultada(estadoCrisis, "c1_predica:temor"), "La consulta del diario se recuerda");
+J.marcarConsulta(estadoCrisis, "c1_predica:temor");
+comprobar(J.crisisConsultada(estadoCrisis, "c1_predica:temor"), "La consulta del diario se recuerda");
+// Fallar una crisis tiene que notarse: con la fe a cero, si no, no costaria nada.
+const estadoFallo = J.crearEstado(1);
+J.aplicarFe(estadoFallo, -2);
+comprobar(estadoFallo.fe === -2, "Fallar una crisis debe dejar la fe en negativo: " + estadoFallo.fe);
+J.aplicarFe(estadoFallo, 2);
+comprobar(estadoFallo.fe === 0, "La fe vuelve a cero tras acertar: " + estadoFallo.fe);
+
+// Las crisis del guion: seis, y el versiculo que responde ya esta leido
+// cuando llegan.
+function lineasDeDialogo(dialogo) {
+  const salida = [];
+  for (const linea of dialogo.lineas) {
+    if (linea.eleccion) {
+      for (const op of linea.eleccion) for (const s of op.sigue || []) salida.push(s);
+      continue;
+    }
+    salida.push(linea);
+  }
+  return salida;
+}
+const leidosPorCapitulo = new Map();
+const crisisVistas = [];
+for (const cap of CAPITULOS) {
+  const leidos = new Set(leidosPorCapitulo.get(cap.id - 1) || []);
+  for (const paso of cap.pasos) {
+    for (const evento of paso.eventos || []) {
+      const dialogo = DIALOGOS[evento.dialogo];
+      if (!dialogo) continue;
+      for (const linea of lineasDeDialogo(dialogo)) {
+        if (linea.v) {
+          const [c, a, b] = linea.v;
+          for (let n = a; n <= (b || a); n++) leidos.add(c + ":" + n);
+        }
+        if (linea.ef && linea.ef.diario) {
+          for (const clave of V.parsearReferencia(linea.ef.diario.ref)) leidos.add(clave);
+        }
+        if (linea.crisis) {
+          const situacion = linea.crisis.situacion;
+          crisisVistas.push({ id: evento.dialogo, situacion });
+          comprobar(!!V.SITUACIONES[situacion], "La crisis de " + evento.dialogo + " tiene una situacion desconocida: " + situacion);
+          comprobar(!!linea.crisis.texto && linea.crisis.texto.length > 0, "La crisis de " + evento.dialogo + " necesita su texto");
+          const justo = V.SITUACIONES[situacion] && V.SITUACIONES[situacion].versiculo;
+          comprobar(leidos.has(justo), "En la crisis " + situacion + " (" + evento.dialogo + ") el versiculo " + justo + " todavia no se ha leido");
+          comprobar(V.opcionesParaCrisis(situacion, Array.from(leidos)).length === 3,
+            "En la crisis " + situacion + " (" + evento.dialogo + ") no hay tres opciones");
+        }
+      }
+    }
+  }
+  leidosPorCapitulo.set(cap.id, new Set(leidos));
+}
+comprobar(crisisVistas.length === 6, "El juego deberia tener seis crisis y tiene " + crisisVistas.length);
+const capitulosDeCrisis = new Set();
+for (const c of crisisVistas) {
+  for (const cap of CAPITULOS) {
+    for (const paso of cap.pasos) {
+      for (const evento of paso.eventos || []) if (evento.dialogo === c.id) capitulosDeCrisis.add(cap.id);
+    }
+  }
+}
+comprobar([...capitulosDeCrisis].every((id) => id <= 8), "Las crisis deberian estar en los capitulos 1 a 8: " + [...capitulosDeCrisis].join(", "));
+console.log("   crisis: " + crisisVistas.length + " (" + crisisVistas.map((c) => c.situacion).join(", ") + ")");
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);
