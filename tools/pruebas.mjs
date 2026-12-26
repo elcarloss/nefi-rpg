@@ -422,6 +422,12 @@ for (const efecto of efectosUsados) {
 }
 console.log("   efectos de sonido en el guion: " + [...efectosUsados].sort().join(", "));
 
+// Los sonidos de la sensacion del juego: las partidas que suben y bajan, el
+// golpe, los pasos y el crujido del barco.
+for (const efecto of ["sube", "baja", "golpe", "pasoSuave", "crujido"]) {
+  comprobar(typeof motorAudio[efecto] === "function", "El motor de audio necesita el sonido '" + efecto + "'");
+}
+
 // Los capitulos 5 a 8 deben tener al menos cinco pasos cada uno.
 for (const id of [5, 6, 7, 8]) {
   const cap = CAPITULOS.find((c) => c.id === id);
@@ -1703,6 +1709,32 @@ comprobar(
 const indexHtml = fs.readFileSync(path.resolve("index.html"), "utf8");
 comprobar(indexHtml.includes('id="reto-vida-etiqueta"') && indexHtml.includes('id="reto-tiempo-etiqueta"'), "Las barras del reto deben poder cambiar de nombre");
 
+// ---------- La sensación del juego ----------
+// La cámara encuadra a quien habla, los personajes se giran y saludan, el
+// texto se escribe con un cursor y solo dice "continuar" cuando está entero,
+// el objetivo se escribe solo y las barras se mueven con sonido.
+seccion("28. La sensación: cámara, gestos, texto y HUD");
+comprobar(mainReto.includes("G.enfoque = foco") && mainReto.includes("yawParaEncuadre"),
+  "La cámara debe encuadrar a quien habla");
+comprobar(mainReto.includes("mirarA(") && mainReto.includes("saludarA("),
+  "El que habla debe volverse hacia Nefi y saludar");
+comprobar(mainReto.includes("function sacudir") && mainReto.includes("sacudir(0.22)"),
+  "La cámara debe temblar cuando te golpean");
+comprobar(mainReto.includes("audio.pasoSuave()"), "Caminar debe sonar");
+comprobar(mainReto.includes("audio.crujido()"), "El barco debe crujir en la travesía");
+const uiJs = fs.readFileSync(path.resolve("src/motor/ui.js"), "utf8");
+comprobar(uiJs.includes('el.dlgContinuar.classList.add("oculto")'),
+  "El indicador de continuar solo aparece cuando la línea está entera");
+comprobar(uiJs.includes('el.dlgTexto.classList.add("escribiendo")'),
+  "El texto debe escribirse con un cursor");
+comprobar(uiJs.includes("escribirObjetivo"), "El objetivo debe escribirse letra a letra");
+comprobar(uiJs.includes('caja.classList.add(sube ? "subio" : "bajo")'),
+  "Las barras deben animarse también cuando bajan");
+const estilosJs = fs.readFileSync(path.resolve("estilos.css"), "utf8");
+comprobar(estilosJs.includes("#dlg-texto.escribiendo::after") && estilosJs.includes(".stat.bajo b"),
+  "Los estilos deben tener el cursor del texto y la animación de las barras");
+console.log("   sensación: cámara, gestos, cursor, objetivo y barras");
+
 // ---------- 15. La música ----------
 seccion("15. La música: pistas nuevas, acción e intensidad");
 const { TEMAS, partituraDe, crearAmbientes } = await import("../src/motor/ambientes.js");
@@ -2416,7 +2448,8 @@ comprobar(mainReto.includes("actualizarCaminantes(dt)"), "El bucle debe actualiz
 const enTomar = mainReto.indexOf("function tomarBarra");
 comprobar(enTomar >= 0 && mainReto.indexOf('crearAgarre(npc, "der"', enTomar) > 0, "Los caminantes deben tomar la barra con la mano derecha");
 comprobar(mainReto.includes("frutoCercano") && mainReto.includes("darFruto"), "Los caminantes deben tomar un fruto del árbol y comérselo");
-comprobar(mainReto.includes('G.claveEscena === "tienda" && linea.q'), "En la tienda, la cámara debe centrarse en el que habla");
+comprobar(mainReto.includes("const hablante = linea.q && posicionDe(linea.q)"), "La cámara debe centrarse en el que habla, en cualquier escena");
+comprobar(mainReto.includes('G.claveEscena === "tienda"'), "En la tienda, la cámara se abre a un lado si Nefi tapa al que habla");
 
 console.log("   pláticas en la tienda: " + pasosTienda.length + " pasos en " + capitulosTienda.size + " capítulos; caminantes de la barra: " + idsCaminantes.join(", "));
 

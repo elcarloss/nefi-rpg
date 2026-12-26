@@ -83,7 +83,9 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 .stat { display: flex; align-items: baseline; gap: 5px; font-size: 0.78rem; color: var(--tenue); }
 .stat b { color: var(--oro); font-size: 0.98rem; min-width: 1.1em; text-align: right; }
 .stat.subio b { animation: salto 0.6s ease; }
+.stat.bajo b { animation: caida 0.6s ease; }
 @keyframes salto { 40% { transform: translateY(-5px); color: #fff; } }
+@keyframes caida { 40% { transform: translateY(4px); color: #e2483d; } }
 #dia {
   position: absolute; top: calc(14px + var(--segura-arriba)); left: 50%; transform: translateX(-50%);
   background: var(--fondo); border-radius: 999px; padding: 5px 16px; font-family: Georgia, serif; color: var(--oro);
@@ -120,8 +122,15 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 #dlg-ref { font-size: 0.78rem; color: var(--tenue); border: 1px solid rgba(203, 189, 159, 0.4); border-radius: 999px; padding: 1px 9px; }
 #dlg-ref:empty { display: none; }
 #dlg-texto { font-size: 1.05rem; line-height: 1.5; min-height: 3.1em; }
-#dlg-texto.narracion { font-style: italic; color: #efe3c8; text-align: center; }
+#dlg-texto.narracion { font-style: italic; color: #e6d9bd; text-align: center; font-size: 1rem; }
 #dlg-texto.cita { font-family: Georgia, serif; }
+/* Mientras se escribe, un cursor que parpadea: se ve que el texto esta
+   saliendo y que se puede terminar antes pulsando la tecla de accion. */
+#dlg-texto.escribiendo::after {
+  content: "▌"; margin-left: 2px; color: var(--oro); opacity: 0.9;
+  animation: latido 0.7s steps(1) infinite;
+}
+#hud-obj-texto.escribiendo { opacity: 0.85; }
 #dlg-opciones { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 #dlg-opciones button { text-align: left; display: flex; gap: 10px; align-items: baseline; }
 #dlg-opciones button .num {

@@ -202,7 +202,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7819 comprobaciones, 0 fallos**.
+Estado actual: **7835 comprobaciones, 0 fallos**.
 
 La suite tiene veintisiete secciones:
 
@@ -234,6 +234,7 @@ La suite tiene veintisiete secciones:
 | 24. La ubicación que comparte el jugador | Que el módulo de la ubicación mande el consentimiento y las coordenadas, que rechace una posición imposible, que avise en vez de romper el juego, que no pida dos posiciones a la vez, que el servidor exija el consentimiento y topa las ubicaciones, y que el panel traiga el mapa |
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
+| 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo y que las barras se muevan con sonido |
 | 27. Los detalles finos de la ropa | Que la falda tenga pliegues y orla, la túnica costura y doble cuello, el manto orla y broche, y la manga un puño |
 
 La sección 7 lee además el contenido de los archivos `.glb` para comprobar que las animaciones
@@ -705,6 +706,24 @@ Sobre la música se superpone el paisaje continuo (viento, polvo y animales seg�
 lugar) y los efectos puntuales: `campana`, `tension`, `liahona`, `agua`, `fruto`, `escribir`,
 `amanecer`, `cadenas`, `desatado`, `tinieblas`, `sembrar`, `voz`, `madera`, `olas` y
 `tormenta`. El lecho de polvo del desierto suena a la mitad que antes (ganancia 0,035).
+
+### La sensación: cámara, gestos, texto y HUD
+
+El juego se juega en tercera persona, así que la cámara es parte de la narración:
+
+- **Encuadre de a dos**: cuando alguien habla, la cámara se coloca sola detrás de Nefi y se aparta
+  un poco a un lado, para que se vea la cara del que habla y no solo la nuca de Nefi. Después
+  manda el jugador: puede girar la cámara cuando quiera.
+- **Los cuerpos acompañan a la voz**: el que habla se vuelve hacia Nefi, y Nefi se vuelve hacia él.
+  La primera vez que alguien habla en un diálogo, saluda (el gesto `alabar`, que en los modelos 3D
+  es la animación `saludar`).
+- **El texto se escribe**: las líneas salen letra a letra con un cursor, y el cartel de *Continuar*
+  solo aparece cuando la línea está entera (antes, pulsando la tecla de acción, la línea se
+  termina de golpe).
+- **El objetivo se escribe solo** cuando cambia, y las barras de `fe`, `obediencia` y `amor` se
+  mueven al subir o al bajar, con un sonido breve.
+- **La cámara tiembla** cuando te cogen (los siervos de Labán) o cuando te atan, y **caminar suena**:
+  un paso corto cada poco. En la travesía, la madera del barco cruje con el oleaje.
 
 ### La tentación: el mercader de la plaza
 

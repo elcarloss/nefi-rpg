@@ -32,7 +32,6 @@ import { crearUbicacion } from "./motor/ubicacion.js";
 import { esAdministrador } from "./motor/estadisticas.js";
 import { crearRetoUI } from "./motor/retoUI.js";
 
-const ui = crearInterfaz();
 const visitas = crearVisitas();
 // La ubicación solo se pide cuando el jugador lo elige: el módulo no hace
 // nada hasta que se llama a compartir().
@@ -65,6 +64,8 @@ const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(55, 1, 0.3, 1800);
 const entrada = crearEntrada({ lienzo });
 const audio = crearAudio();
+// La interfaz necesita el audio para los avisos de las partidas.
+const ui = crearInterfaz({ audio });
 const retoUI = crearRetoUI({ entrada, ui, audio });
 
 // Donde aparece el ángel en cada escena. Se coloca junto a la roca, a la
@@ -107,6 +108,16 @@ const G = {
   tiempo: 0,
   enfoque: null,
   objetivoCercano: null,
+  // La camara con intencion: cuando alguien habla, la camara se coloca sola
+  // detras de Nefi para verle la cara, y luego el jugador manda.
+  enfoqueGiro: null,
+  enfoqueAjuste: 0,
+  // La altura de la cámara que el jugador había elegido, para volver a ella.
+  enfoquePitch: null,
+  // Sacudida de camara (un golpe, una tormenta): se va apagando sola.
+  sacudida: 0,
+  // Los personajes que ya han saludado en este dialogo.
+  saludados: new Set(),
   fondoNegro: false,
   maxCapitulo: 1,
   // Las ligaduras de Nefi (1 Nefi 7:16-18).
@@ -294,6 +305,41 @@ function estaCaminando(id) {
   return !!(n && n.userData.ruta && n.userData.ruta.length);
 }
 
+// El ángulo de cámara que deja al que habla delante de Nefi, como un
+// encuadre por encima del hombro.
+function yawParaEncuadre(id) {
+  const p = posicionDe(id);
+  const j = G.jugador.position;
+  if (!p) return null;
+  return Math.atan2(-(p.x - j.x), -(p.z - j.z));
+}
+
+// El que habla se vuelve hacia Nefi y le saluda: un personaje que sigue
+// mirando hacia otro lado mientras habla parece un mueble.
+function mirarA(id, objetivo) {
+  if (id === "nefi") {
+    G.jugador.userData.mirando = objetivo;
+    return;
+  }
+  const n = G.npcs[id];
+  if (n) n.userData.mirando = objetivo;
+}
+
+function saludarA(id) {
+  if (!G.npcs[id] || G.saludados.has(id)) return;
+  G.saludados.add(id);
+  ponerGesto(id, "alabar");
+  setTimeout(() => {
+    const n = G.npcs[id];
+    if (n && n.userData.gesto === "alabar") ponerGesto(id, "quieto");
+  }, 1300);
+}
+
+// La camara tiembla: un golpe, un trueno, una tree que cae.
+function sacudir(amplitud) {
+  G.sacudida = Math.max(G.sacudida, amplitud || 0.12);
+}
+
 function moverNpc(id, destino, rapido = false) {
   const n = G.npcs[id];
   if (!n) return;
@@ -407,6 +453,7 @@ function atarSinAnimacion() {
 // Lamán y Lemuel se lanzan sobre Nefi, le sujetan las muñecas y lo atan.
 async function animarAtado(por) {
   G.enfoque = "nefi";
+  sacudir(0.16);
   const ids = rodearJugador(por, 0.95, true);
   if (!ids.length) {
     atarSinAnimacion();
@@ -899,6 +946,8 @@ function aplicarAspecto() {
 }
 
 async function reproducirDialogo(dialogo) {
+  // Cada diálogo empieza de cero: quien habla vuelve a saludar.
+  G.saludados = new Set();
   try {
     await ui.reproducir(dialogo, {
       textoDe: (linea) => J.textoDeLinea(linea, VERSICULOS),
@@ -938,10 +987,26 @@ async function reproducirDialogo(dialogo) {
           G.fondoNegro = false;
           await ui.fundido(false, 700);
         }
-        // En la tienda, los que hablan están sentados y Nefi, de pie, puede
-        // taparlos: la cámara se centra en el que habla.
-        const hablante = G.claveEscena === "tienda" && linea.q && posicionDe(linea.q) ? linea.q : null;
-        G.enfoque = linea.enfocar || hablante || null;
+        // La cámara encuadra a quien habla, en cualquier escena: el jugador se
+        // queda en primer plano y el que habla, de frente. En la tienda los
+        // que hablan están sentados y Nefi, de pie, puede taparlos: la cámara
+        // se centra en el que habla.
+        const hablante = linea.q && posicionDe(linea.q) ? linea.q : null;
+        const foco = linea.enfocar || hablante;
+        if (foco && foco !== G.enfoque) {
+          G.enfoque = foco;
+          G.enfoqueGiro = yawParaEncuadre(foco);
+          G.enfoqueAjuste = 1.2;
+          // La cámara guarda la altura que tenía para volver a ella después.
+          if (G.enfoquePitch === null) G.enfoquePitch = G.camara.pitch;
+        }
+        if (hablante) {
+          mirarA(hablante, "nefi");
+          saludarA(hablante);
+          // Nefi también se vuelve hacia quien le habla.
+          mirarA("nefi", hablante);
+        }
+        if (linea.sacudida) sacudir(linea.sacudida);
         prepararLinea(linea);
       },
       alElegir: async (ef) => {
@@ -951,6 +1016,7 @@ async function reproducirDialogo(dialogo) {
       },
       alTerminar: async () => {
         G.enfoque = null;
+        G.enfoqueAjuste = 0;
       }
     });
   } catch (error) {
@@ -958,6 +1024,9 @@ async function reproducirDialogo(dialogo) {
     // material raro): el diálogo se interrumpe, pero el juego sigue.
     console.error("El diálogo se interrumpió:", error);
   } finally {
+    // Pase lo que pase, la cámara se queda con el jugador.
+    G.enfoque = null;
+    G.enfoqueAjuste = 0;
     // Pase lo que pase, la pantalla no se queda a oscuras: si el dialogo se
     // interrumpe con un fundido encendido, se apaga antes de salir.
     if (G.fondoNegro) {
@@ -1563,8 +1632,25 @@ function actualizarJugador(dt) {
     G.jugador.rotation.y = Math.atan2(dx, dz);
     u.moviendose = true;
     u.velocidad = vel;
+    // Los pasos: un sonido corto cada poco, para que caminar se oiga.
+    G.pasoT = (G.pasoT || 0) - dt;
+    if (G.pasoT <= 0) {
+      G.pasoT = u.velocidad > 5 ? 0.3 : 0.44;
+      audio.pasoSuave();
+    }
   } else {
     u.moviendose = false;
+    // Si alguien le habla, Nefi se vuelve hacia él mientras está quieto.
+    const mirando = u.mirando;
+    if (mirando) {
+      const destino = mirando === "nefi" ? G.jugador.position : posicionDe(mirando);
+      if (destino) {
+        const hacia = Math.atan2(destino.x - p.x, destino.z - p.z);
+        const actual = G.jugador.rotation.y;
+        const d = Math.atan2(Math.sin(hacia - actual), Math.cos(hacia - actual));
+        G.jugador.rotation.y = actual + d * Math.min(1, dt * 4);
+      }
+    }
   }
   p.y = altura(p.x, p.z);
   u.actualizar(dt, G.tiempo);
@@ -1642,6 +1728,17 @@ function actualizarNpcs(dt) {
     } else {
       moverPorRuta(dt, npc);
     }
+    // El que habla se vuelve hacia Nefi: el cuerpo acompaña a la voz.
+    const mirando = npc.userData.mirando;
+    if (mirando && !npc.userData.moviendose) {
+      const destino = mirando === "nefi" ? G.jugador.position : posicionDe(mirando);
+      if (destino) {
+        const hacia = Math.atan2(destino.x - npc.position.x, destino.z - npc.position.z);
+        const actual = npc.rotation.y;
+        const d = Math.atan2(Math.sin(hacia - actual), Math.cos(hacia - actual));
+        npc.rotation.y = actual + d * Math.min(1, dt * 5);
+      }
+    }
     npc.position.y = altura(npc.position.x, npc.position.z);
     npc.userData.actualizar(dt, G.tiempo);
     const etiqueta = npc.userData.etiqueta;
@@ -1706,6 +1803,9 @@ function actualizarPersecucion(dt) {
   // 0,4 al empezar la carrera y 1 cuando los tiene encima (a 3 m o menos).
   audio.intensidad(0.4 + 0.6 * Math.max(0, Math.min(1, (14 - minima) / 11)));
   if (minima < 1.25 && G.modo === "jugando") {
+    // Te han cogido: la cámara tiembla y se oye el golpe.
+    sacudir(0.22);
+    audio.golpe();
     // Si el reto del paso ya se superó, no se repite: solo vuelve a empezar la carrera.
     const superado = G.estado.retoSuperado;
     J.reiniciarPaso(G.estado);
@@ -1874,17 +1974,68 @@ function actualizarCamara(dt) {
       }
     }
   }
+  // Al cambiar de interlocutor, la cámara se coloca sola detrás de Nefi para
+  // que se vea a quien habla. Es solo un empujón: luego manda el jugador.
+  if (G.enfoqueAjuste > 0 && G.enfoqueGiro !== null) {
+    G.enfoqueAjuste -= dt;
+    const d = Math.atan2(Math.sin(G.enfoqueGiro - c.yaw), Math.cos(G.enfoqueGiro - c.yaw));
+    c.yaw += d * Math.min(1, dt * 3.2);
+    // Un poco mas alta, para ver al que habla por encima de los puestos. En
+    // la tienda no: allí la cámara mira desde arriba y hay que respetar el
+    // interior de la lona.
+    if (G.claveEscena !== "tienda" && c.pitch < 0.40) {
+      c.pitch += (0.40 - c.pitch) * Math.min(1, dt * 2.4);
+    }
+  } else if (G.enfoquePitch !== null) {
+    // Vuelve a la altura que el jugador habia elegido.
+    c.pitch += (G.enfoquePitch - c.pitch) * Math.min(1, dt * 2.4);
+    G.enfoquePitch = null;
+  }
   const objetivo = (G.enfoque && posicionDe(G.enfoque)) || G.jugador.position;
-  const dist = G.enfoque ? 6.2 : c.dist;
+  let mirar = new THREE.Vector3(objetivo.x, objetivo.y + 1.4, objetivo.z);
+  let dist = G.enfoque ? 6.2 : c.dist;
+  if (G.enfoque && G.enfoque !== "nefi") {
+    // Encuadre de a dos: Nefi en primer plano y el que habla de frente. La
+    // cámara se aparta un poco a un lado, para que Nefi no tape al que habla,
+    // y se aleja si entre los dos hay mucha distancia.
+    const p = G.jugador.position;
+    const dx = objetivo.x - p.x;
+    const dz = objetivo.z - p.z;
+    const sep = Math.hypot(dx, dz) || 1;
+    const lado = 0.55;
+    mirar = new THREE.Vector3(
+      p.x + dx * 0.62 + (-dz / sep) * lado,
+      p.y + (objetivo.y - p.y) * 0.62 + 1.35,
+      p.z + dz * 0.62 + (dx / sep) * lado
+    );
+    dist = Math.max(5.4, Math.min(11, 4.8 + sep * 0.55));
+  }
   const desplazamiento = new THREE.Vector3(
     Math.sin(c.yaw) * Math.cos(c.pitch) * dist,
     Math.sin(c.pitch) * dist,
     Math.cos(c.yaw) * Math.cos(c.pitch) * dist
   );
-  const meta = new THREE.Vector3(objetivo.x, objetivo.y + 1.4, objetivo.z).add(desplazamiento);
+  const meta = new THREE.Vector3(mirar.x, mirar.y, mirar.z).add(desplazamiento);
   camara.position.lerp(meta, Math.min(1, dt * 6));
-  G.camaraMira.lerp(new THREE.Vector3(objetivo.x, objetivo.y + 1.3, objetivo.z), Math.min(1, dt * 8));
+  G.camaraMira.lerp(mirar, Math.min(1, dt * 8));
   camara.lookAt(G.camaraMira);
+  // La madera del barco cruje con el oleaje: en la travesía no hay silencio.
+  if (G.claveEscena === "travesia") {
+    G.crujidoT = (G.crujidoT || 0) - dt;
+    if (G.crujidoT <= 0) {
+      G.crujidoT = 3.4 + Math.random() * 2.6;
+      audio.crujido();
+    }
+  }
+  // La sacudida: un golpe hace temblar la cámara y se apaga sola.
+  if (G.sacudida > 0.001) {
+    G.sacudida *= Math.pow(0.02, dt);
+    camara.position.x += (Math.random() - 0.5) * G.sacudida;
+    camara.position.y += (Math.random() - 0.5) * G.sacudida;
+    camara.position.z += (Math.random() - 0.5) * G.sacudida;
+  } else {
+    G.sacudida = 0;
+  }
   if (cielo) cielo.position.copy(camara.position);
   if (luces) luces.seguir(G.jugador.position.x, G.jugador.position.y, G.jugador.position.z);
 }

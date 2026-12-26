@@ -107,6 +107,67 @@ export function crearAudio() {
     clic() {
       tono(520, 0.07, "triangle", 0.05);
     },
+    // Las partidas suben: dos notas que se abren, como una bocanada de aire.
+    sube() {
+      tono(587, 0.12, "sine", 0.05);
+      tono(880, 0.22, "sine", 0.04, 0.07);
+    },
+    // Y bajan: el mismo tono, pero cayendo.
+    baja() {
+      tono(392, 0.14, "sine", 0.05);
+      tono(294, 0.26, "sine", 0.045, 0.08);
+    },
+    // Un golpe seco: el cuerpo, una flecha, el mazo.
+    golpe() {
+      tono(150, 0.16, "square", 0.05);
+      tono(90, 0.24, "sine", 0.06, 0.02);
+    },
+    // Un paso sobre la arena o la tierra: un ruido corto y seco.
+    pasoSuave() {
+      if (!ctx || !activo) return;
+      try {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = ruidoBlanco(ctx, 0.16, 993);
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "bandpass";
+        filtro.frequency.value = 520;
+        filtro.Q.value = 0.9;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.15);
+        fuente.connect(filtro);
+        filtro.connect(g);
+        g.connect(maestro);
+        fuente.start();
+        fuente.stop(ctx.currentTime + 0.17);
+      } catch (e) {
+        /* sin sonido */
+      }
+    },
+    // La madera del barco que cruje con el oleaje.
+    crujido() {
+      if (!ctx || !activo) return;
+      try {
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = ruidoBlanco(ctx, 0.9, 4477);
+        const filtro = ctx.createBiquadFilter();
+        filtro.type = "lowpass";
+        filtro.frequency.setValueAtTime(700, ctx.currentTime);
+        filtro.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.85);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.85);
+        fuente.connect(filtro);
+        filtro.connect(g);
+        g.connect(maestro);
+        fuente.start();
+        fuente.stop(ctx.currentTime + 0.9);
+      } catch (e) {
+        /* sin sonido */
+      }
+    },
     paso() {
       tono(392, 0.25, "sine", 0.09);
       tono(587, 0.35, "sine", 0.07, 0.12);

@@ -6,7 +6,7 @@ export { OBJETOS };
 
 const $ = (id) => document.getElementById(id);
 
-export function crearInterfaz() {
+export function crearInterfaz({ audio } = {}) {
   const el = {
     hud: $("hud"),
     hudNum: $("hud-num"),
@@ -34,6 +34,7 @@ export function crearInterfaz() {
   };
 
   let escritura = null;
+  let escrituraObj = null;
   let resolverLinea = null;
   let resolverOpciones = null;
   let textoCompleto = false;
@@ -45,21 +46,58 @@ export function crearInterfaz() {
     el.hud.classList.toggle("oculto", !visible);
   }
 
+  // El objetivo se escribe solo, letra a letra: el jugador ve que la tarea
+  // ha cambiado sin tener que leer un panel entero.
+  function escribirObjetivo(texto) {
+    if (escrituraObj) {
+      clearInterval(escrituraObj);
+      escrituraObj = null;
+    }
+    if (!texto) {
+      el.objTexto.textContent = "";
+      return;
+    }
+    let i = 0;
+    el.objTexto.textContent = "";
+    el.objTexto.classList.add("escribiendo");
+    const paso = Math.max(1, Math.ceil(texto.length / 90));
+    escrituraObj = setInterval(() => {
+      i = Math.min(texto.length, i + paso);
+      el.objTexto.textContent = texto.slice(0, i);
+      if (i >= texto.length) {
+        clearInterval(escrituraObj);
+        escrituraObj = null;
+        el.objTexto.classList.remove("escribiendo");
+      }
+    }, 16);
+  }
+
   function actualizarHud({ cita, titulo, objetivo, progreso, stats, inventario }) {
     if (cita !== undefined) el.hudNum.textContent = cita;
     if (titulo !== undefined) el.hudTitulo.textContent = titulo;
-    if (objetivo !== undefined) el.objTexto.textContent = objetivo;
+    if (objetivo !== undefined && el.objTexto.dataset.objetivo !== objetivo) {
+      // El objetivo se escribe letra a letra: se nota que ha cambiado.
+      el.objTexto.dataset.objetivo = objetivo;
+      escribirObjetivo(objetivo);
+    }
     if (progreso !== undefined) el.progreso.textContent = progreso;
     if (stats) {
       for (const clave of ["fe", "obediencia", "amor"]) {
         const nodo = $("st-" + clave);
         const valor = String(stats[clave] ?? 0);
         if (nodo.textContent !== valor) {
+          const antes = Number(nodo.textContent || 0);
           nodo.textContent = valor;
           const caja = nodo.parentElement;
-          caja.classList.remove("subio");
+          const sube = Number(valor) > antes;
+          caja.classList.remove("subio", "bajo");
           void caja.offsetWidth;
-          caja.classList.add("subio");
+          caja.classList.add(sube ? "subio" : "bajo");
+          // Un sonido breve: se oye que algo ha cambiado.
+          if (audio) {
+            if (sube && audio.sube) audio.sube();
+            else if (!sube && audio.baja) audio.baja();
+          }
         }
       }
     }
@@ -126,7 +164,10 @@ export function crearInterfaz() {
       el.dialogo.classList.remove("oculto");
       el.dlgOpciones.innerHTML = "";
       el.dlgOpciones.classList.add("oculto");
-      el.dlgContinuar.classList.remove("oculto");
+      // Mientras la línea se escribe no se dice "continuar": el indicador
+      // aparece cuando ya está todo el texto, que es cuando se puede seguir.
+      el.dlgContinuar.classList.add("oculto");
+      el.dlgContinuar.textContent = "Continuar ▸";
       const esNarracion = !!linea.narracion;
       el.dlgNombre.textContent = esNarracion ? "" : linea.nombre || "";
       el.dlgNombre.style.color = linea.color || "";
@@ -134,6 +175,7 @@ export function crearInterfaz() {
       el.dlgTexto.className = "";
       if (esNarracion) el.dlgTexto.classList.add("narracion");
       if (linea.cita) el.dlgTexto.classList.add("cita");
+      el.dlgTexto.classList.add("escribiendo");
       el.dlgTexto.textContent = "";
       textoCompleto = false;
       let i = 0;
@@ -144,13 +186,17 @@ export function crearInterfaz() {
         if (i >= texto.length) {
           detenerEscritura();
           textoCompleto = true;
+          el.dlgTexto.classList.remove("escribiendo");
+          el.dlgContinuar.classList.remove("oculto");
         }
       }, 16);
       resolverLinea = () => {
         if (!textoCompleto) {
           detenerEscritura();
           el.dlgTexto.textContent = texto;
+          el.dlgTexto.classList.remove("escribiendo");
           textoCompleto = true;
+          el.dlgContinuar.classList.remove("oculto");
           return;
         }
         resolverLinea = null;
