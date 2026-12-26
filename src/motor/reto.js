@@ -27,7 +27,10 @@ export const TIPOS_RETO = [
   "talar",
   "minar",
   "coser",
-  "no_mirar"
+  "no_mirar",
+  "cazar",
+  "sembrar",
+  "remar"
 ];
 export const VARIANTES_ESQUIVAR = ["persecucion", "tempestad"];
 
@@ -49,6 +52,12 @@ export function crearBatalla(datos = {}, azar = Math.random) {
       return crearCoser(datos, azar);
     case "no_mirar":
       return crearNoMirar(datos, azar);
+    case "cazar":
+      return crearCazar(datos, azar);
+    case "sembrar":
+      return crearSembrar(datos, azar);
+    case "remar":
+      return crearRemar(datos, azar);
     default:
       throw new Error("Tipo de reto desconocido: " + datos.tipo);
   }
@@ -998,6 +1007,293 @@ function crearNoMirar(d, azar) {
     actualizar,
     get tiempo() { return tiempo; },
     get vapor() { return Math.min(1, tiempo / duracion); },
+    get estado() { return estado; },
+    get golpe() { return golpe; },
+    get vida() { return jugador.vida; },
+    get vidaMax() { return jugador.vidaMax; }
+  };
+}
+
+// Cazar: la presa huye del corazon. Hay que acercarse lo justo y disparar
+// cuando esta a tiro; si se escapa por el borde, la caza se pierde.
+function crearCazar(d, azar) {
+  const ancho = d.ancho || 400;
+  const alto = d.alto || 260;
+  const presas = d.presas || 3;
+  const duracion = d.duracion || 70;
+  const radio = d.radio || 24;
+  const huida = d.huida || 78;
+  const velocidad = d.velocidad || 82;
+  const velocidadMax = d.velocidadMax || 118;
+  const vida = d.vida || 3;
+  const velocidadJugador = d.velocidadJugador || 185;
+
+  const jugador = { x: ancho / 2, y: alto / 2, r: 9, vida, vidaMax: vida, vx: 0, vy: 0 };
+  const animal = { x: ancho - 50, y: alto / 2, vx: 0, vy: 0,vx: 0, vy: 0 };
+  let tiempo = 0;
+  let estado = "jugando";
+  let golpe = 0;
+  let cazas = 0;
+  let fallos = 0;
+  let errando = 0;
+  const avance = () => Math.min(1, cazas / presas);
+
+  function nuevaPresa() {
+    animal.x = 30 + azar() * (ancho - 60);
+    animal.y = 30 + azar() * (alto - 60);
+    animal.vx = 0;
+    animal.vy = 0;
+    errando = 0;
+  }
+
+  function disparar() {
+    if (estado !== "jugando") return;
+    const d = Math.hypot(animal.x - jugador.x, animal.y - jugador.y);
+    if (d <= radio) {
+      cazas++;
+      golpe = 0.2;
+      if (cazas >= presas) {
+        estado = "ganado";
+        return;
+      }
+      nuevaPresa();
+    } else {
+      // La flecha se fue al aire: se pierde una caza.
+      fallos++;
+      golpe = 0.35;
+      jugador.vida--;
+      if (jugador.vida <= 0) estado = "perdido";
+    }
+  }
+
+  function actualizar(dt, moverX = 0, moverY = 0, accion = false) {
+    if (estado !== "jugando") return estado;
+    tiempo += dt;
+    if (golpe > 0) golpe = Math.max(0, golpe - dt);
+    const largo = Math.hypot(moverX, moverY);
+    const k = largo > 1 ? 1 / largo : 1;
+    jugador.vx = moverX * k * velocidadJugador;
+    jugador.vy = moverY * k * velocidadJugador;
+    jugador.x = Math.min(ancho - jugador.r, Math.max(jugador.r, jugador.x + jugador.vx * dt));
+    jugador.y = Math.min(alto - jugador.r, Math.max(jugador.r, jugador.y + jugador.vy * dt));
+
+    // La presa huye si el corazon se acerca.
+    const dx = animal.x - jugador.x;
+    const dy = animal.y - jugador.y;
+    const distancia = Math.hypot(dx, dy) || 1;
+    const v = velocidad + (velocidadMax - velocidad) * avance();
+    if (distancia < huida) {
+      animal.vx = (dx / distancia) * v;
+      animal.vy = (dy / distancia) * v;
+    } else {
+      // Si no hay peligro, pacea: los animales no se quedan quietos.
+      animal.vx += (azar() - 0.5) * v * 0.6;
+      animal.vy += (azar() - 0.5) * v * 0.4;
+      animal.vx = Math.max(-v * 0.5, Math.min(v * 0.5, animal.vx));
+      animal.vy = Math.max(-v * 0.5, Math.min(v * 0.5, animal.vy));
+    }
+    animal.x += animal.vx * dt;
+    animal.y += animal.vy * dt;
+    animal.x = Math.min(ancho - 12, Math.max(12, animal.x));
+    animal.y = Math.min(alto - 12, Math.max(12, animal.y));
+
+    // Si se sale por el borde, se escapa.
+    if (animal.x <= 12.5 || animal.x >= ancho - 12.5 || animal.y <= 12.5 || animal.y >= alto - 12.5) {
+      errando += dt;
+      if (errando >= 0.6) {
+        errando = 0;
+        jugador.vida--;
+        golpe = 0.35;
+        if (jugador.vida <= 0) {
+          estado = "perdido";
+          return estado;
+        }
+        nuevaPresa();
+      }
+    } else {
+      errando = 0;
+    }
+
+    if (accion) disparar();
+    if (estado === "jugando" && tiempo >= duracion) estado = "perdido";
+    return estado;
+  }
+
+  return {
+    tipo: "cazar",
+    ancho,
+    alto,
+    duracion,
+    jugador,
+    animal,
+    actualizar,
+    get tiempo() { return tiempo; },
+    get cazas() { return cazas; },
+    get presas() { return presas; },
+    get radio() { return radio; },
+    get fallos() { return fallos; },
+    get estado() { return estado; },
+    get golpe() { return golpe; },
+    get vida() { return jugador.vida; },
+    get vidaMax() { return jugador.vidaMax; }
+  };
+}
+
+// Sembrar: hay que poner la semilla en cada montoncito del campo. Se pisa el
+// montoncito y se siembra; una siembra fuera de sitio se pierde la semilla.
+function crearSembrar(d, azar) {
+  const ancho = d.ancho || 400;
+  const alto = d.alto || 260;
+  const columnas = d.columnas || 3;
+  const filas = d.filas || 2;
+  const radio = d.radio || 26;
+  const duracion = d.duracion || 60;
+  const vida = d.vida || 3;
+  const velocidadJugador = d.velocidadJugador || 185;
+
+  const cw = ancho / columnas;
+  const ch = alto / filas;
+  const montoncitos = [];
+  for (let f = 0; f < filas; f++) {
+    for (let c = 0; c < columnas; c++) {
+      montoncitos.push({ c, f, x: cw * (c + 0.5), y: ch * (f + 0.5), sembrado: false });
+    }
+  }
+  // El orden en que hay que sembrar: fila por fila, de izquierda a derecha.
+  const orden = montoncitos.slice();
+
+  const jugador = { x: ancho / 2, y: alto / 2, r: 9, vida, vidaMax: vida, vx: 0, vy: 0 };
+  let tiempo = 0;
+  let estado = "jugando";
+  let golpe = 0;
+  let sembradas = 0;
+  let objetivo = 0;
+
+  function actualizar(dt, moverX = 0, moverY = 0, accion = false) {
+    if (estado !== "jugando") return estado;
+    tiempo += dt;
+    if (golpe > 0) golpe = Math.max(0, golpe - dt);
+    const largo = Math.hypot(moverX, moverY);
+    const k = largo > 1 ? 1 / largo : 1;
+    jugador.vx = moverX * k * velocidadJugador;
+    jugador.vy = moverY * k * velocidadJugador;
+    jugador.x = Math.min(ancho - jugador.r, Math.max(jugador.r, jugador.x + jugador.vx * dt));
+    jugador.y = Math.min(alto - jugador.r, Math.max(jugador.r, jugador.y + jugador.vy * dt));
+
+    if (accion) {
+      const siguiente = orden[objetivo];
+      if (siguiente && Math.hypot(jugador.x - siguiente.x, jugador.y - siguiente.y) <= radio) {
+        siguiente.sembrado = true;
+        objetivo++;
+        sembradas++;
+        golpe = 0.18;
+        if (objetivo >= orden.length) estado = "ganado";
+      } else {
+        // La semilla se cae fuera del surco.
+        golpe = 0.35;
+        jugador.vida--;
+        if (jugador.vida <= 0) estado = "perdido";
+      }
+    }
+    if (estado === "jugando" && tiempo >= duracion) estado = "perdido";
+    return estado;
+  }
+
+  return {
+    tipo: "sembrar",
+    ancho,
+    alto,
+    duracion,
+    jugador,
+    montoncitos,
+    actualizar,
+    get tiempo() { return tiempo; },
+    get sembradas() { return sembradas; },
+    get objetivo() { return objetivo; },
+    get radio() { return radio; },
+    get estado() { return estado; },
+    get golpe() { return golpe; },
+    get vida() { return jugador.vida; },
+    get vidaMax() { return jugador.vidaMax; }
+  };
+}
+
+// Remar: el oleaje empuja el barco. El corazon es el timon: hay que mantenerlo
+// en la linea de la derrota para que el barco no se vaya de rumbo.
+function crearRemar(d, azar) {
+  const ancho = d.ancho || 400;
+  const alto = d.alto || 260;
+  const duracion = d.duracion || 24;
+  const vida = d.vida || 3;
+  const zona = d.zona || 44;
+  const margen = d.margen || 1.0;
+  const oleaje = d.oleaje || 110;
+  const velocidadJugador = d.velocidadJugador || 180;
+
+  const jugador = { x: ancho / 2, y: alto / 2, r: 9, vida, vidaMax: vida, vx: 0, vy: 0 };
+  let tiempo = 0;
+  let estado = "jugando";
+  let golpe = 0;
+  let fuera = 0;
+  let olas = 0;
+  let siguienteOla = 0;
+
+  // El oleaje: cada ola empuja hacia un lado durante un rato.
+  const empuje = () => {
+    const t = (tiempo * 0.55) % 2;
+    const f = t <= 1 ? t : 2 - t;
+    return Math.sin(f * Math.PI) * (azar() < 0.5 ? -1 : 1);
+  };
+
+  function actualizar(dt, moverX = 0, moverY = 0, accion = false) {
+    if (estado !== "jugando") return estado;
+    tiempo += dt;
+    if (golpe > 0) golpe = Math.max(0, golpe - dt);
+    if (tiempo >= siguienteOla) {
+      olas++;
+      siguienteOla = tiempo + 1.6 + azar() * 1.4;
+    }
+    const largo = Math.hypot(moverX, moverY);
+    const k = largo > 1 ? 1 / largo : 1;
+    jugador.vx = moverX * k * velocidadJugador + empuje() * oleaje;
+    jugador.vy = moverY * k * velocidadJugador;
+    jugador.x += jugador.vx * dt;
+    jugador.y += jugador.vy * dt;
+    jugador.x = Math.min(ancho - jugador.r, Math.max(jugador.r, jugador.x));
+    jugador.y = Math.min(alto - jugador.r, Math.max(jugador.r, jugador.y));
+
+    const desvio = Math.abs(jugador.x - ancho / 2);
+    if (desvio > zona) {
+      fuera += dt;
+      if (fuera >= margen) {
+        // El barco escora: hay que enderezar la proa.
+        jugador.vida--;
+        golpe = 0.35;
+        fuera = 0;
+        jugador.x = ancho / 2;
+        if (jugador.vida <= 0) {
+          estado = "perdido";
+          return estado;
+        }
+      }
+    } else {
+      fuera = Math.max(0, fuera - dt * 0.8);
+    }
+    if (estado === "jugando" && tiempo >= duracion) estado = "ganado";
+    return estado;
+  }
+
+  return {
+    tipo: "remar",
+    ancho,
+    alto,
+    duracion,
+    jugador,
+    actualizar,
+    get tiempo() { return tiempo; },
+    get zona() { return zona; },
+    get olas() { return olas; },
+    get fuera() { return fuera; },
     get estado() { return estado; },
     get golpe() { return golpe; },
     get vida() { return jugador.vida; },

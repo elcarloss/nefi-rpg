@@ -3794,6 +3794,41 @@ const mirando = RETO.crearBatalla({ tipo: "no_mirar", duracion: 2, vida: 1 }, ()
 mirando.actualizar(0.016, 0, 1, false);
 comprobar(mirando.estado === "perdido", "Moverse es mirar atras: " + mirando.estado);
 
+// Cazar: la presa huye, pero si estas a tiro el disparo cuenta.
+const cazar = RETO.crearBatalla({ tipo: "cazar", presas: 2, duracion: 90, radio: 24, vida: 2 }, () => 0.5);
+cazar.animal.x = cazar.jugador.x + 8;
+cazar.animal.y = cazar.jugador.y;
+cazar.actualizar(0.016, 0, 0, true);
+comprobar(cazar.cazas === 1, "Disparar a tiro deberia contar: " + cazar.cazas);
+cazar.animal.x = cazar.jugador.x - 200;
+cazar.animal.y = cazar.jugador.y;
+cazar.actualizar(0.016, 0, 0, true);
+comprobar(cazar.vida === 1, "Disparar al aire deberia costar una chance: " + cazar.vida);
+
+// Sembrar: la semilla va en su montoncito, y en ningun otro sitio.
+const sembrar = RETO.crearBatalla({ tipo: "sembrar", columnas: 3, filas: 2, radio: 26, duracion: 60, vida: 2 }, () => 0.5);
+const montoncito = sembrar.montoncitos[0];
+sembrar.jugador.x = montoncito.x;
+sembrar.jugador.y = montoncito.y;
+sembrar.actualizar(0.016, 0, 0, true);
+comprobar(sembrar.sembradas === 1 && montoncito.sembrado, "Sembrar en el montoncito deberia contar: " + sembrar.sembradas);
+sembrar.jugador.x = sembrar.ancho / 2;
+sembrar.jugador.y = sembrar.alto / 2;
+sembrar.actualizar(0.016, 0, 0, true);
+comprobar(sembrar.vida === 1, "Sembrar fuera de sitio deberia perder la semilla: " + sembrar.vida);
+
+// Remar: con el timon en su sitio, el barco sigue la derrota.
+const remar = RETO.crearBatalla({ tipo: "remar", duracion: 2, vida: 2, zona: 44, margen: 0.3 }, () => 0.5);
+for (let i = 0; i < 80; i++) {
+  // El timon se corrige: el jugador devuelve la proa a su sitio.
+  const err = remar.jugador.x - remar.ancho / 2;
+  remar.actualizar(0.05, Math.abs(err) > 4 ? (err > 0 ? -1 : 1) : 0, 0);
+}
+comprobar(remar.estado === "ganado", "Mantener el timon deberia ganar la travesia: " + remar.estado);
+const remarFuera = RETO.crearBatalla({ tipo: "remar", duracion: 30, vida: 2, zona: 44, margen: 0.3 }, () => 0.5);
+for (let i = 0; i < 40; i++) remarFuera.actualizar(0.05, 1, 0);
+comprobar(remarFuera.vida < 2, "Dejarse de la derrota deberia escorar el barco: " + remarFuera.vida);
+
 // El guion: las labores estan puestas y sus dialogos existen.
 const conLabor = [];
 for (const cap of CAPITULOS) {

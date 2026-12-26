@@ -44,6 +44,45 @@ export const LABORES = {
     recompensa: { fe: 1, obediencia: 1 },
     recursos: { lena: 1 }
   },
+  cazar: {
+    tipo: "cazar",
+    titulo: "Cazar",
+    texto:
+      "La presa huye del corazon. Acércate lo justo, sin espantarla, y dispara cuando este a tiro.",
+    textoExito: "La caza ha sido buena: la familia tendra que comer.",
+    textoFallo: "La presa se ha escapado y la flecha se ha ido al aire. Vuelve a intentarlo.",
+    etiquetaVida: "Chances",
+    etiquetaTiempo: "Caza",
+    parametros: { presas: 3, duracion: 70, radio: 24, huida: 78, vida: 3 },
+    recompensa: { fe: 1, amor: 1 },
+    recursos: { comida: 2 }
+  },
+  sembrar: {
+    tipo: "sembrar",
+    titulo: "Sembrar el huerto",
+    texto:
+      "Tu padre ha preparado un huerto con semillas de toda especie. Pisa cada montoncito y siembra la semilla.",
+    textoExito: "El huerto queda sembrado. En su tiempo sera un huerto de verdad.",
+    textoFallo: "La semilla se ha caido fuera del surco. Vuelve a intentarlo.",
+    etiquetaVida: "Semillas",
+    etiquetaTiempo: "Huerto",
+    parametros: { columnas: 3, filas: 2, radio: 26, duracion: 60, vida: 3 },
+    recompensa: { fe: 1, obediencia: 1 },
+    recursos: { semillas: 3 }
+  },
+  remar: {
+    tipo: "remar",
+    titulo: "Remar en la travesía",
+    texto:
+      "El oleaje empuja el barco. El corazon es el timon: mantenlo en la linea de la derrota para que el barco no se vaya de rumbo.",
+    textoExito: "El barco ha seguido la derrota y nadie se ha mareado.",
+    textoFallo: "El barco se ha ido de rumbo y ha escorado. Vuelve a intentarlo.",
+    etiquetaVida: "Chances",
+    etiquetaTiempo: "Derrota",
+    parametros: { duracion: 24, vida: 3, zona: 44, margen: 1.0, oleaje: 110 },
+    recompensa: { fe: 1, obediencia: 1 },
+    recursos: { comida: 1 }
+  },
   no_mirar: {
     tipo: "no_mirar",
     titulo: "No mirar atrás",

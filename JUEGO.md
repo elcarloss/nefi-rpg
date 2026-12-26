@@ -251,11 +251,12 @@ esqueleto (`crearBatalla` → `TIPOS_RETO`):
 | `talar` | Golpes a ritmo, la madera se astilla con cada golpe | Cap. 16 (hecho) | `leña` |
 | `minar` | Memorizar el camino de la veta bajo tierra | Cap. 17 (hecho) | `mineral` |
 | `coser` | Coser una vela: ritmo y precisión | Cap. 17 (hecho) | `leña` |
-| `remar` | Mantener la proa con el oleaje | Cap. 18 | survival |
+| `remar` | Mantener la proa con el oleaje | Cap. 18 (hecho) | `obediencia` |
 | `cazar` | Aiming con el arco (y la tentación de usarlo) | Cap. 8 | `amor`/`obediencia` |
 | `esquivar` | Flechas de Laman (ya existe) | Cap. 7 | vida |
 | `resistir` | La gran visión (ya existe) | Cap. 1 | `fe` |
 | `no_mirar` | El árbol: no hagas nada durante X segundos | Cap. 12 (hecho) | `fe` |
+| `sembrar` | Sembrar el huerto, montoncito por montoncito | Cap. 5 (hecho) | semillas |
 | `seguir_rastro` | Seguir huellas sin pisarlas | Cap. 4–6 | pistas |
 | `rezar` | Elegir versículo bajo presión | crisis | `fe`, eco |
 
@@ -407,7 +408,7 @@ Cada fase deja el juego mejor y jugable; ninguna depende de que se terminen las 
 | **0. Sensación** | Recortar texto, cámara con intención, gestos al hablar, sonido, HUD con movimiento | 2–3 días | El juego se siente jugable aunque el contenido siga igual | Hecha |
 | **1. El verso** | `rezar.js` + `versiculos.js`: elegir versículo en 4–6 crisis del cap. 1–8 | 5 días | El gancho único: se gana sabiendo el libro | Hecha: seis crisis |
 | **2. Las métricas importan** | Estados de la familia + una rama real (cap. 7) | 7 días | Dos partidas distintas en el mismo capítulo |
-| **3. Labores** | `labores.js`: 4 minigames nuevos + 1 labor por capítulo | 7 días | Un reto por episodio, sin Enter | Empezada: 4 labores (cap. 12, 16 y 17) |
+| **3. Labores** | `labores.js`: 4 minigames nuevos + 1 labor por capítulo | 7 días | Un reto por episodio, sin Enter | Empezada: 7 labores (cap. 5, 12, 16, 17 y 18) |
 | **4. Secretos** | `secretos.js` + 3–5 por escena + diario-colección | 5 días | Razón para explorar |
 | **5. El campamento** | Hub: familiares con estado, labores, mástil | 7 días | Un sitio al que volver |
 | **6. Peligro** | Sed, flechas, arco con tentación, modo difícil | 7 días | Se puede fallar y perder algo |

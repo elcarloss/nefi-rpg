@@ -369,7 +369,9 @@ export const CAPITULOS = [
         id: "huerto",
         objetivo: "Tu padre ha preparado un huerto con semillas de toda especie. Acércate a verlo.",
         guia: { zona: "arboles" },
-        eventos: [{ tipo: "zona", id: "arboles", dialogo: "c5_huerto" }]
+        eventos: [{ tipo: "zona", id: "arboles", dialogo: "c5_huerto" }],
+        // Las semillas van una a una en cada montoncito.
+        labor: { tipo: "sembrar", intro: "c5_sembrar", exito: "c5_sembrar_exito", fallo: "c5_sembrar_fallo" }
       },
       {
         id: "cierre",
@@ -996,7 +998,9 @@ export const CAPITULOS = [
         id: "arco",
         objetivo: "Sal a cazar para dar de comer a las familias.",
         guia: { zona: "caza" },
-        eventos: [{ tipo: "zona", id: "caza", dialogo: "c16_arco" }]
+        eventos: [{ tipo: "zona", id: "caza", dialogo: "c16_arco" }],
+        // La caza: la presa no debe verte llegar.
+        labor: { tipo: "cazar", intro: "c16_cazar", exito: "c16_cazar_exito", fallo: "c16_cazar_fallo" }
       },
       {
         id: "arconuevo",
@@ -1112,7 +1116,9 @@ export const CAPITULOS = [
         guia: { zona: "proa" },
         // Al zarpar ya van todos dentro: la familia aparece en la cubierta.
         mostrar: ABARCAN,
-        eventos: [{ tipo: "zona", id: "proa", dialogo: "c18_zarpa" }]
+        eventos: [{ tipo: "zona", id: "proa", dialogo: "c18_zarpa" }],
+        // El oleaje empuja el barco: hay que mantener la derrota.
+        labor: { tipo: "remar", intro: "c18_remar", exito: "c18_remar_exito", fallo: "c18_remar_fallo" }
       },
       {
         id: "rebelion",
@@ -2259,6 +2265,23 @@ export const DIALOGOS = {
       { narracion: true, v: [5, 21], cita: true },
       { narracion: true, v: [5, 22], cita: true },
       { narracion: true, t: "Guardas las planchas con las tiendas. El viaje continúa hacia la tierra de promisión.", ef: { diario: { ref: "1 Nefi 5:20-22", texto: "Nefi y Lehi han guardado los mandamientos del Señor y han obtenido los anales, que son de gran valor para sus hijos." } } }
+    ]
+  },
+
+  // La labor del capitulo 5: sembrar el huerto del valle.
+  c5_sembrar: {
+    lineas: [
+      { narracion: true, t: "Tu padre ha repartido las semillas por los montoncitos. Hay que sembrarlas una a una.", ref: "1 Nefi 5:11" }
+    ]
+  },
+  c5_sembrar_exito: {
+    lineas: [
+      { narracion: true, t: "El huerto queda sembrado. En su tiempo será un huerto de verdad.", ef: { fe: 1 } }
+    ]
+  },
+  c5_sembrar_fallo: {
+    lineas: [
+      { narracion: true, t: "La semilla se ha caído fuera del surco. Cógela y vuelve a sembrarla." }
     ]
   },
 
@@ -3904,6 +3927,23 @@ export const DIALOGOS = {
     ]
   },
 
+  // La labor del capitulo 16: la caza para dar de comer a las familias.
+  c16_cazar: {
+    lineas: [
+      { narracion: true, t: "Las familias tienen hambre. Sal a cazar, y no espantes la presa.", ref: "1 Nefi 16:1" }
+    ]
+  },
+  c16_cazar_exito: {
+    lineas: [
+      { narracion: true, t: "La caza ha sido buena: la familia tendrá qué comer.", ef: { fe: 1 } }
+    ]
+  },
+  c16_cazar_fallo: {
+    lineas: [
+      { narracion: true, t: "La presa se ha escapado y la flecha se ha ido al aire. Vuelve a intentarlo." }
+    ]
+  },
+
   // ---------- Capítulo 17: el barco ----------
   c17_abundancia: {
     lineas: [
@@ -5035,7 +5075,24 @@ export const DIALOGOS = {
       { narracion: true, t: "Recuerdas las palabras de tu padre: el Señor no deja perecer a los que acuden a él.", ref: "1 Nefi 1:14", sonido: "campana", ef: { fe: 1 } },
       { narracion: true, t: "Te levantas con el ánimo más firme.", gesto: { nefi: "quieto" } }
     ]
-  }
+  },
+  // La labor del capitulo 18: mantener la derrota en la travesia.
+  c18_remar: {
+    lineas: [
+      { narracion: true, t: "El viento os lleva mar adentro, pero el oleaje empuja. Agarra el timón y mantened la derrota.", ref: "1 Nefi 18:6-8" }
+    ]
+  },
+  c18_remar_exito: {
+    lineas: [
+      { narracion: true, t: "El barco ha seguido la derrota y nadie se ha mareado.", ef: { fe: 1 } }
+    ]
+  },
+  c18_remar_fallo: {
+    lineas: [
+      { narracion: true, t: "El barco se ha ido de rumbo y ha escorado. Enderezad la proa." }
+    ]
+  },
+
 };
 
 export const TEXTO_FINAL = [

@@ -202,7 +202,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **8098 comprobaciones, 0 fallos**.
+Estado actual: **8170 comprobaciones, 0 fallos**.
 
 La suite tiene treinta y una secciones:
 
@@ -235,7 +235,7 @@ La suite tiene treinta y una secciones:
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
 | 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
-| 31. Las labores | Que el catálogo de trabajos tenga texto y recompensa, que en cada labor se pueda acertar y fallar (talar, minar, coser y no mirar), que los cuatro pasos con labor tengan sus tres diálogos, y que la labor se anote en la partida y dé su material |
+| 31. Las labores | Que el catálogo de trabajos tenga texto y recompensa, que en cada labor se pueda acertar y fallar (talar, minar, coser, no mirar, cazar, sembrar y remar), que los siete pasos con labor tengan sus tres diálogos, y que la labor se anote en la partida y dé su material |
 
 | 30. El río del valle de Lemuel | Que el cauce del río sea ancho y hondo, que la zona del río quede en la orilla y no bajo el agua, que ningún personaje de la familia se quede dentro del agua ni dentro de una tienda, que los animales no lleven nombre encima y que Zoram no aparezca en la casa de Labán hasta que Nefi va por el tesoro |
 
@@ -749,7 +749,8 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
 
 ### Las labores: un trabajo por capítulo
 
-En cuatro capítulos hay un trabajo de verdad, y no se puede resolver con Enter: hay que jugar.
+En siete pasos repartidos por cinco capítulos hay un trabajo de verdad, y no se puede resolver con
+Enter: hay que jugar.
 
 | Capítulo | Paso | Labor | Cómo se juega | Qué da |
 | --- | --- | --- | --- | --- |
@@ -757,6 +758,9 @@ En cuatro capítulos hay un trabajo de verdad, y no se puede resolver con Enter:
 | 16 | El arco de madera | **Talar** | El tronco tiene una veta que sube y baja: hay que dar el golpe con el hacha cuando el corazón está sobre la veta | `fe` +1, `obediencia` +1, 2 de leña |
 | 17 | La mina | **Minar** | La veta se enciende casilla por casilla y luego hay que repetir el camino con el pico, sin meterse en la casilla equivocada | `fe` +1, `obediencia` +1, 2 de mineral |
 | 17 | El astillero | **Coser las velas** | La costura sube y baja y en ella hay un roto: la aguja tiene que estar dentro de la costura y fuera del roto | `fe` +1, `obediencia` +1, 1 de leña |
+| 5 | El huerto | **Sembrar** | Las semillas van una a una: hay que pisar cada montoncito del campo y sembrarlo | `fe` +1, `obediencia` +1, 3 semillas |
+| 16 | La caza | **Cazar** | La presa huye del corazón: hay que acercarse sin espantarla y disparar cuando está a tiro | `fe` +1, `amor` +1, 2 de comida |
+| 18 | La zarpada | **Remar** | El oleaje empuja el barco: el corazón es el timón y hay que mantenerlo en la línea de la derrota | `fe` +1, `obediencia` +1, 1 de comida |
 
 Las labores se juegan en la misma caja que los retos, con el mismo corazón, y dan su recompensa al
 terminarlas: los atributos suben y el material se guarda en la partida. Si se fallan, se puede

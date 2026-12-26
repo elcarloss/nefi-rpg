@@ -28,6 +28,18 @@ const AYUDAS = {
   no_mirar: [
     "No te muevas: el vapor sube desde atrás y mirarlo lo pierde todo · Esc: pausa",
     "No te muevas: el vapor sube desde atrás y mirarlo lo pierde todo"
+  ],
+  cazar: [
+    "Acércate a la presa sin espantarla y dispara cuando esté a tiro · E o Espacio: disparo · Esc: pausa",
+    "Acércate a la presa y dispara cuando esté a tiro"
+  ],
+  sembrar: [
+    "Pisa cada montoncito del campo y siembra · E o Espacio: siembra · Esc: pausa",
+    "Pisa cada montoncito del campo y siembra"
+  ],
+  remar: [
+    "El oleaje empuja el barco: mantén el timón en la línea de la derrota · Esc: pausa",
+    "El oleaje empuja el barco: mantén el timón en la línea de la derrota"
   ]
 };
 
@@ -410,6 +422,127 @@ export function crearRetoUI({ entrada, ui, audio }) {
     ctx.fillRect(0, b.alto - alto, b.ancho, alto);
   }
 
+  function dibujarCazar(b) {
+    // El bosque: verde oscuro y unos troncos al fondo.
+    ctx.fillStyle = "#1f2a1c";
+    ctx.fillRect(0, 0, b.ancho, b.alto);
+    ctx.fillStyle = "#26331f";
+    ctx.fillRect(0, b.alto - 60, b.ancho, 60);
+    ctx.fillStyle = "#2f3d26";
+    for (let i = 0; i < 7; i++) {
+      ctx.fillRect(16 + i * 56, 12, 9, 44);
+    }
+    // La presa: un ciervo con su cornamenta.
+    const a = b.animal;
+    ctx.fillStyle = "#8a5f38";
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y, 16, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#a8764a";
+    ctx.beginPath();
+    ctx.arc(a.x + 13, a.y - 7, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#e6d9bd";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(a.x + 14, a.y - 12);
+    ctx.lineTo(a.x + 20, a.y - 22);
+    ctx.moveTo(a.x + 11, a.y - 12);
+    ctx.lineTo(a.x + 8, a.y - 22);
+    ctx.stroke();
+    // El arco, a la izquierda del corazon.
+    const j = b.jugador;
+    ctx.strokeStyle = "#cbb28a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(j.x - 16, j.y, 12, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    // Hasta donde llega la flecha.
+    ctx.strokeStyle = "rgba(255, 236, 170, 0.28)";
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, b.radio, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function dibujarSembrar(b) {
+    // La tierra labrada.
+    ctx.fillStyle = "#6d5233";
+    ctx.fillRect(0, 0, b.ancho, b.alto);
+    ctx.fillStyle = "#5c4429";
+    for (let f = 0; f < b.filas; f++) {
+      const alto = b.alto / b.filas;
+      ctx.fillRect(0, f * alto + 6, b.ancho, 8);
+    }
+    // Los montoncitos.
+    for (const m of b.montoncitos) {
+      ctx.fillStyle = m.sembrado ? "#3f6b2a" : "#7d6039";
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y, 22, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (m.sembrado) {
+        // El brote.
+        ctx.strokeStyle = "#7fce5a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x, m.y - 12);
+        ctx.moveTo(m.x, m.y - 6);
+        ctx.lineTo(m.x - 7, m.y - 12);
+        ctx.moveTo(m.x, m.y - 8);
+        ctx.lineTo(m.x + 7, m.y - 13);
+        ctx.stroke();
+      }
+    }
+    // El montoncito que toca: el siguiente de la fila.
+    const siguiente = b.montoncitos[b.objetivo % b.montoncitos.length];
+    if (siguiente) {
+      ctx.strokeStyle = "rgba(255, 236, 170, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(siguiente.x, siguiente.y, 26, 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function dibujarRemar(b) {
+    // El mar y las olas.
+    ctx.fillStyle = "#123a52";
+    ctx.fillRect(0, 0, b.ancho, b.alto);
+    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    for (let y = 0; y < b.alto; y += 18) {
+      for (let x = (y / 18) % 2 ? 0 : 14; x < b.ancho; x += 30) {
+        ctx.fillRect(x, y, 16, 3);
+      }
+    }
+    // La linea de la derrota: el rumbo que hay que mantener.
+    ctx.strokeStyle = "rgba(255, 236, 170, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(b.ancho / 2, 0);
+    ctx.lineTo(b.ancho / 2, b.alto);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255, 236, 170, 0.10)";
+    ctx.fillRect(b.ancho / 2 - b.zona, 0, b.zona * 2, b.alto);
+    // La proa del barco, abajo.
+    const j = b.jugador;
+    ctx.fillStyle = "#6d4a2c";
+    ctx.beginPath();
+    ctx.moveTo(b.ancho / 2 - 46, b.alto);
+    ctx.lineTo(b.ancho / 2 + 46, b.alto);
+    ctx.lineTo(b.ancho / 2 + 26, b.alto - 40);
+    ctx.lineTo(b.ancho / 2 - 26, b.alto - 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#4e3520";
+    ctx.fillRect(b.ancho / 2 - 30, b.alto - 44, 60, 6);
+  }
+
   function dibujar(b) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, b.ancho, b.alto);
@@ -420,6 +553,9 @@ export function crearRetoUI({ entrada, ui, audio }) {
     else if (b.tipo === "minar") dibujarMinar(b);
     else if (b.tipo === "coser") dibujarCoser(b);
     else if (b.tipo === "no_mirar") dibujarNoMirar(b);
+    else if (b.tipo === "cazar") dibujarCazar(b);
+    else if (b.tipo === "sembrar") dibujarSembrar(b);
+    else if (b.tipo === "remar") dibujarRemar(b);
     else dibujarLiberarse(b);
     // En las labores el corazon es la herramienta, no el heroe: se dibuja
     // igual, pero sin el latido del combate.
@@ -435,6 +571,8 @@ export function crearRetoUI({ entrada, ui, audio }) {
     else if (b.tipo === "talar") avance = b.acierto / b.golpes;
     else if (b.tipo === "minar") avance = b.rondasHechas / b.rondas;
     else if (b.tipo === "coser") avance = Math.min(1, b.puntadas / 26);
+    else if (b.tipo === "cazar") avance = b.cazas / b.presas;
+    else if (b.tipo === "sembrar") avance = b.sembradas / b.montoncitos.length;
     else avance = Math.min(1, b.tiempo / b.duracion);
     barraTiempo.style.width = avance * 100 + "%";
   }
