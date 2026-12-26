@@ -29,7 +29,7 @@ export const CAPITULOS = [
     ambiente: "dia",
     inicio: { x: -4, z: -22, yaw: 0 },
     intro:
-      "Primer año del reinado de Sedequías, rey de Judá. Lehi, padre de Nefi, ha vivido toda su vida en Jerusalén. Muchos profetas anuncian que la gran ciudad será destruida si el pueblo no se arrepiente. Nefi, el menor de cuatro hermanos, busca a su padre, que salió a orar.",
+      "Nefi, el menor de cuatro hermanos, busca a su padre, que salió a orar. En Jerusalén muchos profetas anuncian que la ciudad será destruida si el pueblo no se arrepiente.",
     pasos: [
       {
         id: "vision",
@@ -1599,7 +1599,7 @@ export const DIALOGOS = {
   // ---------- Capítulo 1 ----------
   c1_vision: {
     lineas: [
-      { narracion: true, t: "Sales de la ciudad y encuentras a tu padre de rodillas junto a una roca, orando al Señor con todo su corazón.", ref: "1 Nefi 1:5", gesto: { lehi: "arrodillado" } },
+      { narracion: true, t: "Sales de la ciudad. Tu padre está de rodillas junto a una roca, orando.", ref: "1 Nefi 1:5", gesto: { lehi: "arrodillado" } },
       { narracion: true, v: [1, 6], cita: true, mostrar: ["pilar"], sonido: "campana" },
       { narracion: true, v: [1, 8], cita: true, enfocar: "pilar" },
       { narracion: true, v: [1, 9], cita: true },
@@ -1607,7 +1607,7 @@ export const DIALOGOS = {
       { narracion: true, v: [1, 11], cita: true },
       { narracion: true, v: [1, 13], cita: true, ocultar: ["angel", "pilar"], enfocar: "lehi" },
       { narracion: true, v: [1, 14], cita: true, ef: { fe: 1 } },
-      { narracion: true, t: "Tu padre vuelve a su casa, dominado por el Espíritu, y se echa sobre su lecho. Tú guardas en el corazón lo que has visto.", ref: "1 Nefi 1:7", gesto: { lehi: "quieto" }, ef: { diario: { ref: "1 Nefi 1:5-14", texto: "Lehi ora junto a una roca, ve un pilar de fuego y es arrebatado en una visión. Un mensajero le da un libro y le manda leerlo." } } }
+      { narracion: true, t: "Tu padre vuelve a casa, dominado por el Espíritu, y se echa en el lecho.", ref: "1 Nefi 1:7", gesto: { lehi: "quieto" }, ef: { diario: { ref: "1 Nefi 1:5-14", texto: "Lehi ora junto a una roca, ve un pilar de fuego y es arrebatado en una visión. Un mensajero le da un libro y le manda leerlo. Cuando vuelve a casa, dominado por el Espíritu, se echa en el lecho, y Nefi guarda en el corazón lo que ha visto." } } }
     ]
   },
   c1_predica: {
@@ -1643,7 +1643,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "La gente no se dispersa. Alguien recoge una piedra del suelo, y luego otro, y otro más." }
+      { narracion: true, t: "La gente no se dispersa. Alguien coge una piedra del suelo, y luego otra." }
     ]
   },
   // El reto del capítulo 1: la multitud quiere apedrear a Lehi y Nefi lo protege.
@@ -1656,8 +1656,8 @@ export const DIALOGOS = {
   },
   c1_apedrear_exito: {
     lineas: [
-      { narracion: true, t: "Te interpones una y otra vez. Las piedras chocan contra tus brazos y tu manto, y ninguna llega a tocar a tu padre." },
-      { narracion: true, t: "La multitud se detiene. Las piedras caen al suelo y la gente se dispersa, murmurando. Tu padre se queda un momento en silencio, mirando hacia el templo.", ef: { amor: 1, diario: { ref: "1 Nefi 1:18-20", texto: "Lehi profetiza en la plaza. Los judíos se burlan de él y procuran quitarle la vida, pero Nefi lo protege de las piedras." } } },
+      { narracion: true, t: "Te interpones una y otra vez. Las piedras no llegan a tocar a tu padre." },
+      { narracion: true, t: "La multitud se detiene y se dispersa, murmurando. Tu padre mira hacia el templo.", ef: { amor: 1, diario: { ref: "1 Nefi 1:18-20", texto: "Lehi profetiza en la plaza. Los judíos se burlan de él y procuran quitarle la vida, pero Nefi se interpone entre las piedras y su padre hasta que la multitud se dispersa." } } },
       { narracion: true, t: "Las tiernas misericordias del Señor se han extendido sobre tu padre, y también sobre ti.", ref: "1 Nefi 1:20" }
     ]
   },
@@ -1673,22 +1673,22 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, t: "En cuanto cruzáis la puerta del sur, el mundo se dobla. La visión vuelve." },
       { narracion: true, v: [1, 8], cita: true },
-      { narracion: true, t: "El pilar de fuego, el trono, el que descendía del cielo. Lo que tu padre vio junto a la roca, ahora lo ves tú, y pesa como una montaña.", ref: "1 Nefi 1:6-11" },
+      { narracion: true, t: "El pilar, el trono, el que descendía del cielo. Ahora lo ves tú, y pesa como una montaña.", ref: "1 Nefi 1:6-11" },
       { narracion: true, v: [1, 13], cita: true },
-      { narracion: true, t: "¡Ay, ay de ti, Jerusalén! Lo oíste a él en la plaza; ahora lo oyes dentro, y es el mismo grito. Tu padre camina adelante sin mirar atrás, y tú vas detrás con el peso encima.", ref: "1 Nefi 1:13-14" },
+      { narracion: true, t: "¡Ay de ti, Jerusalén! Ahora lo oyes dentro. Tu padre camina sin mirar atrás.", ref: "1 Nefi 1:13-14" },
       { narracion: true, t: "Aguanta. La visión pasa; la ciudad, no." }
     ]
   },
   c1_granvision_exito: {
     lineas: [
-      { narracion: true, t: "La visión se apaga poco a poco, como una hoguera que se queda sin leña. El pilar de fuego se aleja hasta ser un punto y luego nada." },
+      { narracion: true, t: "La visión se apaga como una hoguera sin leña. El pilar se aleja hasta ser un punto." },
       { narracion: true, v: [1, 14], cita: true },
-      { narracion: true, t: "Tu padre te mira y asiente una vez, como quien ya lo sabía. La misericordia es de todos los que van a él, y ahora sois cinco los que vais detrás de ella.", ref: "1 Nefi 1:14" }
+      { narracion: true, t: "Tu padre asiente, como quien ya lo sabía. Ahora sois cinco los que vais detrás de él.", ref: "1 Nefi 1:14" }
     ]
   },
   c1_granvision_fallo: {
     lineas: [
-      { narracion: true, t: "La visión te suelta. Un momento has estado en lo alto, y ahora estás otra vez en el polvo, junto a la puerta del sur, con tu familia esperando." },
+      { narracion: true, t: "La visión te suelta. Estás en el polvo, junto a la puerta del sur, con tu familia esperando." },
       { narracion: true, t: "Tu padre no dice nada. Te mira, y asiente: hay cosas que se aprenden dos veces.", ref: "1 Nefi 1:6" }
     ]
   },
@@ -1696,11 +1696,11 @@ export const DIALOGOS = {
   // La eleccion decide si Nefi se aparta de su proposito o lo afirma.
   c1_mercader: {
     lineas: [
-      { narracion: true, t: "Un mercader te corta el paso en la plaza. Detrás de él, un carro cargado de sedas y de vasijas de barro." },
+      { narracion: true, t: "Un mercader te corta el paso. Detrás, un carro de sedas y vasijas de barro." },
       { q: "mercader", t: "Tú eres el hijo de Lehi, el visionario. Todo lo cuenta la ciudad: le han visto arder los ojos y hablar solo." },
       { q: "nefi", t: "Así es. Mi padre ha recibido una visión." },
       { q: "mercader", t: "Escucha, muchacho. Si tu padre tiene visiones, yo tengo comercio. Tengo un cargamento de sedas de fuera que no puedo vender solo, y necesito a alguien de confianza que me lo lleve." },
-      { narracion: true, t: "Cuenta con los dedos las piezas de plata. El número es alto. Detrás, los vecinos se han quedado a escuchar." },
+      { narracion: true, t: "Cuenta las piezas de plata con los dedos. El número es alto." },
       { q: "mercader", t: "Tres piezas de plata para ti ahora, y una parte para cada viaje. No tendrás que depender de lo que tu padre ve en sus sueños. Tu padre predica y tú proporcionas: yo sé lo que se lleva bien." },
       {
         eleccion: [
@@ -1708,12 +1708,12 @@ export const DIALOGOS = {
             t: "Aceptar: la plata te resolvería la vida.",
             ef: { amor: 1 },
             sigue: [
-              { narracion: true, t: "Extiendes la mano. El mercader pone tres piezas de plata en tu palma: están calientes del fuego de su carro." },
+              { narracion: true, t: "Extiendes la mano. Pone tres piezas de plata en tu palma, calientes del fuego." },
               { q: "mercader", t: "Bien hecho. Mañana al amanecer, aquí. Y no hables de esto con nadie." },
-              { narracion: true, t: "Guardas la plata. Pero al volver la vista hacia el sur, algo dentro de ti se resiste. Tu padre va a salir de la ciudad, y hay algo en su voz que no es de este mundo." },
+              { narracion: true, t: "Guardas la plata. Pero al mirar al sur, algo dentro de ti se resiste." },
               { q: "nefi", t: "Yo no soy de los que se quedan, señor. Mi padre tiene un mandamiento y yo voy con él." },
               { q: "mercader", t: "Así se pierde una buena oportunidad, muchacho. Pero las puertas de mi casa siguen abiertas para ti." },
-              { narracion: true, t: "Le devuelves las piezas de plata. Él se encoge de hombros y vuelve a su carro. Algo menos que partir contigo, pero algo más libre.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem ofrecio a Nefi tres piezas de plata para llevarle un cargamento de sedas. Nefi lo rechazo y elijo seguir a su padre al desierto." } } }
+              { narracion: true, t: "Le devuelves las piezas. Él se encoge de hombros y vuelve a su carro.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem ofreció a Nefi tres piezas de plata para llevarle un cargamento de sedas. Nefi lo rechazó: su padre iba a salir de la ciudad y algo en su voz no era de este mundo." } } }
             ]
           },
           {
@@ -1723,7 +1723,7 @@ export const DIALOGOS = {
               { q: "nefi", t: "Mi padre no me ha llamado para cargar sedas. El Señor le ha mostrado algo, y yo voy donde él vaya, aunque no me diga todavía qué es." },
               { q: "mercader", t: "Un muchacho con fe. Con fe se pasa hambre. Aquí hay plata de verdad, no promesas." },
               { q: "nefi", t: "La plata se gasta. La fe no." },
-              { narracion: true, t: "El mercader te mira largo, asiente y vuelve a su carro sin una palabra. La plaza sigue llena de gente que escuche a tu padre.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem ofrecio a Nefi tres piezas de plata y una parte de las ventas para que le llevara un cargamento de sedas. Nefi lo rechazo: la plata se gasta, la fe no." } } }
+              { narracion: true, t: "El mercader te mira largo, asiente y vuelve a su carro sin una palabra.", ef: { diario: { ref: "1 Nefi 1:15-16", texto: "Un mercader de Jerusalem ofrecio a Nefi tres piezas de plata y una parte de las ventas para que le llevara un cargamento de sedas. Nefi lo rechazo: la plata se gasta, la fe no." } } }
             ]
           },
           {
@@ -1738,7 +1738,7 @@ export const DIALOGOS = {
           }
         ]
       },
-      { narracion: true, t: "Dejas la plaza. Al sur, la puerta de la ciudad y el camino del desierto. Al norte, las sedas y la plata. Tú eliges el sur." }
+      { narracion: true, t: "Al sur, la puerta y el desierto. Al norte, las sedas. Tú eliges el sur." }
     ]
   },
   c1_sueno: {
@@ -1788,7 +1788,7 @@ export const DIALOGOS = {
           {
             t: "Guardar silencio y abrazarla.",
             ef: { amor: 2 },
-            sigue: [{ narracion: true, t: "Tu madre suspira y te abraza. Al cabo de un momento, empieza a reunir lo necesario para el camino." }]
+            sigue: [{ narracion: true, t: "Tu madre suspira y te abraza. Luego empieza a reunir lo del camino." }]
           }
         ]
       },
@@ -1862,7 +1862,7 @@ export const DIALOGOS = {
     lineas: [
       { narracion: true, v: [2, 4], cita: true },
       { narracion: true, v: [2, 5], cita: true },
-      { narracion: true, t: "Cruzáis la puerta del sur. Detrás quedan las murallas de Jerusalén. Delante, el desierto y el mar Rojo.", ef: { diario: { ref: "1 Nefi 2:4-5", texto: "Lehi y su familia salen de Jerusalén hacia el desierto, junto al mar Rojo." } } }
+      { narracion: true, t: "Cruzáis la puerta del sur. Delante, el desierto y el mar Rojo.", ef: { diario: { ref: "1 Nefi 2:4-5", texto: "Lehi y su familia salen de Jerusalén hacia el desierto, junto al mar Rojo." } } }
     ]
   },
 

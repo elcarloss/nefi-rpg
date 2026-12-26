@@ -121,7 +121,7 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; m
 #dlg-nombre { font-family: Georgia, serif; font-size: 1.1rem; color: var(--oro); }
 #dlg-ref { font-size: 0.78rem; color: var(--tenue); border: 1px solid rgba(203, 189, 159, 0.4); border-radius: 999px; padding: 1px 9px; }
 #dlg-ref:empty { display: none; }
-#dlg-texto { font-size: 1.05rem; line-height: 1.5; min-height: 3.1em; }
+#dlg-texto { font-size: 1.05rem; line-height: 1.5; min-height: 2.2em; }
 #dlg-texto.narracion { font-style: italic; color: #e6d9bd; text-align: center; font-size: 1rem; }
 #dlg-texto.cita { font-family: Georgia, serif; }
 /* Mientras se escribe, un cursor que parpadea: se ve que el texto esta

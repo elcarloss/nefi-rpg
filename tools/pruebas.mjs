@@ -1735,6 +1735,18 @@ comprobar(estilosJs.includes("#dlg-texto.escribiendo::after") && estilosJs.inclu
   "Los estilos deben tener el cursor del texto y la animación de las barras");
 console.log("   sensación: cámara, gestos, cursor, objetivo y barras");
 
+// El capítulo 1 es el piloto de la narración corta: cada línea tiene que
+// caber en una sola línea de la caja de diálogo, y lo que sobra, al diario.
+const cap1Texto = await fs.promises.readFile(path.resolve("src/datos/guion.js"), "utf8");
+const bloqueCap1 = cap1Texto.slice(cap1Texto.indexOf("  c1_vision: {"), cap1Texto.indexOf("  c2_dia2: {"));
+const narracionesCap1 = [...bloqueCap1.matchAll(/narracion: true, t: "([^"]*)"/g)].map((m) => m[1]);
+comprobar(narracionesCap1.length >= 30, "El capitulo 1 debe tener sus narraciones (" + narracionesCap1.length + ")");
+const largaCap1 = narracionesCap1.filter((t) => t.length > 100);
+comprobar(largaCap1.length === 0,
+  "Las narraciones del capitulo 1 deben caber en una linea: " + largaCap1.length + " son demasiado largas");
+console.log("   narraciones del capitulo 1: " + narracionesCap1.length + ", la más larga de " +
+  Math.max(...narracionesCap1.map((t) => t.length)) + " caracteres");
+
 // ---------- 15. La música ----------
 seccion("15. La música: pistas nuevas, acción e intensidad");
 const { TEMAS, partituraDe, crearAmbientes } = await import("../src/motor/ambientes.js");

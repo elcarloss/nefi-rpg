@@ -202,7 +202,7 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7835 comprobaciones, 0 fallos**.
+Estado actual: **7837 comprobaciones, 0 fallos**.
 
 La suite tiene veintisiete secciones:
 
@@ -720,6 +720,10 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
 - **El texto se escribe**: las líneas salen letra a letra con un cursor, y el cartel de *Continuar*
   solo aparece cuando la línea está entera (antes, pulsando la tecla de acción, la línea se
   termina de golpe).
+- **La narración es corta**: el capítulo 1 es el piloto. Sus 37 narraciones caben en una sola
+  línea de la caja de diálogo (la más larga, 94 caracteres) y lo que sobra no se pierde: se
+  va al diario, que es donde el jugador puede leer el detalle. El resto de capítulos sigue
+  como estaba, a la espera de que se apruebe el cambio.
 - **El objetivo se escribe solo** cuando cambia, y las barras de `fe`, `obediencia` y `amor` se
   mueven al subir o al bajar, con un sonido breve.
 - **La cámara tiembla** cuando te cogen (los siervos de Labán) o cuando te atan, y **caminar suena**:
