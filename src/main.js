@@ -293,6 +293,16 @@ function posicionDe(id) {
   return n ? n.position : null;
 }
 
+// El nombre de un personaje va sobre su cabeza, pero en los primeros planos
+// tapaba la cara: cuando la camara esta cerca, o cuando el personaje es el
+// que esta hablando, el nombre baja a los pies.
+function colocarEtiqueta(npc) {
+  const etiqueta = npc.userData.etiqueta;
+  if (!etiqueta) return;
+  const cerca = G.enfoque === npc.userData.id || npc.position.distanceTo(camara.position) < 8;
+  etiqueta.position.y = cerca ? npc.userData.etiquetaPies : npc.userData.etiquetaCabeza;
+}
+
 function ponerGesto(id, gesto) {
   if (id === "nefi") {
     G.jugador.userData.gesto = gesto;
@@ -1766,6 +1776,9 @@ function actualizarJugador(dt) {
   }
   p.y = altura(p.x, p.z);
   u.actualizar(dt, G.tiempo);
+  // El nombre de Nefi tambien baja a los pies cuando la camara lo tiene
+  // cerca: en un primer plano tapaba su cara.
+  colocarEtiqueta(G.jugador);
 }
 
 function moverPorRuta(dt, npc) {
@@ -1855,6 +1868,7 @@ function actualizarNpcs(dt) {
     npc.userData.actualizar(dt, G.tiempo);
     const etiqueta = npc.userData.etiqueta;
     if (etiqueta) etiqueta.visible = npc.position.distanceTo(G.jugador.position) < 26;
+    colocarEtiqueta(npc);
   }
   if (G.especiales.angel && G.especiales.angel.visible) {
     // El ángel flota sobre el suelo mientras esta en escena.

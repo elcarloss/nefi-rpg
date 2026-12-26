@@ -27,7 +27,10 @@ export function alturaDesierto(x, z) {
 export function alturaValle(x, z) {
   const zRio = 3 * Math.sin(x * 0.06);
   const d = Math.abs(z - zRio);
-  const canal = -1.35 * Math.exp(-(d * d) / (2 * 3.1 * 3.1));
+  // El río Lamán: un cauce ancho de fondo plano y orillas marcadas. La curva
+  // sexta da un lecho llano y pendientes claras: el agua se ve como agua, y
+  // no como una raya de arena.
+  const canal = -3.1 * Math.exp(-Math.pow(d / 5.4, 6));
   const subida = Math.min(1, Math.max(0, (d - 9) / 26));
   const colinas = subida * (ruidoFbm(x * 0.035, z * 0.035, 8, 3) * 5.5 + Math.max(0, d - 24) * 0.16);
   const mar = Math.max(0, -40 - x) * 0.12;
@@ -49,7 +52,8 @@ export function alturaLiahona(x, z) {
 export function alturaCampamento(x, z) {
   const zRio = 3.2 * Math.sin(x * 0.055);
   const d = Math.abs(z - zRio);
-  const canal = -1.4 * Math.exp(-(d * d) / (2 * 3.3 * 3.3));
+  // El mismo río del capítulo 2, con el cauce ancho y las orillas marcadas.
+  const canal = -3.1 * Math.exp(-Math.pow(d / 5.4, 6));
   const subida = Math.min(1, Math.max(0, (d - 8) / 24));
   const colinas = subida * (ruidoFbm(x * 0.034, z * 0.034, 91, 3) * 5.8 + Math.max(0, d - 24) * 0.17);
   // Explanada llana donde se levanta el campamento: centro del valle.
@@ -273,7 +277,9 @@ export const ESCENAS = {
       lemuel: { x: 14, z: -5.5, yaw: 3.1 },
       sam: { x: 10.5, z: -6, yaw: 2.6 },
       laban: { x: 27, z: -40, yaw: 0.4, gesto: "acostado" },
-      zoram: { x: 35, z: -43.5, yaw: 0 },
+      // Zoram aparece cuando Nefi va por el tesoro: hasta entonces, Labán
+      // esta solo en su casa, tendido en el suelo.
+      zoram: { x: 35, z: -43.5, yaw: 0, oculto: true },
             nino: { x: 9, z: -3.5, yaw: 1.1, ficha: "nino" },
       paloma: { x: 13.5, z: -6, yaw: 0, ficha: "paloma" }
     },
@@ -310,19 +316,23 @@ export const ESCENAS = {
     salidas: { tienda: { x: 13.9, z: -13.0, yaw: 2.84 } },
     zonas: {
       altar: { x: 4, z: -9, r: 3.2 },
-      rio: { x: -8, z: -5.5, r: 3.5 },
+      // El rio: en la orilla, con el agua justo delante.
+      rio: { x: -8, z: -8.8, r: 3.4 },
       tienda: { x: 9, z: -14, r: 5 }
     },
     npcs: {
       lehi: { x: 4, z: -11, yaw: 0 },
       saria: { x: 9.5, z: -12.5, yaw: -0.5 },
       sam: { x: 16, z: -12.5, yaw: -1.2 },
-      laman: { x: -9, z: -7, yaw: 2.4 },
+      // Laman, junto a la orilla, mirando el agua.
+      laman: { x: -9, z: -8.8, yaw: 2.4 },
       lemuel: { x: -12, z: -9.5, yaw: 2.2 },
       // Aquí no está Zoram: en este valle la familia aún no lo conoce. Llega con
       // Nefi y sus hermanos en el capítulo 5, después de la casa de Labán.
             nino: { x: 11, z: -12.5, yaw: 0.7, ficha: "nino" },
-      aguadora: { x: -11, z: -14, yaw: 2.4, ficha: "aguadora" },
+      // La aguadora, con el agua en la mano, junto a la orilla: en la tienda
+      // se quedaba atorada.
+      aguadora: { x: -11.5, z: -8.2, yaw: 0.1, ficha: "aguadora" },
       paloma: { x: 6, z: -17.5, yaw: 0, ficha: "paloma" },
       cuervo: { x: -2, z: -12, yaw: 1.9, ficha: "cuervo" }
     },
@@ -387,7 +397,8 @@ export const ESCENAS = {
     zonas: {
       tienda: { x: 12, z: -18, r: 5 },
       altar: { x: 3, z: -10, r: 3.4 },
-      rio: { x: -10, z: -6, r: 3.6 },
+      // El rio: en la orilla, con el agua justo delante.
+      rio: { x: -10, z: -9.2, r: 3.6 },
       arboles: { x: 22, z: -14, r: 5 },
       manantial: { x: -18, z: -18, r: 4 }
     },
@@ -395,7 +406,8 @@ export const ESCENAS = {
       lehi: { x: 4, z: -12, yaw: 0 },
       saria: { x: 11, z: -13, yaw: -0.5 },
       sam: { x: 17, z: -13, yaw: -1.2 },
-      laman: { x: -10, z: -7, yaw: 2.4 },
+      // Laman, junto a la orilla, mirando el agua.
+      laman: { x: -10, z: -9.2, yaw: 2.4 },
       lemuel: { x: -13, z: -9.5, yaw: 2.2 },
       zoram: { x: -5, z: -16, yaw: 0.6 },
       // La familia de Ismael no esta todavia en el valle: Nefi va a buscarla a

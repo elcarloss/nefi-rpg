@@ -202,9 +202,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **7950 comprobaciones, 0 fallos**.
+Estado actual: **7987 comprobaciones, 0 fallos**.
 
-La suite tiene veintinueve secciones:
+La suite tiene treinta secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -235,6 +235,8 @@ La suite tiene veintinueve secciones:
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
 | 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
+| 30. El río del valle de Lemuel | Que el cauce del río sea ancho y hondo, que la zona del río quede en la orilla y no bajo el agua, que ningún personaje de la familia se quede dentro del agua ni dentro de una tienda, que los animales no lleven nombre encima y que Zoram no aparezca en la casa de Labán hasta que Nefi va por el tesoro |
+
 | 29. El versículo como munición | Que las referencias del diario se lean bien (rangos, listas y capítulos heredados), que cada crisis tenga su versículo, que las opciones sean siempre las mismas, que rezar suba o baje la fe, y que el versículo que responde a cada crisis ya esté leído cuando llega |
 
 | 27. Los detalles finos de la ropa | Que la falda tenga pliegues y orla, la túnica costura y doble cuello, el manto orla y broche, y la manga un puño |
@@ -481,6 +483,12 @@ con la tierra de promisión al fondo; el **desierto de la Liahona** tiene la mon
 sepulcro de Nahom; la **costa** trae la playa, la mina, la fragua y el barco a medio hacer; y la
 **travesía** es el barco terminado, con la cubierta por donde camina el jugador y la tempestad
 oculta hasta que el guion la desata.
+
+El **valle de Lemuel** tiene su río: el cauce es ancho y de fondo hondo, con las orillas marcadas
+por los juncos, y el agua se ve desde el campamento. Cuando Lehi lo nombra (1 Nefi 2:8-10, el río
+y el valle que dan nombre a Lamán y Lemuel), el jugador está en la orilla, con su padre
+señalándolo; la aguadora está con el agua en la mano, un poco más allá. El mismo río aparece en
+el **campamento** de los capítulos 5 y 6: es el mismo valle.
 
 El capítulo 18 **no empieza en el mar**: empieza en la costa, con el barco terminado varado en
 la arena y toda la familia en tierra. El capítulo tiene su propio punto de entrada en la escena
@@ -733,6 +741,8 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
   mueven al subir o al bajar, con un sonido breve.
 - **La cámara tiembla** cuando te cogen (los siervos de Labán) o cuando te atan, y **caminar suena**:
   un paso corto cada poco. En la travesía, la madera del barco cruje con el oleaje.
+- **El nombre baja a los pies** cuando la cámara se acerca: sobre la cabeza tapaba la cara en los
+  primeros planos. A distancia, el nombre sigue donde estaba, sobre la cabeza.
 
 ### La tentación: el mercader de la plaza
 
@@ -803,8 +813,9 @@ siempre en el mismo sitio.
 - **Texturas por código, no por archivos.** Las texturas de detalle se generan en un lienzo al
   arrancar: no hay imágenes que descargar ni licencias de terceros que respetar, y el juego
   sigue funcionando sin red.
-- **Zoram aparece cuando le toca.** Está en la casa de Labán (capítulo 4), donde se le presenta,
-  y de ahí en adelante acompaña a la familia; no aparece en los capítulos anteriores.
+- **Zoram aparece cuando le toca.** Está en la casa de Labán (capítulo 4), pero no asoma hasta que
+  Nefi va por el tesoro y pide las planchas a su siervo: hasta entonces, en casa de Labán,
+  estabas tú solo. De ahí en adelante acompaña a la familia; no aparece en los capítulos anteriores.
 
 ## Licencia
 

@@ -3608,5 +3608,101 @@ for (const c of crisisVistas) {
 comprobar([...capitulosDeCrisis].every((id) => id <= 8), "Las crisis deberian estar en los capitulos 1 a 8: " + [...capitulosDeCrisis].join(", "));
 console.log("   crisis: " + crisisVistas.length + " (" + crisisVistas.map((c) => c.situacion).join(", ") + ")");
 
+// ---------- 30. El río del valle y las tiendas ----------
+seccion("30. El río del valle de Lemuel");
+// El agua del río, a la altura a la que está la lámina en las escenas del valle.
+const NIVEL_AGUA = -0.95;
+for (const clave of ["valle", "campamento"]) {
+  const datos = ESCENAS[clave];
+  const altura = datos.altura;
+  const rio = datos.zonas.rio;
+  comprobar(altura(rio.x, rio.z) > NIVEL_AGUA, clave + ": la zona del rio queda bajo el agua");
+  // Y el agua está al lado: a menos de cuatro unidades de la orilla.
+  let distancia = Infinity;
+  for (let d = 0; d <= 12; d += 0.1) {
+    if (altura(rio.x, rio.z - d) <= NIVEL_AGUA || altura(rio.x, rio.z + d) <= NIVEL_AGUA) {
+      distancia = d;
+      break;
+    }
+  }
+  comprobar(distancia < 4, clave + ": la zona del rio está lejos del agua (" + distancia.toFixed(1) + ")");
+  // Ningun personaje de la familia se queda dentro del agua.
+  for (const [id, p] of Object.entries(datos.npcs || {})) {
+    comprobar(altura(p.x, p.z) > NIVEL_AGUA, clave + ": el personaje " + id + " está dentro del agua");
+  }
+}
+
+// Las tiendas: sus cuatro paredes. Ningun personaje puede quedar dentro, que
+// es como la aguadora aparecia atorada en una tienda.
+function tiendasDe(mundo) {
+  const cajas = mundo.obstaculos.filter((o) => o.tipo === "caja" && o.ancho !== undefined && o.fondo !== undefined);
+  const grupos = [];
+  for (const o of cajas) {
+    let grupo = grupos.find((g) => Math.hypot(g.x - o.x, g.z - o.z) < 7);
+    if (!grupo) {
+      grupo = { x: 0, z: 0, n: 0, cajas: [] };
+      grupos.push(grupo);
+    }
+    grupo.x += o.x;
+    grupo.z += o.z;
+    grupo.n++;
+    grupo.cajas.push(o);
+  }
+  const tiendas = [];
+  for (const g of grupos.filter((g) => g.n >= 3)) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const c of g.cajas) {
+      const rot = c.rot || 0;
+      const ex = (Math.abs(c.ancho * Math.cos(rot)) + Math.abs(c.fondo * Math.sin(rot))) / 2;
+      const ez = (Math.abs(c.ancho * Math.sin(rot)) + Math.abs(c.fondo * Math.cos(rot))) / 2;
+      minX = Math.min(minX, c.x - ex);
+      maxX = Math.max(maxX, c.x + ex);
+      minZ = Math.min(minZ, c.z - ez);
+      maxZ = Math.max(maxZ, c.z + ez);
+    }
+    tiendas.push({ minX, maxX, minZ, maxZ });
+  }
+  return tiendas;
+}
+for (const clave of Object.keys(ESCENAS)) {
+  const datos = ESCENAS[clave];
+  const mundo = construirEscena(clave, { noche: clave === "ciudad4" });
+  const tiendas = tiendasDe(mundo);
+  for (const [id, p] of Object.entries(datos.npcs || {})) {
+    for (const t of tiendas) {
+      if (p.x > t.minX - 0.3 && p.x < t.maxX + 0.3 && p.z > t.minZ - 0.3 && p.z < t.maxZ + 0.3) {
+        comprobar(false, clave + ": el personaje " + id + " está dentro de una tienda");
+      }
+    }
+  }
+}
+console.log("   el río Lamán: cauce ancho y agua a la vista en el valle y en el campamento");
+
+// Los animales no llevan nombre: un cuervo no necesita un cartel encima.
+const { FICHAS } = await import("../src/datos/fichas.js");
+for (const [id, f] of Object.entries(FICHAS)) {
+  if (f.animal) comprobar(f.sinEtiqueta === true, "El animal " + id + " lleva el nombre encima");
+}
+
+// El nombre de un personaje baja a los pies cuando la camara lo tiene cerca:
+// sobre la cabeza tapaba la cara en los primeros planos.
+const mainEtiquetas = await fs.promises.readFile(new URL("../src/main.js", import.meta.url), "utf8");
+comprobar(mainEtiquetas.includes("colocarEtiqueta"), "El motor deberia colocar la etiqueta segun la camara");
+comprobar(mainEtiquetas.includes("etiquetaPies"), "El motor deberia bajar la etiqueta a los pies");
+const personajesEtiquetas = await fs.promises.readFile(new URL("../src/motor/personajes.js", import.meta.url), "utf8");
+comprobar(personajesEtiquetas.includes("etiquetaPies"), "Los personajes deberian saber la altura de la etiqueta a los pies");
+
+// Zoram no aparece en la casa de Labán hasta que Nefi va por el tesoro.
+comprobar(ESCENAS.ciudad4.npcs.zoram.oculto === true, "Zoram deberia empezar oculto en la casa de Labán");
+const cap4 = CAPITULOS.find((c) => c.id === 4);
+const pasoTesoro = cap4.pasos.find((p) => p.id === "tesoro");
+comprobar((pasoTesoro.mostrar || []).includes("zoram"), "El paso del tesoro deberia hacer aparecer a Zoram");
+const pasosAntesDelTesoro = cap4.pasos.filter((p) => p.id !== "tesoro");
+for (const paso of pasosAntesDelTesoro) {
+  const muestra = (paso.mostrar || []).includes("zoram");
+  comprobar(!muestra, "Zoram no deberia aparecer en el paso " + paso.id);
+}
+
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

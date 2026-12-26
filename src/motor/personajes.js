@@ -221,6 +221,10 @@ export function crearPersonaje(id, opciones = {}) {
   }
 
   let etiqueta = null;
+  // La altura de la etiqueta sobre la cabeza y la de a los pies. En los
+  // primeros planos el nombre baja a los pies: sobre la cabeza tapa la cara.
+  let etiquetaCabeza = 0;
+  let etiquetaPies = 0;
   if (!f.sinEtiqueta) {
     etiqueta = crearEtiqueta(f.nombre);
     // La etiqueta se coloca un poco por encima de la cabeza. Los modelos 3D
@@ -228,6 +232,8 @@ export function crearPersonaje(id, opciones = {}) {
     // reajusta cuando el modelo carga. Los animales van mas abajo: son
     // mucho mas pequeños que las personas.
     etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 2.05 * (f.escala || 1);
+    etiquetaCabeza = etiqueta.position.y;
+    etiquetaPies = (f.animal ? 0.18 : 0.32) * (f.escala || 1);
     grupo.add(etiqueta);
   }
 
@@ -240,6 +246,8 @@ export function crearPersonaje(id, opciones = {}) {
     brazoIzq: fig.brazoIzq,
     brazoDer: fig.brazoDer,
     etiqueta,
+    etiquetaCabeza,
+    etiquetaPies,
     modelo3d: false,
     gesto: "quieto",
     // Postura manual (las ligaduras de Nefi): si esta puesta, manda sobre la animacion.
@@ -353,7 +361,10 @@ export function crearPersonaje(id, opciones = {}) {
       if (u.alCargarModelo) u.alCargarModelo();
       // La etiqueta sube para quedar sobre la cabeza del modelo. En los
       // animales se mantiene baja, porque son mucho mas pequeños.
-      if (etiqueta) etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 1.95;
+      if (etiqueta) {
+        etiqueta.position.y = f.animal ? 0.85 * (f.escala || 1) : 1.95;
+        u.etiquetaCabeza = etiqueta.position.y;
+      }
       u.actualizarInterno = (dt, t) => {
         // Una postura manual (las ligaduras de Nefi) manda sobre la animacion.
         if (u.postura) {

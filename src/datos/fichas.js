@@ -38,10 +38,11 @@ export const FICHAS = {
   hombreBlanco: { nombre: "El hombre del manto blanco", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xd9a577, escala: 1.05, sinEtiqueta: true, modelo: "guia", luz: { color: 0xfff2d8, intensidad: 26, alcance: 13 } },
 
   // --- Los animales ---
-  perro: { nombre: "Perro", tunica: 0x8a5a2a, manto: 0x8a5a2a, piel: 0x8a5a2a, escala: 0.8, animal: true, modelo: "perro" },
-  vaca: { nombre: "Vaca", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xf4efe8, escala: 1.0, animal: true, modelo: "vaca" },
-  cuervo: { nombre: "Cuervo", tunica: 0x1a1a20, manto: 0x1a1a20, piel: 0x1a1a20, escala: 0.6, animal: true, modelo: "cuervo" },
-  paloma: { nombre: "Paloma", tunica: 0x8a8a92, manto: 0x8a8a92, piel: 0x8a8a92, escala: 0.5, animal: true, modelo: "paloma" },
+  // Sin nombre: un cuervo no necesita que le pongas "Cuervo" encima.
+  perro: { nombre: "Perro", tunica: 0x8a5a2a, manto: 0x8a5a2a, piel: 0x8a5a2a, escala: 0.8, animal: true, sinEtiqueta: true, modelo: "perro" },
+  vaca: { nombre: "Vaca", tunica: 0xf4efe8, manto: 0xf4efe8, piel: 0xf4efe8, escala: 1.0, animal: true, sinEtiqueta: true, modelo: "vaca" },
+  cuervo: { nombre: "Cuervo", tunica: 0x1a1a20, manto: 0x1a1a20, piel: 0x1a1a20, escala: 0.6, animal: true, sinEtiqueta: true, modelo: "cuervo" },
+  paloma: { nombre: "Paloma", tunica: 0x8a8a92, manto: 0x8a8a92, piel: 0x8a8a92, escala: 0.5, animal: true, sinEtiqueta: true, modelo: "paloma" },
 
   angelArbol: { nombre: "Ángel del Señor", tunica: 0xffffff, manto: 0xffffff, piel: 0xfff4e0, cabello: 0x8a5a22, brillante: true, escala: 1.08, sinEtiqueta: true, modelo: "angel" },
 

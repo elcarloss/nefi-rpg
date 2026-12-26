@@ -146,7 +146,7 @@ export const CAPITULOS = [
         id: "rio",
         objetivo: "Tu padre está junto al río. Escúchalo.",
         guia: { zona: "rio" },
-        mover: { lehi: { x: -6.5, z: -6.5, yaw: 0.2 } },
+        mover: { lehi: { x: -6.5, z: -8.4, yaw: 0.2 } },
         eventos: [{ tipo: "zona", id: "rio", dialogo: "c2_rio", esperar: "lehi" }]
       },
       {
@@ -302,6 +302,9 @@ export const CAPITULOS = [
         id: "tesoro",
         objetivo: "Ve al tesoro de Labán y pide los anales a su siervo.",
         guia: { npc: "zoram" },
+        // Zoram sale a tu encuentro cuando llegas por las planchas: hasta
+        // entonces, en la casa de Labán, estabais tu solo.
+        mostrar: ["zoram"],
         eventos: [{ tipo: "hablar", id: "zoram", dialogo: "c4_zoram1" }]
       },
       {

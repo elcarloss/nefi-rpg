@@ -826,15 +826,39 @@ function construirDesierto(ctx, datos) {
   }
 }
 
+// Juncos en la orilla: la hierba que crece junto al agua. Es lo que hace que
+// el rio se vea como un rio y no como una raya de arena.
+function juncosEnLaOrilla(ctx, altura, zRio, desde, hasta) {
+  for (let x = desde; x <= hasta; x += 2.4) {
+    const centro = zRio(x);
+    for (const lado of [-1, 1]) {
+      const desvio = (Math.abs(Math.round(x * 13 + lado * 7) % 11) / 11) * 1.7;
+      const z = centro + lado * (6.3 + desvio);
+      const junco = crearHierba({
+        x,
+        z,
+        y: altura(x, z),
+        escala: 1.05 + desvio * 0.22,
+        semilla: Math.round(x * 5 + lado * 3),
+        color: 0x74a03e
+      });
+      ctx.grupo.add(junco);
+    }
+  }
+}
+
 function construirValle(ctx, datos) {
   const altura = datos.altura;
   ctx.grupo.add(
     crearTerreno({ ancho: 180, fondo: 180, altura, color: colorValle, segmentos: 112 })
   );
-  const rio = crearAgua({ ancho: 104, fondo: 20, x: 0, z: 0, y: -0.55, color: 0x2f86a8, segmentos: 44 });
-  const mar = crearAgua({ ancho: 180, fondo: 320, x: -138, z: 0, y: -0.55, color: 0x1f6f8f, segmentos: 30 });
+  // El río Lamán: el agua va a la altura del cauce, y la lámina es ancha
+  // para que cubra todo el valle (mas allá del campamento el cauce sigue).
+  const rio = crearAgua({ ancho: 190, fondo: 26, x: 0, z: 0, y: -0.95, color: 0x2f86a8, segmentos: 44 });
+  const mar = crearAgua({ ancho: 180, fondo: 320, x: -138, z: 0, y: -0.95, color: 0x1f6f8f, segmentos: 30 });
   ctx.grupo.add(rio, mar);
   ctx.animados.push(rio.userData.actualizar, mar.userData.actualizar);
+  juncosEnLaOrilla(ctx, altura, (x) => 3 * Math.sin(x * 0.06), -36, 36);
 
   const tiendas = [
     { x: 14, z: -17, ancho: 9, fondo: 6, alto: 3.3, rot: 0.15, color: 0x3a2e25 },
@@ -1078,10 +1102,12 @@ function construirCampamento(ctx, datos) {
   ctx.grupo.add(
     crearTerreno({ ancho: 200, fondo: 200, altura, color: colorCampamento, segmentos: 120 })
   );
-  const rio = crearAgua({ ancho: 112, fondo: 22, x: 0, z: 0, y: -0.6, color: 0x2f86a8, segmentos: 46 });
-  const mar = crearAgua({ ancho: 190, fondo: 330, x: -142, z: 0, y: -0.6, color: 0x1f6f8f, segmentos: 30 });
+  // El mismo río del capítulo 2, con el agua a la altura del cauce.
+  const rio = crearAgua({ ancho: 210, fondo: 28, x: 0, z: 0, y: -0.95, color: 0x2f86a8, segmentos: 46 });
+  const mar = crearAgua({ ancho: 190, fondo: 330, x: -142, z: 0, y: -0.95, color: 0x1f6f8f, segmentos: 30 });
   ctx.grupo.add(rio, mar);
   ctx.animados.push(rio.userData.actualizar, mar.userData.actualizar);
+  juncosEnLaOrilla(ctx, altura, (x) => 3.2 * Math.sin(x * 0.055), -40, 40);
 
   // El campamento de tiendas, al este del altar.
   const tiendas = [
