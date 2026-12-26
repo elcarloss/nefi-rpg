@@ -34,6 +34,7 @@ import { crearRetoUI } from "./motor/retoUI.js";
 import { opcionesParaCrisis, SITUACIONES, referenciaDeVersiculo, textoDeVersiculo } from "./motor/versiculos.js";
 import { rezar, rendirse, consultarDiario } from "./motor/rezar.js";
 import { datosDeLabor, recompensaDe } from "./motor/labores.js";
+import { objetoDe, crearObjetoMundo, animarObjeto } from "./motor/objetos.js";
 
 const visitas = crearVisitas();
 // La ubicación solo se pide cuando el jugador lo elige: el módulo no hace
@@ -94,6 +95,8 @@ const G = {
   seguidores: [],
   // Los que caminan tomados de la barra de hierro.
   caminantes: [],
+  // El objeto escondido del capitulo, mientras no se encuentra.
+  objetoMundo: null,
   obstaculos: [],
   historial: [],
   ambienteActual: null,
@@ -300,7 +303,14 @@ function posicionDe(id) {
 function colocarEtiqueta(npc) {
   const etiqueta = npc.userData.etiqueta;
   if (!etiqueta) return;
-  const cerca = G.enfoque === npc.userData.id || npc.position.distanceTo(camara.position) < 8;
+  const d = npc.position.distanceTo(camara.position);
+  // Muy cerca de la camara el cartel tapa la pantalla entera: se esconde.
+  if (d < 6) {
+    etiqueta.visible = false;
+    return;
+  }
+  etiqueta.visible = npc.position.distanceTo(G.jugador.position) < 26;
+  const cerca = G.enfoque === npc.userData.id || d < 11;
   etiqueta.position.y = cerca ? npc.userData.etiquetaPies : npc.userData.etiquetaCabeza;
 }
 
@@ -837,8 +847,27 @@ async function aplicarPaso() {
     G.ambienteObjetivo = ambiente;
     G.ambienteT = 0;
   }
+  G.tiempoPaso = 0;
+  G.pistaDicha = false;
   for (const id of paso.mostrar || []) mostrarEntidad(id, true);
   for (const id of paso.ocultar || []) mostrarEntidad(id, false);
+  // El objeto escondido del capitulo: aparece en el mundo y la familia dice
+  // por donde anda.
+  if (G.objetoMundo && G.mundo) {
+    G.mundo.grupo.remove(G.objetoMundo);
+    G.objetoMundo = null;
+  }
+  if (paso.objeto && !J.objetoHallado(G.estado, paso.objeto.id)) {
+    const datos = objetoDe(paso.objeto.id);
+    if (datos && G.mundo) {
+      const malla = crearObjetoMundo(datos);
+      malla.userData.id = paso.objeto.id;
+      malla.position.set(paso.objeto.x, altura(paso.objeto.x, paso.objeto.z), paso.objeto.z);
+      G.mundo.grupo.add(malla);
+      G.objetoMundo = malla;
+      ui.aviso("Buscas " + datos.nombre + ". " + datos.pista, 4600);
+    }
+  }
   // Los que aparecen desvaneciéndose, como el hombre del manto blanco.
   if (paso.aparecer) await Promise.all(paso.aparecer.map((id) => desvanecer(id, 1200, true)));
   // Un paso puede empezar con Nefi ya atado (por ejemplo, al retomar la partida).
@@ -910,7 +939,11 @@ function actualizarMarcador() {
     return;
   }
   let pos = null;
-  if (paso.guia.zona) {
+  // Si el objeto lleva mucho rato sin aparecer, el marcador se pone encima
+  // de el: nadie se queda atascado buscando.
+  if (paso.objeto && !J.objetoHallado(G.estado, paso.objeto.id) && G.tiempoPaso > 40) {
+    pos = { x: paso.objeto.x, z: paso.objeto.z };
+  } else if (paso.guia.zona) {
     const z = (ESCENAS[G.claveEscena].zonas || {})[paso.guia.zona];
     if (z) pos = { x: z.x, z: z.z };
   } else if (paso.guia.npc) {
@@ -968,6 +1001,15 @@ function desbloquearVersiculosDeLinea(linea) {
   if (linea.ef && linea.ef.diario && linea.ef.diario.ref) {
     J.desbloquearVersiculo(G.estado, linea.ef.diario.ref);
   }
+}
+
+// Los objetos encontrados y el que falta, para el diario.
+function objetosParaDiario() {
+  const hallados = (G.estado.objetosHallados || []).map((id) => objetoDe(id)).filter(Boolean);
+  const paso = J.pasoActual(G.estado);
+  const pendiente =
+    paso && paso.objeto && !J.objetoHallado(G.estado, paso.objeto.id) ? objetoDe(paso.objeto.id) : null;
+  return { objetos: hallados, falta: pendiente };
 }
 
 // Los versículos que llevas encima, para el diario.
@@ -1308,6 +1350,16 @@ async function dispararEvento(evento, tipo, id) {
   G.modo = "dialogo";
   ui.mostrarPrompt(null);
   G.objetivoCercano = null;
+  if (tipo === "objeto") {
+    // El objeto encontrado: se anota y deja de estar en el mundo, antes de
+    // contar lo que dice el dialogo.
+    J.marcarObjeto(G.estado, id);
+    if (G.objetoMundo && G.mundo) {
+      G.mundo.grupo.remove(G.objetoMundo);
+      G.objetoMundo = null;
+    }
+    actualizarHud();
+  }
   const dialogo = J.obtenerDialogo(evento.dialogo);
   if (dialogo) await reproducirDialogo(dialogo, evento.dialogo);
   if (tipo !== "oracion") {
@@ -1508,7 +1560,8 @@ async function abrirDiario() {
     inventario: G.estado.inventario,
     stats: G.estado,
     versiculos: versiculosParaDiario(),
-    ecos: G.estado.ecos || []
+    ecos: G.estado.ecos || [],
+    ...objetosParaDiario()
   });
   G.modo = "jugando";
 }
@@ -1930,8 +1983,6 @@ function actualizarNpcs(dt) {
     }
     npc.position.y = altura(npc.position.x, npc.position.z);
     npc.userData.actualizar(dt, G.tiempo);
-    const etiqueta = npc.userData.etiqueta;
-    if (etiqueta) etiqueta.visible = npc.position.distanceTo(G.jugador.position) < 26;
     colocarEtiqueta(npc);
   }
   if (G.especiales.angel && G.especiales.angel.visible) {
@@ -2102,6 +2153,19 @@ function revisarZonas() {
   }
 }
 
+// El objeto escondido: si el jugador lo pisa, lo encuentra y el paso sigue.
+function revisarObjetos() {
+  const paso = J.pasoActual(G.estado);
+  if (!paso || !paso.objeto) return;
+  const o = paso.objeto;
+  if (J.objetoHallado(G.estado, o.id)) return;
+  const p = G.jugador.position;
+  if (Math.hypot(p.x - o.x, p.z - o.z) > 2.4) return;
+  const evento = (paso.eventos || []).find((e) => e.tipo === "objeto" && e.id === o.id);
+  if (!evento) return;
+  dispararEvento(evento, "objeto", o.id);
+}
+
 function revisarInteraccion() {
   const paso = J.pasoActual(G.estado);
   const p = G.jugador.position;
@@ -2253,12 +2317,16 @@ function cuadro(ahora) {
     ui.fundido(false, 400);
   }
   G.tiempo += dt;
+  // El tiempo que lleva el jugador en el paso: sirve para acabar de ayudar
+  // a quien no encuentra el objeto.
+  if (G.estado && J.pasoActual(G.estado)) G.tiempoPaso = (G.tiempoPaso || 0) + dt;
 
   actualizarJugador(dt);
   actualizarCaminantes(dt);
   actualizarNpcs(dt);
   if (G.modo === "jugando") {
     revisarZonas();
+    revisarObjetos();
     revisarInteraccion();
     actualizarPersecucion(dt);
   } else if (G.modo === "dialogo") {
@@ -2270,6 +2338,13 @@ function cuadro(ahora) {
   actualizarMarcador();
   if (G.marcador && G.marcador.visible) G.marcador.userData.actualizar(G.tiempo);
   if (G.mundo) for (const fn of G.mundo.animados) fn(G.tiempo);
+  if (G.objetoMundo) animarObjeto(G.objetoMundo, G.tiempo);
+  // Si el objeto no aparece, la familia acaba diciendo donde esta.
+  if (!G.pistaDicha && G.tiempoPaso > 40 && G.objetoMundo) {
+    G.pistaDicha = true;
+    const datos = objetoDe(G.objetoMundo.userData.id || "");
+    ui.aviso("Tu familia te dice donde mirar: " + (datos ? datos.pista : ""), 5200);
+  }
   actualizarAmbiente(dt);
   actualizarCamara(dt);
   render.render(escena, camara);

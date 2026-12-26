@@ -202,9 +202,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **8170 comprobaciones, 0 fallos**.
+Estado actual: **8529 comprobaciones, 0 fallos**.
 
-La suite tiene treinta y una secciones:
+La suite tiene treinta y dos secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -235,6 +235,8 @@ La suite tiene treinta y una secciones:
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
 | 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
+| 32. Los objetos escondidos | Que cada capitulo tenga su objeto, que el paso lo pida como evento (sin el, el capitulo no se acaba), que el dialogo exista, que el objeto se pueda alcanzar desde donde marca el paso y que no este dentro de ningun obstaculo |
+
 | 31. Las labores | Que el catálogo de trabajos tenga texto y recompensa, que en cada labor se pueda acertar y fallar (talar, minar, coser, no mirar, cazar, sembrar y remar), que los siete pasos con labor tengan sus tres diálogos, y que la labor se anote en la partida y dé su material |
 
 | 30. El río del valle de Lemuel | Que el cauce del río sea ancho y hondo, que la zona del río quede en la orilla y no bajo el agua, que ningún personaje de la familia se quede dentro del agua ni dentro de una tienda, que los animales no lleven nombre encima y que Zoram no aparezca en la casa de Labán hasta que Nefi va por el tesoro |
@@ -269,6 +271,7 @@ src/
                       versiculos.js: qué versículo responde a cada crisis y cómo se leen las referencias
                       rezar.js: la regla de rezar (acierto, fallo, rendirse y consultar el diario)
                       labores.js: el catálogo de trabajos: su texto, sus parámetros y su recompensa
+                      objetos.js: el catálogo de los objetos escondidos y su pieza en el mundo
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
@@ -746,6 +749,35 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
   un paso corto cada poco. En la travesía, la madera del barco cruje con el oleaje.
 - **El nombre baja a los pies** cuando la cámara se acerca: sobre la cabeza tapaba la cara en los
   primeros planos. A distancia, el nombre sigue donde estaba, sobre la cabeza.
+
+### Los objetos escondidos: uno por capítulo
+
+En cada capítulo hay **una cosa escondida** que hay que encontrar para poder seguir. No es un
+adorno: el paso **no se acaba** hasta que la has encontrado, así que hay que mirar el mundo de
+verdad en vez de ir de marca en marca.
+
+Cada objeto es algo de la familia, y lo que dice el texto del capítulo:
+
+| Capítulo | Objeto | Capítulo | Objeto |
+| --- | --- | --- | --- |
+| 1 | el saquito de las monedas | 12 | la piedra con el nombre |
+| 2 | el odre de las semillas | 13 | el libro de los gentiles |
+| 3 | la llave de la casa de Labán | 14 | el estandarte de la gran iglesia |
+| 4 | la espada de Labán | 15 | la barra de hierro |
+| 5 | las semillas de toda especie | 16 | la flecha nueva |
+| 6 | el punzón de escribir | 17 | el lingote de mineral |
+| 7 | el cordel cortado | 18 | el timón de madera |
+| 8 | el fruto del árbol de la vida | 19 | la piedra del tabernáculo |
+| 9 | el rollo de la ascendencia | 20 | la copa de las aguas de vida |
+| 10 | la aceituna | 21 | la piedra angular |
+| 11 | la vara de hierro | 22 | el libro de la vida |
+
+**Cómo se encuentra**: el objeto brilla suavemente en el mundo, cerca de donde el paso te lleva. Si
+tardas más de cuarenta segundos, la familia te dice por dónde mirar y el marcador se pone encima.
+Nunca se queda atascado nadie.
+
+**El diario** lleva ahora dos bloques nuevos: *Lo que has encontrado* (la colección del viaje) y
+*Lo que te falta* (con la pista de la familia).
 
 ### Las labores: un trabajo por capítulo
 

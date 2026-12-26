@@ -4,6 +4,7 @@ import { FICHAS } from "./datos/fichas.js";
 import { TIPOS_RETO, VARIANTES_ESQUIVAR } from "./motor/reto.js";
 import { desbloquearVersiculos as desbloquearRefs, SITUACIONES } from "./motor/versiculos.js";
 import { validarLabor } from "./motor/labores.js";
+import { TIPOS_OBJETO } from "./motor/objetos.js";
 import { ESCENAS } from "./datos/mapa.js";
 
 export { OBJETOS };
@@ -25,6 +26,8 @@ export function crearEstado(capitulo = 1) {
     diario: [],
     // El trabajo del capitulo: se hace una vez y da su recompensa.
     laborHecho: false,
+    // Los objetos escondidos que ya has encontrado, uno por capitulo.
+    objetosHallados: [],
     // Lo que se lleva de las labores: leña, mineral, agua y semillas.
     recursos: { lena: 0, mineral: 0, agua: 0, semillas: 0 },
     // Los versículos que el jugador ya ha leído: son la munición de las crisis.
@@ -272,6 +275,19 @@ export function desbloquearVersiculo(estado, ref) {
   return estado.versiculos.length !== antes;
 }
 
+// El objeto escondido del capitulo, cuando se encuentra.
+export function marcarObjeto(estado, id) {
+  if (!estado || !id) return false;
+  if (!Array.isArray(estado.objetosHallados)) estado.objetosHallados = [];
+  if (estado.objetosHallados.includes(id)) return false;
+  estado.objetosHallados.push(id);
+  return true;
+}
+
+export function objetoHallado(estado, id) {
+  return !!(estado && Array.isArray(estado.objetosHallados) && estado.objetosHallados.includes(id));
+}
+
 // El eco que se gana al acertar una crisis: una frase que el juego repite.
 export function registrarEco(estado, eco) {
   if (!estado || !eco) return false;
@@ -336,9 +352,15 @@ export function validarGuion(versiculos) {
         aviso(`Capítulo ${cap.id}, paso ${paso.id}: los eventos no alcanzan para los requeridos`);
       }
       for (const e of eventos) {
-        if (!["zona", "hablar", "oracion", "clamar"].includes(e.tipo)) aviso(`Paso ${paso.id}: tipo de evento inválido ${e.tipo}`);
-        // "clamar" no necesita un destino: es la oración de Nefi mientras está atado.
-        if (e.tipo !== "clamar") {
+        if (!["zona", "hablar", "oracion", "clamar", "objeto"].includes(e.tipo)) aviso(`Paso ${paso.id}: tipo de evento inválido ${e.tipo}`);
+        if (e.tipo === "objeto") {
+          // El objeto escondido tiene que estar en este paso y en su sitio.
+          if (!paso.objeto) aviso(`Paso ${paso.id}: el evento "objeto" necesita el objeto del paso`);
+          else if (paso.objeto.id !== e.id) aviso(`Paso ${paso.id}: el evento "objeto" ${e.id} no coincide con el objeto ${paso.objeto.id}`);
+        }
+        // "clamar" no necesita un destino: es la oración de Nefi mientras está
+        // atado. "objeto" tampoco: su sitio está en el propio paso.
+        if (e.tipo !== "clamar" && e.tipo !== "objeto") {
           const destino = e.tipo === "zona" ? datos.zonas : datos.npcs;
           if (!destino || !destino[e.id]) aviso(`Paso ${paso.id}: ${e.tipo} "${e.id}" no existe en la escena ${escena}`);
         }
@@ -374,6 +396,18 @@ export function validarGuion(versiculos) {
       }
       if (paso.labor) {
         validarLabor(paso.labor, `Capítulo ${cap.id}, paso ${paso.id}, labor`, aviso);
+      }
+      if (paso.objeto) {
+        const donde = `Capítulo ${cap.id}, paso ${paso.id}, objeto`;
+        if (!TIPOS_OBJETO.includes(paso.objeto.id)) aviso(`${donde}: objeto desconocido ${paso.objeto.id}`);
+        if (typeof paso.objeto.x !== "number" || typeof paso.objeto.z !== "number") aviso(`${donde}: el objeto necesita su sitio`);
+        else {
+          const lim = ESCENAS[escena].limites;
+          if (paso.objeto.x < lim.minX || paso.objeto.x > lim.maxX || paso.objeto.z < lim.minZ || paso.objeto.z > lim.maxZ) {
+            aviso(`${donde}: el objeto está fuera de la escena`);
+          }
+        }
+        if (!DIALOGOS[paso.objeto.dialogo]) aviso(`${donde}: diálogo desconocido ${paso.objeto.dialogo}`);
       }
       if (paso.reto) {
         const r = paso.reto;

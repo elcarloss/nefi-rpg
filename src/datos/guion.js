@@ -91,7 +91,9 @@ export const CAPITULOS = [
         id: "salida",
         objetivo: "Sal de la ciudad con tu familia por la puerta del sur.",
         guia: { zona: "puerta" },
-        eventos: [{ tipo: "zona", id: "puerta", dialogo: "c1_salida" }]
+        eventos: [{ tipo: "zona", id: "puerta", dialogo: "c1_salida" }, { tipo: "objeto", id: "monedas", dialogo: "c1_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "monedas", x: -7.5, z: 0.9, dialogo: "c1_objeto" }
         // La visión del final ya no es un minijuego: al cruzar la puerta del
         // sur vuelve la visión de Lehi y el capítulo se cierra con ella, que
         // es lo que dice el texto.
@@ -167,7 +169,9 @@ export const CAPITULOS = [
         id: "orar",
         objetivo: "Clama al Señor junto al altar.",
         guia: { zona: "altar" },
-        eventos: [{ tipo: "zona", id: "altar", dialogo: "c2_senor" }]
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c2_senor" }, { tipo: "objeto", id: "semillas", dialogo: "c2_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "semillas", x: 7.5, z: -11.5, dialogo: "c2_objeto" }
       },
       {
         id: "sueno",
@@ -229,7 +233,9 @@ export const CAPITULOS = [
           velocidad: 5.0,
           espera: 2.5
         },
-        eventos: [{ tipo: "zona", id: "oquedad", dialogo: "c3_oquedad" }],
+        eventos: [{ tipo: "zona", id: "oquedad", dialogo: "c3_oquedad" }, { tipo: "objeto", id: "llave", dialogo: "c3_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "llave", x: -21.1, z: 50.0, dialogo: "c3_objeto" },
         // El reto va al empezar el paso: los siervos salen tras vosotros y hay
         // que esquivar lo que lanzan antes de echar a correr hacia la roca.
         reto: {
@@ -312,7 +318,9 @@ export const CAPITULOS = [
         objetivo: "Sal de la ciudad y ve donde están tus hermanos.",
         guia: { zona: "hermanos" },
         seguir: ["zoram"],
-        eventos: [{ tipo: "zona", id: "hermanos", dialogo: "c4_hermanos" }]
+        eventos: [{ tipo: "zona", id: "hermanos", dialogo: "c4_hermanos" }, { tipo: "objeto", id: "espada", dialogo: "c4_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "espada", x: 4.1, z: -5.4, dialogo: "c4_objeto" }
       },
       {
         id: "zoram",
@@ -369,7 +377,9 @@ export const CAPITULOS = [
         id: "huerto",
         objetivo: "Tu padre ha preparado un huerto con semillas de toda especie. Acércate a verlo.",
         guia: { zona: "arboles" },
-        eventos: [{ tipo: "zona", id: "arboles", dialogo: "c5_huerto" }],
+        eventos: [{ tipo: "zona", id: "arboles", dialogo: "c5_huerto" }, { tipo: "objeto", id: "semillas_todas", dialogo: "c5_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "semillas_todas", x: 22, z: -12, dialogo: "c5_objeto" },
         // Las semillas van una a una en cada montoncito.
         labor: { tipo: "sembrar", intro: "c5_sembrar", exito: "c5_sembrar_exito", fallo: "c5_sembrar_fallo" }
       },
@@ -421,7 +431,9 @@ export const CAPITULOS = [
         escena: "campamento",
         objetivo: "Tu padre te pide que escribas y que leas en voz alta lo que has puesto.",
         guia: { zona: "altar" },
-        eventos: [{ tipo: "zona", id: "altar", dialogo: "c6_escritura" }]
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c6_escritura" }, { tipo: "objeto", id: "punzon", dialogo: "c6_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "punzon", x: -0.2, z: 2.0, dialogo: "c6_objeto" }
       },
       {
         id: "silencio",
@@ -530,7 +542,9 @@ export const CAPITULOS = [
         guia: { zona: "tienda" },
         // Toda la casa de Ismael llega con Nefi: a partir de aqui se la ve en el valle.
         mostrar: ["ismael", "ismaelEsposa", "ismaelHijo", "ismaelHija1", "ismaelHija2"],
-        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c7_vuelta" }]
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c7_vuelta" }, { tipo: "objeto", id: "ligaduras", dialogo: "c7_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "ligaduras", x: 5.3, z: -31.0, dialogo: "c7_objeto" }
       }
     ]
   },
@@ -599,7 +613,9 @@ export const CAPITULOS = [
         id: "barrafierro",
         objetivo: "Una barra de hierro conduce al árbol, al otro lado del río.",
         guia: { zona: "ribera" },
-        eventos: [{ tipo: "zona", id: "ribera", dialogo: "c8_vapor" }]
+        eventos: [{ tipo: "zona", id: "ribera", dialogo: "c8_vapor" }, { tipo: "objeto", id: "fruto", dialogo: "c8_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "fruto", x: -3.5, z: -12.0, dialogo: "c8_objeto" }
       },
       {
         id: "preocupacion",
@@ -642,7 +658,9 @@ export const CAPITULOS = [
         id: "proposito",
         objetivo: "Escribe en las planchas menores: el ministerio de tu pueblo.",
         guia: { zona: "altar" },
-        eventos: [{ tipo: "zona", id: "altar", dialogo: "c9_proposito" }]
+        eventos: [{ tipo: "zona", id: "altar", dialogo: "c9_proposito" }, { tipo: "objeto", id: "ascendencia", dialogo: "c9_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "ascendencia", x: -6.4, z: -6.1, dialogo: "c9_objeto" }
       },
       {
         id: "sabio",
@@ -702,7 +720,9 @@ export const CAPITULOS = [
         id: "cierre",
         objetivo: "Tu padre ha terminado de hablar. Vuelve a la tienda.",
         guia: { zona: "tienda" },
-        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c10_cierre" }]
+        eventos: [{ tipo: "zona", id: "tienda", dialogo: "c10_cierre" }, { tipo: "objeto", id: "aceituna", dialogo: "c10_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "aceituna", x: 17.2, z: -29.2, dialogo: "c10_objeto" }
       }
     ]
   },
@@ -751,7 +771,9 @@ export const CAPITULOS = [
         id: "cruz",
         objetivo: "El Cordero es levantado sobre la cruz. Mira hacia el occidente.",
         guia: { zona: "cruz" },
-        eventos: [{ tipo: "zona", id: "cruz", dialogo: "c11_cruz" }]
+        eventos: [{ tipo: "zona", id: "cruz", dialogo: "c11_cruz" }, { tipo: "objeto", id: "vara", dialogo: "c11_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "vara", x: -11.6, z: -1.1, dialogo: "c11_objeto" }
       }
     ]
   },
@@ -804,7 +826,9 @@ export const CAPITULOS = [
         id: "degeneracion",
         objetivo: "La posteridad de tus hermanos vence a la tuya. Mira hacia el mar.",
         guia: { zona: "tierra" },
-        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c12_degeneracion" }]
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c12_degeneracion" }, { tipo: "objeto", id: "piedra_nombre", dialogo: "c12_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "piedra_nombre", x: -6.9, z: 22.0, dialogo: "c12_objeto" }
       }
     ]
   },
@@ -853,7 +877,9 @@ export const CAPITULOS = [
         id: "restauracion",
         objetivo: "El Cordero será misericordioso con los gentiles. Vuelve junto al libro.",
         guia: { zona: "libro" },
-        eventos: [{ tipo: "zona", id: "libro", dialogo: "c13_restauracion" }]
+        eventos: [{ tipo: "zona", id: "libro", dialogo: "c13_restauracion" }, { tipo: "objeto", id: "libro", dialogo: "c13_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "libro", x: 26.0, z: 11.8, dialogo: "c13_objeto" }
       }
     ]
   },
@@ -902,7 +928,9 @@ export const CAPITULOS = [
         id: "testimonio",
         objetivo: "Se te prohíbe escribir el resto de lo que has visto. Vuelve a la montaña.",
         guia: { zona: "montana" },
-        eventos: [{ tipo: "zona", id: "montana", dialogo: "c14_testimonio" }]
+        eventos: [{ tipo: "zona", id: "montana", dialogo: "c14_testimonio" }, { tipo: "objeto", id: "estandarte", dialogo: "c14_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "estandarte", x: -7.1, z: -30.8, dialogo: "c14_objeto" }
       }
     ]
   },
@@ -951,7 +979,9 @@ export const CAPITULOS = [
         id: "abismo",
         objetivo: "El abismo separa a los inicuos del árbol de la vida. Ve al manantial.",
         guia: { zona: "manantial" },
-        eventos: [{ tipo: "zona", id: "manantial", dialogo: "c15_abismo" }]
+        eventos: [{ tipo: "zona", id: "manantial", dialogo: "c15_abismo" }, { tipo: "objeto", id: "barra", dialogo: "c15_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "barra", x: -20, z: -22, dialogo: "c15_objeto" }
       }
     ]
   },
@@ -1020,7 +1050,9 @@ export const CAPITULOS = [
         id: "nahom",
         objetivo: "El viaje sigue. Ve al lugar donde se detiene la caravana.",
         guia: { zona: "nahom" },
-        eventos: [{ tipo: "zona", id: "nahom", dialogo: "c16_nahom" }]
+        eventos: [{ tipo: "zona", id: "nahom", dialogo: "c16_nahom" }, { tipo: "objeto", id: "flecha", dialogo: "c16_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "flecha", x: 0.1, z: 45.1, dialogo: "c16_objeto" }
       }
     ]
   },
@@ -1075,7 +1107,9 @@ export const CAPITULOS = [
         objetivo: "Tus hermanos quieren arrojarte al mar. Extiende tu mano hacia ellos.",
         guia: { zona: "astillero" },
         mostrar: ["barco"],
-        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_mano" }]
+        eventos: [{ tipo: "zona", id: "astillero", dialogo: "c17_mano" }, { tipo: "objeto", id: "mineral", dialogo: "c17_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "mineral", x: 6.0, z: 12.4, dialogo: "c17_objeto" }
       }
     ]
   },
@@ -1179,7 +1213,9 @@ export const CAPITULOS = [
         objetivo: "Después de muchos días de navegación, se ve la tierra prometida. Ve a la proa.",
         guia: { zona: "tierra" },
         mostrar: ABARCAN,
-        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c18_llegada" }]
+        eventos: [{ tipo: "zona", id: "tierra", dialogo: "c18_llegada" }, { tipo: "objeto", id: "timon", dialogo: "c18_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "timon", x: 0.0, z: 3.5, dialogo: "c18_objeto" }
       }
     ]
   },
@@ -1234,7 +1270,9 @@ export const CAPITULOS = [
         escena: "montes",
         objetivo: "Sube a las cumbres: allí está la señal que has de escribir.",
         guia: { zona: "cumbres" },
-        eventos: [{ tipo: "zona", id: "cumbres", dialogo: "c19_cumbres" }]
+        eventos: [{ tipo: "zona", id: "cumbres", dialogo: "c19_cumbres" }, { tipo: "objeto", id: "tabernaculo", dialogo: "c19_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "tabernaculo", x: -0.6, z: -15.4, dialogo: "c19_objeto" }
       }
     ]
   },
@@ -1282,7 +1320,9 @@ export const CAPITULOS = [
         id: "vina",
         objetivo: "Trabaja las hileras de la viña un rato, con el sol de la tarde.",
         guia: { zona: "vina" },
-        eventos: [{ tipo: "zona", id: "vina", dialogo: "c20_vina" }]
+        eventos: [{ tipo: "zona", id: "vina", dialogo: "c20_vina" }, { tipo: "objeto", id: "copa", dialogo: "c20_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "copa", x: -14.1, z: -0.1, dialogo: "c20_objeto" }
       }
     ]
   },
@@ -1318,7 +1358,9 @@ export const CAPITULOS = [
         id: "promision",
         objetivo: "Al sur, al otro lado del agua, está la tierra de promisión. Mira hacia ella.",
         guia: { zona: "promision" },
-        eventos: [{ tipo: "zona", id: "promision", dialogo: "c21_promision" }]
+        eventos: [{ tipo: "zona", id: "promision", dialogo: "c21_promision" }, { tipo: "objeto", id: "angular", dialogo: "c21_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "angular", x: 10.1, z: 35.3, dialogo: "c21_objeto" }
       },
       {
         id: "juan",
@@ -1372,7 +1414,9 @@ export const CAPITULOS = [
         id: "templo",
         objetivo: "El templo se alza al fondo del llano. Ve hasta sus escalones.",
         guia: { zona: "templo" },
-        eventos: [{ tipo: "zona", id: "templo", dialogo: "c22_templo" }]
+        eventos: [{ tipo: "zona", id: "templo", dialogo: "c22_templo" }, { tipo: "objeto", id: "vida", dialogo: "c22_objeto" }],
+        // El objeto escondido: hay que encontrarlo para poder seguir.
+        objeto: { id: "vida", x: -10.2, z: -20.9, dialogo: "c22_objeto" }
       },
       {
         id: "juan",
@@ -5093,6 +5137,181 @@ export const DIALOGOS = {
     ]
   },
 
+  // El objeto del capitulo 1: monedas.
+  c1_objeto: {
+    lineas: [
+      { narracion: true, t: "El saquito de las monedas sigue donde lo dejaron, junto a la puerta de la casa." },
+      { narracion: true, t: "Tu padre lo mira un momento y lo deja ahí: no nos han dado nada, pero tampoco nos han quitado nada.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 2: semillas.
+  c2_objeto: {
+    lineas: [
+      { narracion: true, t: "El odre de las semillas está a la orilla del agua, donde levantaron el altar." },
+      { narracion: true, t: "Dentro hay semillas de toda especie. Con ellas, un huerto es posible.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 3: llave.
+  c3_objeto: {
+    lineas: [
+      { narracion: true, t: "La llave de la casa de Labán está en la oquedad, entre las piedras." },
+      { narracion: true, t: "Sirve para una casa que ya no es vuestra. Aun así, la guardas.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 4: espada.
+  c4_objeto: {
+    lineas: [
+      { narracion: true, t: "La espada de Labán está donde estaba el tesoro, junto a la roca." },
+      { narracion: true, t: "Nefi se la ciñe. El peso del acero va con el peso de la muerte.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 5: semillas todas.
+  c5_objeto: {
+    lineas: [
+      { narracion: true, t: "Las semillas de toda especie están en los montoncitos del huerto." },
+      { narracion: true, t: "Tu padre las cuenta una a una, como se cuenta lo que se ha de sembrar.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 6: punzon.
+  c6_objeto: {
+    lineas: [
+      { narracion: true, t: "El punzón de escribir está junto al atril, donde se grabaron las planchas." },
+      { narracion: true, t: "Con él, las planchas dejan de ser solo metal y empiezan a ser historia.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 7: ligaduras.
+  c7_objeto: {
+    lineas: [
+      { narracion: true, t: "El cordel cortado está donde te ataron, en el desierto." },
+      { narracion: true, t: "Las cuerdas se soltaron solas. Nadie las cortó.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 8: fruto.
+  c8_objeto: {
+    lineas: [
+      { narracion: true, t: "El fruto del árbol de la vida cuelga de la rama que da al manantial." },
+      { narracion: true, t: "Está tibio todavía, como el agua que mana al pie del árbol.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 9: ascendencia.
+  c9_objeto: {
+    lineas: [
+      { narracion: true, t: "El rollo de la ascendencia está junto al atril, donde se copia el linaje." },
+      { narracion: true, t: "En el están los antepasados: Abraham, Isaac, Jacob y su posteridad.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 10: aceituna.
+  c10_objeto: {
+    lineas: [
+      { narracion: true, t: "La aceituna está en el olivo, junto al altar." },
+      { narracion: true, t: "Tu padre dice que una casa es como un olivo, y que el olivo puede sanar.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 11: vara.
+  c11_objeto: {
+    lineas: [
+      { narracion: true, t: "La vara de hierro está en la orilla del río de la visión." },
+      { narracion: true, t: "El ángel te la da: la vara que sostiene a los que se quedan firmes.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 12: piedra nombre.
+  c12_objeto: {
+    lineas: [
+      { narracion: true, t: "La piedra con el nombre está al borde del camino." },
+      { narracion: true, t: "El nombre es Nephihah: los que cantan el nombre son los que la llaman.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 13: libro.
+  c13_objeto: {
+    lineas: [
+      { narracion: true, t: "El libro de los gentiles está donde el judío lo sacaba de su pecho." },
+      { narracion: true, t: "Lo que se guarda en ese libro es para los gentiles.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 14: estandarte.
+  c14_objeto: {
+    lineas: [
+      { narracion: true, t: "El estandarte de la gran iglesia está a la orilla de las muchas aguas." },
+      { narracion: true, t: "Debajo de él hay quienes no conocen al Cordero.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 15: barra.
+  c15_objeto: {
+    lineas: [
+      { narracion: true, t: "La barra de hierro está donde el olivo da la sombra." },
+      { narracion: true, t: "La que no perece: quien oye la palabra de Dios y se aferra a ella.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 16: flecha.
+  c16_objeto: {
+    lineas: [
+      { narracion: true, t: "La flecha nueva está en el suelo, donde la dejaste al tallar el arco." },
+      { narracion: true, t: "Recta y sola, como debe ser una flecha.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 17: mineral.
+  c17_objeto: {
+    lineas: [
+      { narracion: true, t: "El lingote de mineral está en la boca de la mina, junto a la fragua." },
+      { narracion: true, t: "Hierro, cobre y acero: con esto se hacen las herramientas del barco.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 18: timon.
+  c18_objeto: {
+    lineas: [
+      { narracion: true, t: "El timón de madera está en la proa, donde lo tallasteis." },
+      { narracion: true, t: "Con cuatro palos y una deriva, el barco obedece al timonero.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 19: tabernaculo.
+  c19_objeto: {
+    lineas: [
+      { narracion: true, t: "La piedra del tabernáculo está en la ladera, donde las montañas se levantan." },
+      { narracion: true, t: "Sobre ella se levanta el tabernáculo del Señor.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 20: copa.
+  c20_objeto: {
+    lineas: [
+      { narracion: true, t: "La copa de las aguas de vida está junto a la fuente de la viña." },
+      { narracion: true, t: "El agua brota de la roca y da de beber al que tiene sed.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 21: angular.
+  c21_objeto: {
+    lineas: [
+      { narracion: true, t: "La piedra angular está en la base de la ciudad." },
+      { narracion: true, t: "Donde se juntará el templo: la casa de todos los que son uno.", ef: { fe: 1 } }
+    ]
+  },
+
+  // El objeto del capitulo 22: vida.
+  c22_objeto: {
+    lineas: [
+      { narracion: true, t: "El libro de la vida está cerca de la explanada del juicio." },
+      { narracion: true, t: "En él están escritos los nombres de los que aceptan al Cordero.", ef: { fe: 1 } }
+    ]
+  },
 };
 
 export const TEXTO_FINAL = [

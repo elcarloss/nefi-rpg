@@ -258,6 +258,7 @@ esqueleto (`crearBatalla` → `TIPOS_RETO`):
 | `no_mirar` | El árbol: no hagas nada durante X segundos | Cap. 12 (hecho) | `fe` |
 | `sembrar` | Sembrar el huerto, montoncito por montoncito | Cap. 5 (hecho) | semillas |
 | `seguir_rastro` | Seguir huellas sin pisarlas | Cap. 4–6 | pistas |
+| — | El objeto escondido del capítulo: uno por capítulo, con pista | Cap. 1–22 (hecho) | colección |
 | `rezar` | Elegir versículo bajo presión | crisis | `fe`, eco |
 
 Regla de diseño: **un minigame por episodio**, en el momento de más tensión, y que nunca
@@ -409,7 +410,7 @@ Cada fase deja el juego mejor y jugable; ninguna depende de que se terminen las 
 | **1. El verso** | `rezar.js` + `versiculos.js`: elegir versículo en 4–6 crisis del cap. 1–8 | 5 días | El gancho único: se gana sabiendo el libro | Hecha: seis crisis |
 | **2. Las métricas importan** | Estados de la familia + una rama real (cap. 7) | 7 días | Dos partidas distintas en el mismo capítulo |
 | **3. Labores** | `labores.js`: 4 minigames nuevos + 1 labor por capítulo | 7 días | Un reto por episodio, sin Enter | Empezada: 7 labores (cap. 5, 12, 16, 17 y 18) |
-| **4. Secretos** | `secretos.js` + 3–5 por escena + diario-colección | 5 días | Razón para explorar |
+| **4. Secretos** | `secretos.js` + 3–5 por escena + diario-colección | 5 días | Razón para explorar | Empezada: un objeto por capítulo y el diario-colección |
 | **5. El campamento** | Hub: familiares con estado, labores, mástil | 7 días | Un sitio al que volver |
 | **6. Peligro** | Sed, flechas, arco con tentación, modo difícil | 7 días | Se puede fallar y perder algo |
 | **7. Social** | Templo común, citas del día | 5 días | Solo si hay comunidad |

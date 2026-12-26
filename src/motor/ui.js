@@ -335,7 +335,7 @@ export function crearInterfaz({ audio } = {}) {
     });
   }
 
-  function diario({ entradas, inventario, stats, versiculos = [], ecos = [] }) {
+  function diario({ entradas, inventario, stats, versiculos = [], ecos = [], objetos = [], falta = null }) {
     const caja = $("diario-contenido");
     caja.innerHTML = "";
     const bloque = (titulo, nodos) => {
@@ -366,6 +366,30 @@ export function crearInterfaz({ audio } = {}) {
       return d;
     });
     bloque("Lo que has vivido", items);
+    // Los objetos escondidos que ya has encontrado: la coleccion del viaje.
+    const objetosNodos = objetos.map((o) => {
+      const d = document.createElement("div");
+      d.className = "diario-item";
+      const t = document.createElement("span");
+      t.className = "txt";
+      t.textContent = o.nombre + (o.uso ? " — " + o.uso : "");
+      d.appendChild(t);
+      return d;
+    });
+    bloque("Lo que has encontrado", objetosNodos);
+    // Y lo que te falta todavia, con la pista de la familia.
+    if (falta) {
+      const d = document.createElement("div");
+      d.className = "diario-item";
+      const r = document.createElement("span");
+      r.className = "ref";
+      r.textContent = "Te falta: " + falta.nombre;
+      const t = document.createElement("span");
+      t.className = "txt";
+      t.textContent = falta.pista;
+      d.append(r, t);
+      bloque("Lo que te falta", [d]);
+    }
     // Los versículos que llevas leídos: son la munición de las crisis.
     const vers = versiculos.map((v) => {
       const d = document.createElement("div");

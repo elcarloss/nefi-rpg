@@ -3858,5 +3858,54 @@ J.superarLabor(estadoLabor);
 comprobar(estadoLabor.laborHecho === true, "La labor hecha deberia quedar anotada");
 console.log("   labores: " + conLabor.length + " pasos (" + conLabor.map((c) => c.paso.labor.tipo).join(", ") + ")");
 
+// ---------- 32. Los objetos escondidos ----------
+seccion("32. Los objetos escondidos");
+const OBJ = await import("../src/motor/objetos.js");
+const objetosDelGuion = [];
+for (const cap of CAPITULOS) {
+  for (const paso of cap.pasos) {
+    if (!paso.objeto) continue;
+    objetosDelGuion.push({ cap, paso });
+    const datos = OBJ.objetoDe(paso.objeto.id);
+    comprobar(!!datos, "El objeto " + paso.objeto.id + " no esta en el catalogo");
+    if (!datos) continue;
+    comprobar(!!datos.pista && datos.pista.length > 10, "El objeto " + paso.objeto.id + " necesita su pista");
+    comprobar(!!datos.nombre && datos.nombre.length > 3, "El objeto " + paso.objeto.id + " necesita su nombre");
+    comprobar(!!DIALOGOS[paso.objeto.dialogo], "Al objeto " + paso.objeto.id + " le falta su dialogo");
+    // El paso tiene que tener el evento del objeto: sin el, el capitulo se
+    // acabaria sin encontrarlo.
+    const evento = (paso.eventos || []).find((e) => e.tipo === "objeto" && e.id === paso.objeto.id);
+    comprobar(!!evento, "El paso " + paso.id + " deberia tener el evento del objeto");
+  }
+}
+comprobar(objetosDelGuion.length >= 20, "Deberia haber un objeto por capitulo, hay " + objetosDelGuion.length);
+const capitulosConObjeto = new Set(objetosDelGuion.map((o) => o.cap.id));
+comprobar(capitulosConObjeto.size >= 20, "Los objetos deberian estar en todos los capitulos: " + [...capitulosConObjeto].size);
+// Un objeto por capitulo y ninguno repetido.
+const ids = objetosDelGuion.map((o) => o.paso.objeto.id);
+comprobar(new Set(ids).size === ids.length, "No hay dos capitulos con el mismo objeto");
+// El objeto se puede alcanzar desde la zona que marca el paso y no esta
+// dentro de ningun obstaculo.
+for (const { cap, paso } of objetosDelGuion) {
+  const clave = J.escenaDePaso(cap, cap.pasos.indexOf(paso));
+  const mundo = construirEscena(clave, { noche: clave === "ciudad4" });
+  const libre = estaLibre(paso.objeto.x, paso.objeto.z, 0.7, mundo.obstaculos);
+  comprobar(libre, "Capítulo " + cap.id + ": el objeto " + paso.objeto.id + " esta dentro de un obstaculo");
+  const mapa = alcanzables(mundo, ESCENAS[clave].inicio);
+  comprobar(!mapa.error, "Capítulo " + cap.id + ": " + mapa.error);
+  if (!mapa.error) {
+    const zona = (paso.guia && paso.guia.zona && (ESCENAS[clave].zonas || {})[paso.guia.zona]) || null;
+    const cerca = zona ? mapa.cerca(paso.objeto.x, paso.objeto.z, zona.r + 2) : mapa.cerca(paso.objeto.x, paso.objeto.z, 3);
+    comprobar(cerca, "Capítulo " + cap.id + ": el objeto " + paso.objeto.id + " no se puede alcanzar desde donde marca el paso");
+  }
+}
+// La partida anota los objetos encontrados.
+const estadoObjetos = J.crearEstado(1);
+comprobar(estadoObjetos.objetosHallados.length === 0, "La partida empieza sin objetos");
+comprobar(J.marcarObjeto(estadoObjetos, "monedas"), "El objeto encontrado deberia anotarse");
+comprobar(!J.marcarObjeto(estadoObjetos, "monedas"), "Un objeto ya encontrado no se anota dos veces");
+comprobar(J.objetoHallado(estadoObjetos, "monedas"), "El objeto deberia constar como encontrado");
+console.log("   objetos: " + objetosDelGuion.length + " en " + capitulosConObjeto.size + " capitulos");
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);
