@@ -505,7 +505,7 @@ export const CAPITULOS = [
         atado: true,
         objetivo: "Te han atado con cuerdas y te han abandonado en el desierto. Clama al Señor.",
         mover: { laman: { x: -4, z: -46, yaw: 1.2 }, lemuel: { x: -6, z: -47, yaw: 1.4 } },
-        eventos: [{ tipo: "clamar", id: "atado", dialogo: "c7_atado" }],
+        eventos: [{ tipo: "clamar", id: "atado", dialogo: "c7_atado", dialogoBaja: "c7_atado_flechas" }],
         // Tras clamar al Señor, el reto: las cuerdas se tensan y hay que tirar
         // en contra de cada una hasta que las ligaduras caigan.
         reto: {
@@ -514,6 +514,12 @@ export const CAPITULOS = [
           intro: "c7_atado_reto",
           exito: "c7_atado_exito",
           fallo: "c7_atado_fallo",
+          // Con la obediencia baja no te atienden: te disparan. El reto es otro.
+          tipoBaja: "esquivar",
+          varianteBaja: "persecucion",
+          introBaja: "c7_flechas_reto",
+          exitoBaja: "c7_flechas_exito",
+          falloBaja: "c7_flechas_fallo",
           texto: "* Las cuerdas se tensan una a una.\n* Cuando una se ponga roja, tira en dirección contraria.",
           textoExito: "* ¡Las ligaduras caen al suelo!",
           textoFallo: "* Las cuerdas aprietan más.",
@@ -2581,6 +2587,31 @@ export const DIALOGOS = {
       { narracion: true, v: [7, 22], cita: true },
       { q: "ismael", t: "Hemos recibido el mandato del Señor, y lo hemos recibido con gozo." },
       { narracion: true, t: "Por primera vez, dos familias en un solo campamento: Lehi e Ismael.", ef: { diario: { ref: "1 Nefi 7:22", texto: "Toda la casa de Ismael llega a la tienda de Lehi y le ofrece sacrificios y holocaustos al Señor." } } }
+    ]
+  },
+
+  // La rama del capitulo 7 cuando la obediencia esta baja: no te escuchan y
+  // te disparan. El mismo capitulo, jugado de otra manera.
+  c7_atado_flechas: {
+    lineas: [
+      { narracion: true, t: "Las cuerdas aprietan tus muñecas y tus tobillos. Los rebelados se alejan sin mirar atrás." },
+      { narracion: true, t: "No les has hecho caso, y no te han hecho caso a ti. Vuelven los dos con el arco." },
+      { narracion: true, v: [7, 17], cita: true, crisis: { situacion: "peligro", texto: "Solo, atado, en el desierto. Y ahora las flechas. Tienes que clamar al Señor." } }
+    ]
+  },
+  c7_flechas_reto: {
+    lineas: [
+      { narracion: true, t: "Las flechas de tus hermanos silban junto a tu cabeza. Agáchate y aguanta hasta que amanezca." }
+    ]
+  },
+  c7_flechas_exito: {
+    lineas: [
+      { narracion: true, t: "Las flechas se acaban antes que tu paciencia. Las cuerdas siguen puestas, pero el Señor te ha oído." }
+    ]
+  },
+  c7_flechas_fallo: {
+    lineas: [
+      { narracion: true, t: "Una flecha te ha dado de lleno. Las cuerdas aprietan más." }
     ]
   },
 

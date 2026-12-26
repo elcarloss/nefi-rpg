@@ -256,6 +256,8 @@ body.en-reto #tactil-botones { display: none; }
 #crisis-versiculos button .txt { font-family: Georgia, serif; line-height: 1.4; font-size: 0.95rem; }
 #crisis-versiculos button:disabled { opacity: 0.6; }
 #crisis-versiculos button.elegido { opacity: 1; border-color: var(--oro); background: rgba(230, 184, 92, 0.16); }
+/* Con la fe alta, la familia senala el versiculo bueno. */
+#crisis-versiculos button.pista { border-color: rgba(230, 184, 92, 0.65); }
 #crisis-eco { border-left: 2px solid var(--oro); padding: 4px 0 4px 10px; margin-bottom: 12px; font-family: Georgia, serif; font-style: italic; color: var(--oro-suave); }
 #crisis-resultado { line-height: 1.55; margin-bottom: 12px; color: #eadfc6; }
 #crisis-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }

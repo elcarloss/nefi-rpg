@@ -444,7 +444,7 @@ export function crearInterfaz({ audio } = {}) {
   // ---------- Crisis ----------
   // Elegir un versículo de los ya leídos. Devuelve { tipo: "versiculo", ref }
   // o { tipo: "diario" } o { tipo: "rendirse" }.
-  function crisis({ encabezado, texto, opciones, eco, puedeConsultar = true, puedeRendirse = true }) {
+  function crisis({ encabezado, texto, opciones, eco, pista = false, puedeConsultar = true, puedeRendirse = true }) {
     $("crisis-titulo").textContent = encabezado || "";
     $("crisis-texto").textContent = texto || "";
     const caja = $("crisis-versiculos");
@@ -467,11 +467,12 @@ export function crearInterfaz({ audio } = {}) {
         const b = document.createElement("button");
         const ref = document.createElement("span");
         ref.className = "ref";
-        ref.textContent = op.referencia || op.ref;
+        ref.textContent = (op.referencia || op.ref) + (pista && op.correcta ? " ✦" : "");
         const txt = document.createElement("span");
         txt.className = "txt";
         txt.textContent = op.texto || "";
         b.append(ref, txt);
+        if (pista && op.correcta) b.classList.add("pista");
         b.addEventListener("click", () => terminar({ tipo: "versiculo", ref: op.ref }));
         caja.appendChild(b);
       });

@@ -3907,5 +3907,66 @@ comprobar(!J.marcarObjeto(estadoObjetos, "monedas"), "Un objeto ya encontrado no
 comprobar(J.objetoHallado(estadoObjetos, "monedas"), "El objeto deberia constar como encontrado");
 console.log("   objetos: " + objetosDelGuion.length + " en " + capitulosConObjeto.size + " capitulos");
 
+// ---------- 33. La familia y el coste de fallar ----------
+seccion("33. La familia y el coste de fallar");
+const FAM = await import("../src/motor/familia.js");
+const COS = await import("../src/motor/costes.js");
+
+// Las tres virtues deciden como esta la casa.
+const conAtributos = (fe, obediencia, amor) => {
+  const e = J.crearEstado(1);
+  e.fe = fe;
+  e.obediencia = obediencia;
+  e.amor = amor;
+  return e;
+};
+const alto = conAtributos(3, 4, 4);
+const bajo = conAtributos(1, 0, 0);
+comprobar(FAM.estadoDeLaFamilia(alto).unidad, "Con obediencia alta la familia deberia ir unida");
+comprobar(!FAM.estadoDeLaFamilia(bajo).unidad, "Con obediencia baja la familia no deberia ir unida");
+comprobar(FAM.estadoDeLaFamilia(bajo).seAdelantan, "Con obediencia baja Laman y Lemuel se adelantan");
+comprobar(!FAM.estadoDeLaFamilia(alto).seAdelantan, "Con obediencia alta nadie se adelanta");
+comprobar(FAM.estadoDeLaFamilia(alto).teAvisa, "Con amor alto te avisan");
+comprobar(!FAM.estadoDeLaFamilia(bajo).teAvisa, "Con amor bajo nadie te avisa");
+comprobar(FAM.estadoDeLaFamilia(conAtributos(9, 2, 2)).rezaSinCrisis, "Con la fe muy alta se reza sin crisis");
+comprobar(!FAM.estadoDeLaFamilia(conAtributos(2, 2, 2)).rezaSinCrisis, "Con poca fe hay que elegir el versiculo");
+comprobar(FAM.seAdelanta("laman", bajo), "Laman se adelante con la obediencia baja");
+comprobar(!FAM.seAdelanta("nefi", bajo), "Nefi no se adelanta a si mismo");
+comprobar(!FAM.seAdelanta("laman", alto), "Laman no se adelanta con la obediencia alta");
+
+// La rama del capitulo 7: con la obediencia baja hay otro dialogo y otro reto.
+const eventoAlto = { tipo: "clamar", id: "atado", dialogo: "c7_atado", dialogoBaja: "c7_atado_flechas" };
+comprobar(J.dialogoDeEvento(eventoAlto, alto) === "c7_atado", "Con obediencia alta el dialogo es el de siempre");
+comprobar(J.dialogoDeEvento(eventoAlto, bajo) === "c7_atado_flechas", "Con obediencia baja el dialogo es el otro");
+comprobar(J.dialogoDeEvento({ tipo: "zona", id: "x", dialogo: "c1_x" }, bajo) === "c1_x", "Un evento sin version baja no se cambia");
+const retoAlto = { tipo: "liberarse", tipoBaja: "esquivar", varianteBaja: "persecucion", intro: "i", exito: "e", fallo: "f", introBaja: "ib", exitoBaja: "eb", falloBaja: "fb" };
+comprobar(J.tipoDeReto(retoAlto, alto) === "liberarse", "Con obediencia alta el reto es el de siempre");
+comprobar(J.tipoDeReto(retoAlto, bajo) === "esquivar", "Con obediencia baja el reto es el otro");
+comprobar(J.retoDeEstado(retoAlto, bajo).variante === "persecucion", "El reto de la rama baja lleva su variante");
+comprobar(J.retoDeEstado(retoAlto, alto).variante === undefined, "El reto de siempre no cambia de variante");
+comprobar(J.dialogoDeReto(retoAlto, bajo, "intro") === "ib", "El reto de la rama baja tiene su intro");
+comprobar(J.dialogoDeReto(retoAlto, alto, "intro") === "i", "El reto de siempre tiene su intro");
+
+// El coste de fallar: primero la comida, luego la fe, y al final un hermano.
+const estadoCoste = J.crearEstado(1);
+estadoCoste.fe = 4;
+estadoCoste.obediencia = 3;
+estadoCoste.recursos.comida = 2;
+const costeComida = COS.aplicarCoste(estadoCoste, 1);
+comprobar(costeComida && costeComida.tipo === "comida", "El primer coste es la comida: " + (costeComida && costeComida.tipo));
+comprobar(estadoCoste.recursos.comida === 1, "La comida se pierde: " + estadoCoste.recursos.comida);
+comprobar(COS.aplicarCoste(estadoCoste, 1) === null, "El coste se cobra una vez por capitulo");
+estadoCoste.recursos.comida = 0;
+const costeFe = COS.aplicarCoste(estadoCoste, 2);
+comprobar(costeFe && costeFe.tipo === "fe", "Sin comida, el siguiente coste es la fe: " + (costeFe && costeFe.tipo));
+comprobar(estadoCoste.fe === 2, "La fe se queda a la mitad: " + estadoCoste.fe);
+const costeHermano = COS.aplicarCoste(estadoCoste, 3);
+comprobar(costeHermano && costeHermano.tipo === "hermano", "Lo ultimo es que se marcha un hermano: " + (costeHermano && costeHermano.tipo));
+comprobar(estadoCoste.perdioHermano === true, "El hermano que se marcha queda anotado");
+comprobar(estadoCoste.obediencia === 1, "La obediencia baja con el hermano: " + estadoCoste.obediencia);
+comprobar(COS.aplicarCoste(estadoCoste, 4) === null, "Un hermano solo se va una vez: despues no hay mas que perder");
+
+console.log("   familia: obediencia, amor y fe mandan; el fallo se cobra");
+
 console.log("\n" + comprobaciones + " comprobaciones, " + fallos + " fallos");
 process.exit(fallos ? 1 : 0);

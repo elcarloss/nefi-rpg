@@ -35,6 +35,8 @@ import { opcionesParaCrisis, SITUACIONES, referenciaDeVersiculo, textoDeVersicul
 import { rezar, rendirse, consultarDiario } from "./motor/rezar.js";
 import { datosDeLabor, recompensaDe } from "./motor/labores.js";
 import { objetoDe, crearObjetoMundo, animarObjeto } from "./motor/objetos.js";
+import { seAdelanta, teAvisan, rezaSinCrisis, resumenDeLaFamilia, estadoDeLaFamilia } from "./motor/familia.js";
+import { aplicarCoste, textoDelCoste } from "./motor/costes.js";
 
 const visitas = crearVisitas();
 // La ubicación solo se pide cuando el jugador lo elige: el módulo no hace
@@ -865,7 +867,7 @@ async function aplicarPaso() {
       malla.position.set(paso.objeto.x, altura(paso.objeto.x, paso.objeto.z), paso.objeto.z);
       G.mundo.grupo.add(malla);
       G.objetoMundo = malla;
-      ui.aviso("Buscas " + datos.nombre + ". " + datos.pista, 4600);
+      if (teAvisan(G.estado)) ui.aviso("Buscas " + datos.nombre + ". " + datos.pista, 4600);
     }
   }
   // Los que aparecen desvaneciéndose, como el hombre del manto blanco.
@@ -875,7 +877,8 @@ async function aplicarPaso() {
   for (const [id, destino] of Object.entries(paso.mover || {})) moverNpc(id, destino);
 
   const anteriores = G.seguidores;
-  G.seguidores = (paso.seguir || []).filter((id) => G.npcs[id]);
+  // Si la obediencia esta baja, Laman y Lemuel se te adelantan: no te siguen.
+  G.seguidores = (paso.seguir || []).filter((id) => G.npcs[id] && !seAdelanta(id, G.estado));
   for (const id of anteriores) {
     if (G.seguidores.includes(id)) continue;
     const p = (ESCENAS[G.claveEscena].npcs || {})[id];
@@ -1036,12 +1039,25 @@ async function crisisDe(linea, dialogoId) {
   // no se le puede pedir que acierte lo que no conoce.
   if (!opciones.length) return;
   J.marcarCrisis(G.estado, id);
+  // Con la fe muy alta sabes el versiculo de memoria: la crisis se calma sola.
+  if (rezaSinCrisis(G.estado)) {
+    J.registrarEco(G.estado, datos.eco);
+    J.aplicarFe(G.estado, 2);
+    actualizarHud();
+    guardarProgreso();
+    await ui.crisisResultado({
+      texto: "Sabes el versículo de memoria. La crisis se calma sola.",
+      eco: datos.eco
+    });
+    return;
+  }
   for (;;) {
     const op = await ui.crisis({
       encabezado: datos.titulo,
       texto: linea.crisis.texto || "",
       opciones,
       eco: (G.estado.ecos || []).includes(datos.eco) ? datos.eco : "",
+      pista: estadoDeLaFamilia(G.estado).pistaEnCrisis,
       puedeConsultar: !J.crisisConsultada(G.estado, id),
       puedeRendirse: true
     });
@@ -1215,6 +1231,16 @@ async function resolverPaso() {
   }
 }
 
+// El coste de fallar: se paga una vez por capitulo. Se pierde comida, o la
+// mitad de la fe, o un hermano se marcha.
+async function cobrarCoste() {
+  const coste = aplicarCoste(G.estado, G.cap ? G.cap.id : 0);
+  if (!coste) return;
+  actualizarHud();
+  guardarProgreso();
+  ui.aviso(textoDelCoste(coste), 4600);
+}
+
 // La labor del paso actual, si la hay y si todavia falta.
 function laborPendiente() {
   const paso = J.pasoActual(G.estado);
@@ -1248,6 +1274,8 @@ async function presentarLabor(labor) {
     }
     G.modo = "dialogo";
     if (labor.fallo) await reproducirDialogo(J.obtenerDialogo(labor.fallo), labor.fallo);
+    // Fallar tambien se cobra: el trabajo se pierde y algo se pierde contigo.
+    await cobrarCoste();
     const op = await ui.menu(
       [
         { id: "reintentar", texto: "Volver a intentarlo", principal: true },
@@ -1277,18 +1305,20 @@ async function presentarReto(reto) {
 async function jugarReto(reto) {
   for (;;) {
     G.modo = "dialogo";
-    const intro = J.obtenerDialogo(reto.intro);
-    if (intro) await reproducirDialogo(intro, reto.intro);
+    const idIntro = J.dialogoDeReto(reto, G.estado, "intro");
+    const intro = J.obtenerDialogo(idIntro);
+    if (intro) await reproducirDialogo(intro, idIntro);
     G.modo = "reto";
-    const resultado = await retoUI.jugar(reto);
+    const resultado = await retoUI.jugar(J.retoDeEstado(reto, G.estado));
     if (resultado === "salir") {
       await mostrarTitulo();
       return;
     }
     if (resultado === "ganado") {
       G.modo = "dialogo";
-      const exito = J.obtenerDialogo(reto.exito);
-      if (exito) await reproducirDialogo(exito, reto.exito);
+      const idExito = J.dialogoDeReto(reto, G.estado, "exito");
+      const exito = J.obtenerDialogo(idExito);
+      if (exito) await reproducirDialogo(exito, idExito);
       J.superarReto(G.estado);
       if (!J.eventosCompletos(G.estado)) {
         // El reto iba al inicio del paso: todavía faltan sus eventos.
@@ -1301,8 +1331,11 @@ async function jugarReto(reto) {
       return;
     }
     G.modo = "dialogo";
-    const fallo = J.obtenerDialogo(reto.fallo);
-    if (fallo) await reproducirDialogo(fallo, reto.fallo);
+    const idFallo = J.dialogoDeReto(reto, G.estado, "fallo");
+    const fallo = J.obtenerDialogo(idFallo);
+    if (fallo) await reproducirDialogo(fallo, idFallo);
+    // Fallar tiene un coste: no hay reintento gratis.
+    await cobrarCoste();
     const op = await ui.menu(
       [
         { id: "reintentar", texto: "Intentar de nuevo", principal: true },
@@ -1360,8 +1393,9 @@ async function dispararEvento(evento, tipo, id) {
     }
     actualizarHud();
   }
-  const dialogo = J.obtenerDialogo(evento.dialogo);
-  if (dialogo) await reproducirDialogo(dialogo, evento.dialogo);
+  const idDialogo = J.dialogoDeEvento(evento, G.estado);
+  const dialogo = J.obtenerDialogo(idDialogo);
+  if (dialogo) await reproducirDialogo(dialogo, idDialogo);
   if (tipo !== "oracion") {
     G.estado.progreso += suma;
     await resolverPaso();
@@ -2343,7 +2377,9 @@ function cuadro(ahora) {
   if (!G.pistaDicha && G.tiempoPaso > 40 && G.objetoMundo) {
     G.pistaDicha = true;
     const datos = objetoDe(G.objetoMundo.userData.id || "");
-    ui.aviso("Tu familia te dice donde mirar: " + (datos ? datos.pista : ""), 5200);
+    if (datos) {
+      ui.aviso(teAvisan(G.estado) ? "Tu familia te dice donde mirar: " + datos.pista : "El objeto brilla por aqui.", 5200);
+    }
   }
   actualizarAmbiente(dt);
   actualizarCamara(dt);

@@ -5,6 +5,7 @@ import { TIPOS_RETO, VARIANTES_ESQUIVAR } from "./motor/reto.js";
 import { desbloquearVersiculos as desbloquearRefs, SITUACIONES } from "./motor/versiculos.js";
 import { validarLabor } from "./motor/labores.js";
 import { TIPOS_OBJETO } from "./motor/objetos.js";
+import { estadoDeLaFamilia } from "./motor/familia.js";
 import { ESCENAS } from "./datos/mapa.js";
 
 export { OBJETOS };
@@ -28,8 +29,12 @@ export function crearEstado(capitulo = 1) {
     laborHecho: false,
     // Los objetos escondidos que ya has encontrado, uno por capitulo.
     objetosHallados: [],
-    // Lo que se lleva de las labores: leña, mineral, agua y semillas.
-    recursos: { lena: 0, mineral: 0, agua: 0, semillas: 0 },
+    // Los capitulos en los que ya has pagado un coste por fallar.
+    penalizaciones: [],
+    // Si un hermano se ha ido por el coste de fallar.
+    perdioHermano: false,
+    // Lo que se lleva de las labores: leña, mineral, agua, semillas y comida.
+    recursos: { lena: 0, mineral: 0, agua: 0, semillas: 0, comida: 0 },
     // Los versículos que el jugador ya ha leído: son la munición de las crisis.
     versiculos: [],
     // Las frases que el juego te repite cuando ganas una crisis.
@@ -248,6 +253,38 @@ export function textoDeLinea(linea, versiculos) {
 
 export function opcionesDe(linea) {
   return linea.eleccion || [];
+}
+
+// ---------- La familia en el guion ----------
+
+// El dialogo del evento: con la obediencia baja hay otra version de la escena.
+export function dialogoDeEvento(evento, estado) {
+  if (!evento) return null;
+  if (evento.dialogoBaja && !estadoDeLaFamilia(estado).unidad) return evento.dialogoBaja;
+  return evento.dialogo || null;
+}
+
+// El tipo del reto: con la obediencia baja el reto es otro.
+export function tipoDeReto(reto, estado) {
+  if (!reto) return null;
+  if (reto.tipoBaja && !estadoDeLaFamilia(estado).unidad) return reto.tipoBaja;
+  return reto.tipo || null;
+}
+
+// El reto que toca en este estado, con su tipo y su variante.
+export function retoDeEstado(reto, estado) {
+  if (!reto) return null;
+  const datos = Object.assign({}, reto);
+  datos.tipo = tipoDeReto(reto, estado);
+  if (reto.tipoBaja && datos.tipo === reto.tipoBaja && reto.varianteBaja) datos.variante = reto.varianteBaja;
+  return datos;
+}
+
+// El dialogo del reto (intro, exito o fallo): con la obediencia baja hay otro.
+export function dialogoDeReto(reto, estado, clave) {
+  if (!reto) return null;
+  if (reto[clave + "Baja"] && !estadoDeLaFamilia(estado).unidad) return reto[clave + "Baja"];
+  return reto[clave] || null;
 }
 
 // ---------- Versículos y crisis ----------

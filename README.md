@@ -202,9 +202,9 @@ construye con un lienzo simulado.
 npm test
 ```
 
-Estado actual: **8529 comprobaciones, 0 fallos**.
+Estado actual: **8580 comprobaciones, 0 fallos**.
 
-La suite tiene treinta y dos secciones:
+La suite tiene treinta y tres secciones:
 
 | Sección | Qué comprueba |
 | --- | --- |
@@ -235,6 +235,8 @@ La suite tiene treinta y dos secciones:
 | 25. Las texturas del escenario | Que cada textura salga clara, que solo matice el color del material y que las que llevan relieve lo tengan |
 | 26. Las hitbox de los enseres | Que el cesto, la jarra, el fardo, el árbol y la tienda bloqueen el paso, y que la tienda deje la puerta libre |
 | 28. La sensación del juego | Que la cámara encuadre a quien habla, que los personajes se giren y saluden, que el texto se escriba con cursor, que el objetivo se escriba solo, que las barras se muevan con sonido y que todas las narraciones del guion quepan en una línea |
+| 33. La familia y el coste de fallar | Que la obediencia, el amor y la fe decidan si la familia te sigue, si te avisa y si rezas sin crisis, que el capítulo 7 tenga dos versiones, y que fallar cueste comida, fe o un hermano (una sola vez) |
+
 | 32. Los objetos escondidos | Que cada capitulo tenga su objeto, que el paso lo pida como evento (sin el, el capitulo no se acaba), que el dialogo exista, que el objeto se pueda alcanzar desde donde marca el paso y que no este dentro de ningun obstaculo |
 
 | 31. Las labores | Que el catálogo de trabajos tenga texto y recompensa, que en cada labor se pueda acertar y fallar (talar, minar, coser, no mirar, cazar, sembrar y remar), que los siete pasos con labor tengan sus tres diálogos, y que la labor se anote en la partida y dé su material |
@@ -272,6 +274,8 @@ src/
                       rezar.js: la regla de rezar (acierto, fallo, rendirse y consultar el diario)
                       labores.js: el catálogo de trabajos: su texto, sus parámetros y su recompensa
                       objetos.js: el catálogo de los objetos escondidos y su pieza en el mundo
+                      familia.js: el estado de la casa según las tres virtudes
+                      costes.js: lo que se pierde cuando fallas (comida, fe o un hermano)
                       atado.js: las ligaduras de Nefi (solo las cuerdas)
                       posturas.js: hincado, sentado y agarre de los modelos 3D (orar, la barra)
   datos/              Guion y diálogos, mapa de escenas, fichas de personajes, versículos
@@ -749,6 +753,29 @@ El juego se juega en tercera persona, así que la cámara es parte de la narraci
   un paso corto cada poco. En la travesía, la madera del barco cruje con el oleaje.
 - **El nombre baja a los pies** cuando la cámara se acerca: sobre la cabeza tapaba la cara en los
   primeros planos. A distancia, el nombre sigue donde estaba, sobre la cabeza.
+
+### La familia te hace caso: las tres virtues mandan
+
+`fe`, `obediencia` y `amor` ya no son números que suman y no importan. Ahora son el estado de la casa:
+
+| Virtud | Alta | Baja |
+| --- | --- | --- |
+| `obediencia` | La familia te sigue, te espera y el capítulo va a tu ritmo | **Laman y Lemuel se te adelantan**: no te siguen y llegas solo |
+| `amor` | Te avisan: las pistas de los objetos y los avisos salen | **Nadie te dice nada**: los objetos se encuentran mirando |
+| `fe` | En las crisis te señalan el versículo bueno, y con la fe muy alta sabes el verso de memoria y la crisis se calma sola | Tienes que elegir entre los versículos |
+
+La primera rama real está en el **capítulo 7**, el de las ligaduras: con la obediencia alta, Laman te
+escucha y hay diálogo; con la obediencia baja, **no te hacen caso y te disparan** (otro diálogo y
+otro reto). El mismo capítulo se juega de dos maneras.
+
+### Fallar cuesta: no hay reintento gratis
+
+Si pierdes un reto o una labor, no vuelves a intentarlo como si nada. Se paga un coste, **una vez
+por capítulo**, y en este orden:
+
+1. **Comida**: un día menos de comida (las Familias tienen que comer).
+2. **La fe**: se queda a la mitad.
+3. **Un hermano se marcha**: la obediencia baja y te quedas sin él (una sola vez en toda la partida).
 
 ### Los objetos escondidos: uno por capítulo
 
