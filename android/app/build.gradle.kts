@@ -1,4 +1,5 @@
 import javax.inject.Inject
+import java.util.Properties
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -70,6 +71,21 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Firma con la clave de release. Las credenciales viven en
+            // android/keystore.properties, que no se versiona; si el archivo
+            // no existe, el APK sale sin firmar (util para probar).
+            val props = Properties().apply {
+                val f = rootProject.file("keystore.properties")
+                if (f.exists()) f.inputStream().use { load(it) }
+            }
+            if (props.containsKey("storeFile")) {
+                signingConfig = signingConfigs.create("release") {
+                    storeFile = file(props.getProperty("storeFile"))
+                    storePassword = props.getProperty("storePassword")
+                    keyAlias = props.getProperty("keyAlias")
+                    keyPassword = props.getProperty("keyPassword")
+                }
+            }
         }
     }
 

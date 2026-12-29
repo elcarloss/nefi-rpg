@@ -41,3 +41,8 @@ android/app/build/
 android/.idea/
 *.apk
 *.aab
+
+# Android: la clave de firma y sus credenciales son de cada máquina
+android/keystore.properties
+*.jks
+*.keystore

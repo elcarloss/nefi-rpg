@@ -59,6 +59,7 @@ Para compilarlo hace falta un JDK 17 o superior (con `javac`) y el SDK de Androi
 
 ```bash
 android/compilar.sh debug     # genera android/app/build/outputs/apk/debug/app-debug.apk
+android/compilar.sh release   # genera android/app/build/outputs/apk/release/app-release.apk
 ```
 
 Los archivos del juego se copian dentro del APK en cada compilación (la tarea
@@ -73,8 +74,39 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 El APK de depuración está firmado con la clave de pruebas de Android: sirve para instalarlo
-directamente, no para Google Play. Para publicarlo hay que firmarlo con una clave propia
-(`assembleRelease`) y generar un `.aab`.
+directamente, no para Google Play.
+
+### La firma de release
+
+El APK de release se firma con una clave propia, que es la que sirve para publicar. Las
+credenenciales viven en `android/keystore.properties`, que **no se versiona** (está en el
+`.gitignore`, junto con `*.jks` y `*.keystore`). Si ese archivo no existe, el APK sale sin
+firmar y se puede probar, pero no se instala.
+
+El archivo tiene cuatro líneas:
+
+```properties
+storeFile=/ruta/a/tu/clave.jks
+storePassword=...
+keyAlias=nefi
+keyPassword=...
+```
+
+Para generar la clave desde cero:
+
+```bash
+keytool -genkeypair -v -keystore ~/.android/keystores/nefi-release.jks -alias nefi \
+        -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Para Google Play hay que generar además un `.aab` (`./gradlew bundleRelease`) y subirlo al
+Play Console.
+
+### Los dos APKconviven
+
+La versión en inglés (`nefi-rpg-en`) usa un `applicationId` distinto
+(`com.comoasiapps.nephisjourney` frente a `com.comoasiapps.viajedenefi`), así que las dos
+apps se pueden tener instaladas a la vez en el mismo teléfono.
 
 ## Las cuentas y la partida en la nube
 
